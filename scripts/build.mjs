@@ -1,0 +1,427 @@
+// Builds the static site into ./docs (served by GitHub Pages from main:/docs).
+// No dependencies: run with `node scripts/build.mjs`.
+import { mkdirSync, writeFileSync, rmSync, copyFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { site } from '../content/site.mjs';
+import { journey } from '../content/journey.mjs';
+import { systematicReview } from '../content/systematic-review.mjs';
+import { designs, designFamilies } from '../content/designs.mjs';
+import { guidelines } from '../content/guidelines.mjs';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const out = process.env.OUT || join(root, 'docs');
+// EXPLICIT_INDEX=1 writes links as .../index.html, for previews outside GitHub Pages.
+const EXPLICIT = process.env.EXPLICIT_INDEX === '1';
+
+const pathways = [journey, systematicReview];
+const designBySlug = Object.fromEntries(designs.map((d) => [d.slug, d]));
+const errors = [];
+
+// ---------- helpers ----------
+const esc = (s) => String(s ?? '')
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+function pathFor(token) {
+  // token forms: @journey:slug, @sr:slug, @design:slug, @page:name, @home
+  const m = /^@(journey|sr|design|page|home)(?::([a-z0-9-]+))?$/.exec(token);
+  if (!m) return null;
+  const [, kind, slug] = m;
+  if (kind === 'home') return '';
+  if (kind === 'page') return `${slug}/`;
+  if (kind === 'design') {
+    if (!designBySlug[slug]) return null;
+    return `designs/${slug}/`;
+  }
+  const pw = kind === 'journey' ? journey : systematicReview;
+  if (!slug) return `${pw.base}/`;
+  if (!pw.steps.find((s) => s.slug === slug)) return null;
+  return `${pw.base}/${slug}/`;
+}
+
+function rel(target, depth) {
+  const prefix = depth === 0 ? './' : '../'.repeat(depth);
+  const r = target ? prefix + target : prefix;
+  return EXPLICIT && r.endsWith('/') ? r + 'index.html' : r;
+}
+
+// Inline text: escapes HTML, then **bold**, *italic*, [text](url or @token)
+function inline(text, depth, where) {
+  let s = esc(text);
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/(^|[^*])\*(?!\s)(.+?)\*(?!\*)/g, '$1<em>$2</em>');
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (all, label, url) => {
+    if (url.startsWith('@')) {
+      const p = pathFor(url);
+      if (p === null) { errors.push(`Broken internal link ${url} in ${where}`); return label; }
+      return `<a href="${rel(p, depth)}">${label}</a>`;
+    }
+    if (!/^https:\/\//.test(url)) { errors.push(`Non-https link ${url} in ${where}`); return label; }
+    return `<a href="${url}" rel="noopener" target="_blank">${label}</a>`;
+  });
+  return s;
+}
+
+const icon = {
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+  right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  logo: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg>',
+  route: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>',
+  layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
+  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+};
+
+// ---------- layout ----------
+function meterHtml(pathway, currentIndex, depth) {
+  const items = pathway.steps.map((s, i) => {
+    const state = currentIndex === null ? 'todo' : i < currentIndex ? 'done' : i === currentIndex ? 'current' : 'todo';
+    const n = String(i + 1).padStart(2, '0');
+    const aria = i === currentIndex ? ' aria-current="step"' : '';
+    return `<li class="${state}"><a href="${rel(`${pathway.base}/${s.slug}/`, depth)}"${aria} title="Step ${n}: ${esc(s.title)}"><span class="circle">${n}</span><span class="label">${esc(s.short)}</span></a></li>`;
+  }).join('');
+  const pos = currentIndex === null ? `${pathway.steps.length} steps` : `Step ${currentIndex + 1} of ${pathway.steps.length}`;
+  return `<div class="meter-wrap"><div class="wrap"><div class="meter-head"><a href="${rel(`${pathway.base}/`, depth)}">${esc(pathway.name)}</a><span>${pos}</span></div><nav class="meter" aria-label="${esc(pathway.name)} steps"><ol>${items}</ol></nav></div></div>`;
+}
+
+function layout({ title, description, depth, body, active = '', meter = '' }) {
+  const L = (t) => rel(t, depth);
+  const cur = (k) => (active === k ? ' aria-current="page"' : '');
+  const fullTitle = title ? `${title} | ${site.name}` : `${site.name} ${site.tagline}`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(fullTitle)}</title>
+<meta name="description" content="${esc(description || site.description)}">${EXPLICIT && depth === 0 && !title ? '\n<meta name="claude:search" content="Preview of researchsteps., a multi-page website that guides medical students and researchers through doing medical research step by step. Each step has its own page with insights, tips, common mistakes and notes by study design, with a step meter of numbered circles at the top. Grey and white design with rounded cards.">' : ''}
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="${esc(fullTitle)}">
+<meta property="og:description" content="${esc(description || site.description)}">
+<meta property="og:type" content="website">
+<link rel="icon" href="${L('assets/favicon.svg')}" type="image/svg+xml">
+<link rel="stylesheet" href="${L('assets/style.css')}">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-row">
+    <a class="brand" href="${L('')}" aria-label="${esc(site.wordmark)} home">${icon.logo}<span>${esc(site.wordmark)}<span class="dot">.</span></span></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="${L('journey/')}"${cur('journey')}>Research journey</a>
+      <a href="${L('designs/')}"${cur('designs')}>Study designs</a>
+      <a href="${L('systematic-review/')}"${cur('sr')}>Systematic reviews</a>
+      <a href="${L('reporting-guidelines/')}"${cur('guidelines')}>Reporting guidelines</a>
+      <a class="pill-dark" href="${L('journey/' + journey.steps[0].slug + '/')}">Start step 01</a>
+    </nav>
+  </div>
+  ${meter}
+</header>
+<main id="main">
+${body}
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-row">
+      <div>
+        <a class="brand" href="${L('')}">${icon.logo}<span>${esc(site.wordmark)}<span class="dot">.</span></span></a>
+        <p class="muted" style="margin-top:.6rem">${esc(site.footerLine)}</p>
+      </div>
+      <nav aria-label="Guides"><span class="k">Guides</span>
+        <a href="${L('journey/')}">Research journey</a>
+        <a href="${L('systematic-review/')}">Systematic review pathway</a>
+        <a href="${L('designs/')}">Study designs</a>
+      </nav>
+      <nav aria-label="Reference"><span class="k">Reference</span>
+        <a href="${L('reporting-guidelines/')}">Reporting guidelines</a>
+        <a href="${L('about/')}">About this guide</a>
+      </nav>
+    </div>
+    <p class="small">${esc(site.disclaimer)}</p>
+  </div>
+</footer>
+<script src="${L('assets/main.js')}" defer></script>
+</body>
+</html>
+`;
+}
+
+function write(path, html) {
+  const file = join(out, path, 'index.html');
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, html);
+}
+
+const list = (items, cls, depth, where) =>
+  `<ul class="${cls}">${items.map((t) => `<li>${inline(t, depth, where)}</li>`).join('')}</ul>`;
+
+function refsHtml(refs, depth, where) {
+  if (!refs?.length) return '';
+  return `<ol class="refs">${refs.map((r) => `<li>${inline(r.url ? `${r.t} [Link](${r.url})` : r.t, depth, where)}</li>`).join('')}</ol>`;
+}
+
+function section(id, title, inner, tag = '') {
+  return { id, title, html: `<section class="block card flat" id="${id}"><h2>${esc(title)}${tag ? ` <span class="tag">${esc(tag)}</span>` : ''}</h2>${inner}</section>` };
+}
+
+function tocHtml(sections) {
+  return `<aside class="toc" aria-label="On this page"><span class="k">On this page</span><ol>${sections.map((s) => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></aside>`;
+}
+
+// ---------- step page ----------
+function stepPage(pw, i) {
+  const s = pw.steps[i];
+  const depth = 2;
+  const where = `${pw.base}/${s.slug}`;
+  const n = String(i + 1).padStart(2, '0');
+  const sections = [];
+
+  if (s.why?.length) sections.push(section('why', 'Why this step matters', `<div class="prose">${s.why.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`));
+  if (s.actions?.length) sections.push(section('do', 'What to do', `<ol class="steps-list prose">${s.actions.map((a) => `<li><strong>${inline(a.t, depth, where)}</strong>${inline(a.d, depth, where)}</li>`).join('')}</ol>`));
+  if (s.insights?.length) sections.push(section('insights', 'Insights', `<div class="insights">${s.insights.map((a) => `<div class="insight"><strong>${inline(a.t, depth, where)}</strong><p>${inline(a.d, depth, where)}</p></div>`).join('')}</div>`));
+  if (s.tips?.length) sections.push(section('tips', 'Tips', list(s.tips, 'ticks prose', depth, where)));
+  if (s.pitfalls?.length) sections.push(section('mistakes', 'Common mistakes', list(s.pitfalls, 'ticks crosses prose', depth, where)));
+  if (s.designNotes?.length) {
+    const rows = s.designNotes.map((dn) => {
+      const d = designBySlug[dn.design];
+      if (!d && !dn.label) errors.push(`Unknown design ${dn.design} in ${where}`);
+      const name = d ? `<a href="${rel(`designs/${d.slug}/`, depth)}">${esc(d.name)}</a>` : esc(dn.label);
+      return `<div class="design-note"><div class="d">${name}</div><p>${inline(dn.d, depth, where)}</p></div>`;
+    }).join('');
+    sections.push(section('by-design', 'By study design', `<div class="design-notes">${rows}</div>`));
+  }
+  if (s.checklist?.length) sections.push(section('checklist', 'Before you move on', list(s.checklist, 'ticks boxes prose', depth, where)));
+  if (s.refs?.length) sections.push(section('references', 'References and further reading', refsHtml(s.refs, depth, where)));
+
+  const prev = i > 0 ? pw.steps[i - 1] : null;
+  const next = i < pw.steps.length - 1 ? pw.steps[i + 1] : null;
+  const pager = `<nav class="pager" aria-label="Step navigation">${prev ? `<a class="prev" href="${rel(`${pw.base}/${prev.slug}/`, depth)}"><span class="k">← Step ${String(i).padStart(2, '0')}</span><strong>${esc(prev.title)}</strong></a>` : ''}${next ? `<a class="next" href="${rel(`${pw.base}/${next.slug}/`, depth)}"><span class="k">Step ${String(i + 2).padStart(2, '0')} →</span><strong>${esc(next.title)}</strong></a>` : (pw.after ? `<a class="next" href="${rel(pathFor(pw.after.href), depth)}"><span class="k">Next →</span><strong>${esc(pw.after.label)}</strong></a>` : '')}</nav>`;
+
+  const facts = (s.facts || []).map((f) => `<div class="fact"><span class="k">${esc(f.k)}</span><span class="v">${inline(f.v, depth, where)}</span></div>`).join('');
+
+  const body = `
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / <a href="${rel(`${pw.base}/`, depth)}">${esc(pw.name)}</a> / Step ${n}</div>
+    <div class="eyebrow">Step ${n} of ${pw.steps.length} · ${esc(pw.name)}</div>
+    <h1>${esc(s.title)}</h1>
+    <p class="lede">${inline(s.lede, depth, where)}</p>
+    ${facts ? `<div class="facts">${facts}</div>` : ''}
+  </div>
+  <div class="layout">
+    <article>${sections.map((x) => x.html).join('\n')}${pager}</article>
+    ${tocHtml(sections)}
+  </div>
+</div>`;
+  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, i, depth) }));
+}
+
+// ---------- pathway overview ----------
+function pathwayOverview(pw) {
+  const depth = 1;
+  const where = pw.base;
+  const tiles = pw.steps.map((s, i) => `<a class="tile" href="${rel(`${pw.base}/${s.slug}/`, depth)}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span></a>`).join('');
+  const body = `
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / ${esc(pw.name)}</div>
+    <div class="eyebrow">${esc(pw.eyebrow)}</div>
+    <h1>${esc(pw.title)}</h1>
+    <p class="lede">${inline(pw.lede, depth, where)}</p>
+    <div class="btns" style="margin-top:1.4rem"><a class="btn btn-dark" href="${rel(`${pw.base}/${pw.steps[0].slug}/`, depth)}">Start at step 01 ${icon.arrow}</a></div>
+  </div>
+  <section class="section" style="padding-top:1rem">
+    <div class="grid tiles">${tiles}</div>
+  </section>
+  ${pw.notes?.length ? `<section class="card flat block"><h2>How to use this pathway</h2>${list(pw.notes, 'ticks prose', depth, where)}</section>` : ''}
+</div>`;
+  write(pw.base, layout({ title: pw.name, description: pw.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, null, depth) }));
+}
+
+// ---------- design pages ----------
+function designPage(d) {
+  const depth = 2;
+  const where = `designs/${d.slug}`;
+  const sections = [];
+  if (d.how?.length) sections.push(section('how', 'How it works', `<div class="prose">${d.how.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`));
+  if (d.keySteps?.length) sections.push(section('key-steps', 'Key steps for this design', `<ol class="steps-list prose">${d.keySteps.map((a) => `<li><strong>${inline(a.t, depth, where)}</strong>${inline(a.d, depth, where)}</li>`).join('')}</ol>`));
+  if (d.strengths?.length || d.limitations?.length) sections.push(section('strengths', 'Strengths and limitations', `<div class="grid two"><div><h3>Strengths</h3>${list(d.strengths || [], 'ticks prose', depth, where)}</div><div><h3>Limitations</h3>${list(d.limitations || [], 'ticks crosses prose', depth, where)}</div></div>`));
+  if (d.biases?.length) sections.push(section('bias', 'Main sources of bias', `<div class="design-notes">${d.biases.map((b) => `<div class="design-note"><div class="d">${esc(b.t)}</div><p>${inline(b.d, depth, where)}</p></div>`).join('')}</div>`));
+  if (d.insights?.length) sections.push(section('insights', 'Insights', `<div class="insights">${d.insights.map((a) => `<div class="insight"><strong>${inline(a.t, depth, where)}</strong><p>${inline(a.d, depth, where)}</p></div>`).join('')}</div>`));
+  if (d.tips?.length) sections.push(section('tips', 'Tips', list(d.tips, 'ticks prose', depth, where)));
+  if (d.pitfalls?.length) sections.push(section('mistakes', 'Common mistakes', list(d.pitfalls, 'ticks crosses prose', depth, where)));
+  if (d.refs?.length) sections.push(section('references', 'References and further reading', refsHtml(d.refs, depth, where)));
+
+  const facts = (d.facts || []).map((f) => `<div class="fact"><span class="k">${esc(f.k)}</span><span class="v">${inline(f.v, depth, where)}</span></div>`).join('');
+  const fam = designFamilies.find((f) => f.id === d.family);
+  if (!fam) errors.push(`Unknown family ${d.family} for ${d.slug}`);
+  const body = `
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / <a href="${rel('designs/', depth)}">Study designs</a> / ${esc(d.name)}</div>
+    <div class="eyebrow">${esc(fam?.name || '')}</div>
+    <h1>${esc(d.name)}</h1>
+    <p class="lede">${inline(d.lede, depth, where)}</p>
+    ${facts ? `<div class="facts">${facts}</div>` : ''}
+    ${d.pathway ? `<div class="btns" style="margin-top:1.4rem"><a class="btn btn-dark" href="${rel(pathFor(d.pathway.href), depth)}">${esc(d.pathway.label)} ${icon.arrow}</a></div>` : ''}
+  </div>
+  <div class="layout">
+    <article>${sections.map((x) => x.html).join('\n')}
+      <div class="callout">Every design follows the same <a href="${rel('journey/', depth)}">research journey</a>. Each step page has a "By study design" section with notes for this design.</div>
+    </article>
+    ${tocHtml(sections)}
+  </div>
+</div>`;
+  write(`designs/${d.slug}`, layout({ title: d.name, description: d.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: 'designs', meter: meterHtml(journey, null, depth) }));
+}
+
+function designsHub() {
+  const depth = 1;
+  const where = 'designs';
+  const groups = designFamilies.map((f) => {
+    const items = designs.filter((d) => d.family === f.id);
+    if (!items.length) return '';
+    return `<section class="section" style="padding:1.5rem 0"><div class="section-head"><div><div class="eyebrow">${esc(f.name)}</div><h2 style="font-size:1.5rem">${esc(f.title)}</h2></div><p>${inline(f.blurb, depth, where)}</p></div><div class="grid three">${items.map((d) => `<article class="card feature"><h3>${esc(d.name)}</h3><p>${inline(d.summary, depth, where)}</p><a class="more" href="${rel(`designs/${d.slug}/`, depth)}">Open the guide ${icon.right}</a></article>`).join('')}</div></section>`;
+  }).join('');
+  const chooser = `<section class="card block" id="choose"><h2>Which design fits your question?</h2><p class="soft">Start from the question, not from the design you already know. Then check the design's page for what it needs.</p><div class="table-scroll"><table class="data"><thead><tr><th>Your question sounds like…</th><th>Consider</th></tr></thead><tbody>${site.designChooser.map((r) => `<tr><td>${inline(r.q, depth, where)}</td><td>${inline(r.a, depth, where)}</td></tr>`).join('')}</tbody></table></div></section>`;
+  const body = `
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Study designs</div>
+    <div class="eyebrow">Study designs</div>
+    <h1>Pick the design that answers your question.</h1>
+    <p class="lede">Each guide covers how the design works, its key steps, strengths and limits, the biases to watch, and the reporting guideline journals expect.</p>
+  </div>
+  ${chooser}
+  ${groups}
+</div>`;
+  write('designs', layout({ title: 'Study designs', description: 'Guides to every common medical study design, with tips, biases and reporting guidelines.', depth, body, active: 'designs', meter: meterHtml(journey, null, depth) }));
+}
+
+// ---------- reporting guidelines ----------
+function guidelinesPage() {
+  const depth = 1;
+  const where = 'reporting-guidelines';
+  const rows = guidelines.map((g) => `<tr><td>${inline(g.design, depth, where)}</td><td><strong>${esc(g.reporting)}</strong></td><td>${inline(g.protocol || '–', depth, where)}</td><td>${inline(g.appraisal, depth, where)}</td></tr>`).join('');
+  const refs = guidelines.flatMap((g) => g.refs || []);
+  const seen = new Set();
+  const uniq = refs.filter((r) => (seen.has(r.t) ? false : seen.add(r.t)));
+  const body = `
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Reporting guidelines</div>
+    <div class="eyebrow">Reference table</div>
+    <h1>Reporting guidelines and appraisal tools.</h1>
+    <p class="lede">Find the checklist your journal will ask for, the guideline for your protocol, and the tool reviewers use to judge studies like yours. The full, current list is kept by the [EQUATOR Network](https://www.equator-network.org/).</p>
+  </div>
+  <section class="card block"><div class="table-scroll"><table class="data"><thead><tr><th>Study type</th><th>Reporting guideline</th><th>Protocol guideline</th><th>Common appraisal tool</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+  <section class="card flat block"><h2>How to use these</h2>${list(site.guidelineTips, 'ticks prose', depth, where)}</section>
+  <section class="card flat block"><h2>References</h2>${refsHtml(uniq, depth, where)}</section>
+</div>`;
+  write('reporting-guidelines', layout({ title: 'Reporting guidelines', description: 'Which reporting guideline, protocol guideline and appraisal tool fits each medical study type.', depth, body, active: 'guidelines' }));
+}
+
+// ---------- about ----------
+function aboutPage() {
+  const depth = 1;
+  const where = 'about';
+  const body = `
+<div class="read">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / About</div>
+    <div class="eyebrow">About this guide</div>
+    <h1>${esc(site.about.title)}</h1>
+  </div>
+  <section class="card flat block prose">${site.about.paras.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</section>
+  <section class="card flat block"><h2>How each page is built</h2>${list(site.about.structure, 'ticks prose', depth, where)}</section>
+  <section class="card flat block"><h2>Limits of this guide</h2>${list(site.about.limits, 'ticks crosses prose', depth, where)}</section>
+</div>`;
+  write('about', layout({ title: 'About', description: site.description, depth, body }));
+}
+
+// ---------- home ----------
+function homePage() {
+  const depth = 0;
+  const where = 'home';
+  const L = (t) => rel(t, depth);
+  const jTiles = journey.steps.map((s, i) => `<a class="tile" href="${L(`journey/${s.slug}/`)}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span></a>`).join('');
+  const features = [
+    { icon: icon.route, n: '01', t: 'Follow the research journey.', d: `${journey.steps.length} steps from the first idea to a published paper, each with its own page.`, href: 'journey/', link: 'See every step' },
+    { icon: icon.layers, n: '02', t: 'Choose your study design.', d: `${designs.length} design guides, from systematic reviews and trials to case reports and qualitative studies.`, href: 'designs/', link: 'Compare designs' },
+    { icon: icon.list, n: '03', t: 'Report it the way journals expect.', d: 'The right reporting guideline and appraisal tool for each design, in one table.', href: 'reporting-guidelines/', link: 'Open the table' },
+  ].map((f) => `<article class="card feature"><div class="top"><span class="icon-badge">${f.icon}</span><span class="num">${f.n}</span></div><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p><a class="more" href="${L(f.href)}">${esc(f.link)} ${icon.right}</a></article>`).join('');
+  const designTiles = designs.map((d) => `<a class="tile" href="${L(`designs/${d.slug}/`)}"><span class="n">${esc(d.abbr)}</span><span><strong>${esc(d.name)}</strong><span class="s">${esc(d.short)}</span></span></a>`).join('');
+  const faqs = site.homeFaq.map((f) => `<details class="faq"><summary>${esc(f.q)}</summary><p>${inline(f.a, depth, where)}</p></details>`).join('');
+  const body = `
+<section class="hero">
+  <div class="wrap">
+    <div class="eyebrow">A clear guide to medical research</div>
+    <h1>Do your research<span class="second">one clear step at a time.</span></h1>
+    <p class="lede">${esc(site.heroLede)}</p>
+    <div class="btns">
+      <a class="btn btn-dark" href="${L(`journey/${journey.steps[0].slug}/`)}">Start the research journey ${icon.arrow}</a>
+      <a class="btn btn-ghost" href="${L('designs/')}">Choose a study design ${icon.arrow}</a>
+    </div>
+    <p class="note">For medical students, research teams, residents and supervisors. Free to read, no account needed.</p>
+  </div>
+</section>
+<section class="section" style="padding-top:0"><div class="wrap"><div class="grid three">${features}</div></div></section>
+<section class="section"><div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">The research journey</div><h2>From a question to a published paper.</h2></div><p>Every step has insights, tips, common mistakes, notes for each study design and a short checklist before you move on.</p></div>
+  <div class="grid tiles">${jTiles}</div>
+</div></section>
+<section class="section"><div class="wrap">
+  <div class="card">
+    <div class="section-head"><div><div class="eyebrow">Systematic reviews</div><h2>A separate path for reviews.</h2></div><p>Reviews follow their own steps, from the protocol and PROSPERO to the search, screening, risk of bias, meta-analysis and GRADE.</p></div>
+    <div class="grid tiles">${systematicReview.steps.map((s, i) => `<a class="tile" href="${L(`systematic-review/${s.slug}/`)}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span><strong>${esc(s.title)}</strong></span></a>`).join('')}</div>
+  </div>
+</div></section>
+<section class="section"><div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">Study designs</div><h2>Every common design, explained.</h2></div><p>Not sure which one fits? The <a href="${L('designs/')}#choose">design chooser</a> matches common questions to designs.</p></div>
+  <div class="grid tiles">${designTiles}</div>
+</div></section>
+<section class="section"><div class="wrap read" style="width:min(100%,760px)">
+  <div class="eyebrow">Before you start</div><h2>Questions people ask</h2>
+  ${faqs}
+</div></section>
+<section class="section cta-band"><div class="wrap">
+  <div class="eyebrow">Your first step</div>
+  <h2>Start with a good question.<br><span class="muted">The rest gets easier.</span></h2>
+  <div class="btns"><a class="btn btn-dark" href="${L(`journey/${journey.steps[0].slug}/`)}">Open step 01 ${icon.arrow}</a></div>
+</div></section>`;
+  write('', layout({ title: '', description: site.description, depth, body, meter: meterHtml(journey, null, depth) }));
+}
+
+function notFound() {
+  // GitHub Pages serves /404.html for missing paths; use absolute-free links via the repo base.
+  const base = site.basePath;
+  const html = layout({ title: 'Page not found', depth: 0, body: `<div class="read"><div class="page-head"><div class="eyebrow">404</div><h1>This page isn't here.</h1><p class="lede">The link may be old. Try the <a href="${base}">home page</a> or the <a href="${base}journey/">research journey</a>.</p></div></div>` })
+    .replaceAll('href="./', `href="${base}`).replaceAll('src="./', `src="${base}`);
+  writeFileSync(join(out, '404.html'), html);
+}
+
+// ---------- run ----------
+rmSync(out, { recursive: true, force: true });
+mkdirSync(join(out, 'assets'), { recursive: true });
+for (const f of readdirSync(join(root, 'assets'))) copyFileSync(join(root, 'assets', f), join(out, 'assets', f));
+writeFileSync(join(out, '.nojekyll'), '');
+
+homePage();
+for (const pw of pathways) {
+  pathwayOverview(pw);
+  pw.steps.forEach((_, i) => stepPage(pw, i));
+}
+designsHub();
+designs.forEach(designPage);
+guidelinesPage();
+aboutPage();
+notFound();
+
+if (errors.length) {
+  console.error(`Build finished with ${errors.length} problem(s):\n- ` + errors.join('\n- '));
+  process.exit(1);
+}
+const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 2;
+console.log(`Built ${count} pages into docs/`);

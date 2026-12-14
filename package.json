@@ -1,0 +1,12 @@
+{
+  "name": "research-steps-guide",
+  "version": "1.0.0",
+  "private": true,
+  "description": "researchsteps. A clear, step-by-step guide to doing medical research.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs"
+  },
+  "license": "UNLICENSED"
+}

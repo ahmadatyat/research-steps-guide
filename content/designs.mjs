@@ -1,0 +1,498 @@
+import { R } from './refs.mjs';
+
+export const designFamilies = [
+  { id: 'secondary', name: 'Secondary research', title: 'Reviews of existing studies', blurb: 'You study published studies instead of patients. Often the best first project when you have no data access.' },
+  { id: 'experimental', name: 'Experimental', title: 'You assign the intervention', blurb: 'The investigator decides who gets what. Randomization is the strongest protection against confounding.' },
+  { id: 'analytic', name: 'Observational, analytic', title: 'You compare groups without intervening', blurb: 'Exposure happens naturally. These designs test associations and need careful handling of confounding and bias.' },
+  { id: 'descriptive', name: 'Observational, descriptive', title: 'You describe what you see', blurb: 'No comparison group by design. They generate hypotheses and alert clinicians to new or rare events.' },
+  { id: 'tests', name: 'Tests and prognosis', title: 'How good are tests and predictions?', blurb: 'Designs built to measure accuracy or to predict outcomes, with their own reporting rules.' },
+  { id: 'qualitative', name: 'Qualitative', title: 'You explore experiences and meaning', blurb: 'Words, not numbers. They answer how and why questions that surveys cannot.' },
+  { id: 'improvement', name: 'Improvement', title: 'You measure care against a standard', blurb: 'Projects that check and improve local practice. Some count as research, some as service evaluation.' },
+];
+
+export const designs = [
+  // ---------------- Secondary ----------------
+  {
+    slug: 'systematic-review', abbr: 'SR', name: 'Systematic review and meta-analysis', family: 'secondary',
+    short: 'Pool all the evidence on a focused question',
+    summary: 'A pre-planned, reproducible search and appraisal of all studies on a focused question, with statistical pooling when studies are similar enough.',
+    lede: 'A systematic review finds, appraises and combines every relevant study on a focused question using methods set out in advance. A meta-analysis is the optional statistical step that pools their results.',
+    pathway: { href: '@sr', label: 'Open the 9-step systematic review pathway' },
+    facts: [
+      { k: 'Answers', v: 'What does all the evidence say about a focused question?' },
+      { k: 'Data source', v: 'Published and unpublished studies' },
+      { k: 'Reporting', v: 'PRISMA 2020' },
+      { k: 'Appraisal of your review', v: 'AMSTAR 2' },
+    ],
+    how: [
+      'You write a protocol, register it (usually on PROSPERO), run a documented search across several databases, screen results in pairs against fixed criteria, extract data, judge each study\'s risk of bias, combine the results and rate how certain the overall evidence is.',
+      'The design is only as strong as the studies it includes. A meta-analysis of biased studies gives a precise but wrong answer. That is why risk of bias and certainty of evidence are not optional extras.',
+    ],
+    keySteps: [
+      { t: 'Check that your review is needed.', d: 'Search PROSPERO, the Cochrane Library and PubMed for existing or ongoing reviews on the same question. See [step 01 of the pathway](@sr:question).' },
+      { t: 'Write and register the protocol before screening.', d: 'Use PRISMA-P. See [protocol and registration](@sr:protocol).' },
+      { t: 'Build the search with a librarian if you can.', d: 'See [the search strategy](@sr:search).' },
+      { t: 'Screen, extract and assess bias in pairs.', d: 'Two independent reviewers with a plan to resolve disagreements. See [screening](@sr:screening).' },
+      { t: 'Pool only when studies are similar enough.', d: 'Otherwise use a structured narrative synthesis. See [synthesis and meta-analysis](@sr:synthesis).' },
+      { t: 'Rate the certainty of evidence with GRADE.', d: 'See [certainty of evidence](@sr:certainty).' },
+    ],
+    strengths: ['Gives the most complete answer to a focused question.', 'Can detect effects too small for single studies to show.', 'No ethics approval usually needed and no patients to recruit, which suits students.', 'Shows where evidence is missing, which guides future studies.'],
+    limitations: ['Takes longer than most people expect, often 6 to 18 months.', 'Limited by the quality and reporting of the included studies.', 'Publication bias can distort the result.', 'Easy to do badly: many published reviews are duplicates or have serious flaws.'],
+    biases: [
+      { t: 'Publication bias', d: 'Studies with positive results are more likely to be published. Search trial registries and grey literature, and examine funnel plots when you have enough studies.' },
+      { t: 'Selection bias in the review', d: 'Changing inclusion criteria after seeing results. Prevented by a registered protocol and dual screening.' },
+      { t: 'Language and database bias', d: 'Searching one database or English only can miss studies. Search several databases and justify any limits.' },
+      { t: 'Bias within studies', d: 'Carried into your result unless you assess it with tools like RoB 2 or ROBINS-I and explore its effect.' },
+    ],
+    insights: [
+      { t: 'A narrow question is a feature, not a weakness.', d: 'A focused PICO gives you fewer, more similar studies that you can actually combine. A broad question often becomes a pile of studies you cannot pool.' },
+      { t: 'Meta-analysis is optional. The systematic method is not.', d: 'Many good reviews end with a structured narrative synthesis because the studies differ too much to pool honestly.' },
+      { t: 'Your protocol protects you at peer review.', d: 'When a reviewer asks why you excluded a study, a dated, registered protocol is the strongest answer you can give.' },
+    ],
+    tips: ['Divide the work in a team: two screeners, two extractors and one person as tiebreaker and project manager.', 'Pilot your screening and extraction forms on 10 to 20 studies before the full run.', 'Keep a log of every decision and its date. You will need it for the PRISMA flow diagram and the methods section.', 'Use free tools such as Rayyan for screening and a reference manager such as Zotero for deduplication.'],
+    pitfalls: ['Starting without checking PROSPERO for the same review.', 'Searching only PubMed.', 'Pooling studies with very different populations or outcomes just because software allows it.', 'Reporting risk of bias in a table but not using it when interpreting results.'],
+    refs: [R.prisma2020, R.cochrane, R.prismaP, R.amstar2, R.grade],
+  },
+  {
+    slug: 'scoping-review', abbr: 'ScR', name: 'Scoping review', family: 'secondary',
+    short: 'Map what is known on a broad topic',
+    summary: 'A systematic map of the evidence on a broad topic: what has been studied, how, and where the gaps are. It does not usually judge study quality or pool results.',
+    lede: 'A scoping review maps the size and nature of the evidence on a broad topic. Use it when the question is "what is out there?" rather than "does this work?".',
+    facts: [
+      { k: 'Answers', v: 'What has been studied, how, and where are the gaps?' },
+      { k: 'Framework', v: 'Arksey and O\'Malley; JBI guidance' },
+      { k: 'Reporting', v: 'PRISMA-ScR' },
+      { k: 'Registration', v: 'OSF (PROSPERO does not accept scoping reviews)' },
+    ],
+    how: [
+      'Like a systematic review, it uses a protocol, a documented search and dual screening. Unlike one, it usually includes many study designs, does not assess risk of bias, and presents results as tables and maps instead of pooled effects.',
+      'The question is framed with PCC: Population, Concept and Context, instead of PICO.',
+    ],
+    keySteps: [
+      { t: 'Frame the question with PCC.', d: 'For example: medical students (population), burnout interventions (concept), in Middle Eastern universities (context).' },
+      { t: 'Write a protocol and register it on OSF.', d: 'See [protocol and registration](@journey:protocol).' },
+      { t: 'Search broadly, including grey literature.', d: 'See [the search strategy](@sr:search).' },
+      { t: 'Chart the data with a tested form.', d: 'Charting is the scoping review name for data extraction.' },
+      { t: 'Present a map of the evidence.', d: 'Tables, counts by year, country and design, and a clear list of gaps.' },
+    ],
+    strengths: ['Fits broad or new topics where a systematic review would be premature.', 'Shows where a later systematic review or primary study is needed.', 'Accepts any study design.'],
+    limitations: ['Cannot tell you whether an intervention works.', 'Can become very large if the question is not bounded.', 'Often confused with a weak systematic review by readers and reviewers.'],
+    biases: [
+      { t: 'Unbounded scope', d: 'Without a clear concept and context, the number of records can become unmanageable. Pilot the search and adjust before registering.' },
+      { t: 'Inconsistent charting', d: 'Different reviewers record the same study differently. Pilot the charting form in pairs.' },
+    ],
+    insights: [
+      { t: 'Pick the review type from the question.', d: 'If you want an effect size, you need a systematic review. If you want a map of the field, a scoping review is the honest choice.' },
+      { t: 'The gap list is the main result.', d: 'Readers use scoping reviews to plan studies. A clear, specific list of gaps makes your paper useful and citable.' },
+    ],
+    tips: ['Use the JBI Manual for Evidence Synthesis chapter on scoping reviews as your method guide.', 'Decide in the protocol which data you will chart, and stick to it.', 'Consider a consultation step with clinicians or patients, as the Arksey and O\'Malley framework suggests.'],
+    pitfalls: ['Calling a review "scoping" to avoid the work of risk-of-bias assessment.', 'Trying to answer an effectiveness question.', 'Skipping the protocol.'],
+    refs: [R.prismaScR, R.arksey, R.osf],
+  },
+
+  // ---------------- Experimental ----------------
+  {
+    slug: 'rct', abbr: 'RCT', name: 'Randomized controlled trial', family: 'experimental',
+    short: 'Test whether an intervention works',
+    summary: 'Participants are randomly allocated to an intervention or a comparison. The strongest single design for testing whether a treatment causes an effect.',
+    lede: 'In a randomized controlled trial, chance decides who receives the intervention. Randomization balances known and unknown confounders between groups, so differences in outcome can be attributed to the intervention.',
+    facts: [
+      { k: 'Answers', v: 'Does this intervention work better than the comparison?' },
+      { k: 'Effect measures', v: 'Risk ratio, risk difference, mean difference, hazard ratio, NNT' },
+      { k: 'Reporting', v: 'CONSORT 2025' },
+      { k: 'Protocol', v: 'SPIRIT 2025; register before enrolment' },
+    ],
+    how: [
+      'You define eligibility, recruit participants, generate a random sequence, conceal it until each participant is enrolled, deliver the intervention or control, follow everyone up and analyse them in the groups they were randomized to.',
+      'Variants include cluster trials (wards or schools are randomized), crossover trials (each participant gets both treatments), factorial and non-inferiority trials. Each has its own CONSORT extension.',
+    ],
+    keySteps: [
+      { t: 'Register the trial before the first participant is enrolled.', d: 'ICMJE journals require prospective registration. See [protocol and registration](@journey:protocol).' },
+      { t: 'Calculate the sample size for the primary outcome.', d: 'Based on the smallest difference that matters clinically. See [sampling and sample size](@journey:sampling).' },
+      { t: 'Separate sequence generation from allocation concealment.', d: 'A random list is useless if recruiters can see who is next.' },
+      { t: 'Blind whoever you can.', d: 'Participants, clinicians, outcome assessors and analysts. If you cannot blind participants, blind the outcome assessor.' },
+      { t: 'Analyse by intention to treat.', d: 'Keep everyone in the group they were randomized to. Report a per-protocol analysis as a secondary analysis if needed.' },
+    ],
+    strengths: ['Best protection against confounding.', 'Allows causal conclusions about the intervention.', 'Clear rules for reporting and appraisal.'],
+    limitations: ['Expensive, slow and demanding to run.', 'Strict eligibility can limit how far results apply to everyday patients.', 'Not ethical when an exposure is harmful, and not practical for rare or very late outcomes.'],
+    biases: [
+      { t: 'Selection bias', d: 'Broken allocation concealment lets recruiters choose who gets what. Use central or sealed opaque allocation.' },
+      { t: 'Performance bias', d: 'Groups receive different care apart from the intervention. Blinding and standard protocols reduce it.' },
+      { t: 'Detection bias', d: 'Outcome assessors who know the allocation may judge differently. Blind them.' },
+      { t: 'Attrition bias', d: 'Unequal dropout between arms. Minimise loss to follow-up and plan for missing data.' },
+      { t: 'Reporting bias', d: 'Switching or selectively reporting outcomes. Pre-specify outcomes in the registry and report them all.' },
+    ],
+    insights: [
+      { t: 'Randomization works only at the start.', d: 'It balances groups at baseline. Everything after it (dropout, crossover, unblinding) can reintroduce bias, which is why conduct matters as much as design.' },
+      { t: 'A pilot trial is a real study with its own goal.', d: 'Its job is to test feasibility: recruitment rate, retention and procedures. Do not use it to claim effectiveness.' },
+      { t: 'Small trials often find nothing because they are too small.', d: 'A non-significant result from an underpowered trial is not evidence that the treatment does not work.' },
+    ],
+    tips: ['Check your local regulations: trials of medicines usually need approval from a drug regulator as well as an ethics committee.', 'Write a statistical analysis plan before unblinding.', 'Fill the CONSORT flow diagram as you go: screened, eligible, randomized, followed up, analysed.', 'Report harms with the same care as benefits.'],
+    pitfalls: ['Registering the trial after recruitment has started.', 'Describing alternation, date of birth or record number as "randomization".', 'Dropping randomized participants from the analysis without explanation.', 'Changing the primary outcome after seeing the data.'],
+    refs: [R.consort2025, R.spirit2025, R.rob2, R.consortPilot, R.ctgov],
+  },
+  {
+    slug: 'quasi-experimental', abbr: 'QE', name: 'Quasi-experimental study', family: 'experimental',
+    short: 'Evaluate an intervention without randomization',
+    summary: 'Tests an intervention when randomization is not possible: before-after studies, controlled before-after studies and interrupted time series.',
+    lede: 'Quasi-experimental studies evaluate an intervention that the investigator or the service delivers, but without random allocation. They are common in medical education and health service research.',
+    facts: [
+      { k: 'Answers', v: 'Did outcomes change after this intervention?' },
+      { k: 'Common forms', v: 'Pre-post, controlled before-after, interrupted time series' },
+      { k: 'Reporting', v: 'TREND; STROBE items are often used' },
+      { k: 'Appraisal', v: 'ROBINS-I; JBI quasi-experimental checklist' },
+    ],
+    how: [
+      'You measure the outcome before and after an intervention, ideally also in a comparison group that did not receive it, or at many time points before and after it (interrupted time series).',
+      'Without randomization, any change could be due to other things that happened at the same time. Design features such as a control group and multiple measurements make that explanation less likely.',
+    ],
+    keySteps: [
+      { t: 'Add a comparison group if you possibly can.', d: 'A single group pre-post design is the weakest form.' },
+      { t: 'Measure at several time points.', d: 'An interrupted time series shows whether the change exceeds the existing trend.' },
+      { t: 'Measure and adjust for confounders.', d: 'Collect the baseline characteristics that could differ between groups. See [data analysis](@journey:data-analysis).' },
+      { t: 'Use the same tool at each time point.', d: 'Changing the questionnaire between measurements makes the comparison invalid.' },
+    ],
+    strengths: ['Feasible when randomization is impossible or unethical.', 'Evaluates real-world programmes as they are delivered.', 'Suitable for student-led education projects.'],
+    limitations: ['Cannot exclude confounding the way an RCT can.', 'Pre-post changes may reflect time trends or regression to the mean.', 'Groups often differ at baseline.'],
+    biases: [
+      { t: 'History bias', d: 'Something else changed at the same time, such as a new guideline. A control group helps.' },
+      { t: 'Regression to the mean', d: 'Groups chosen for extreme baseline scores tend to move toward average on retest, with or without intervention.' },
+      { t: 'Testing effect', d: 'Taking the pre-test can improve post-test scores by itself.' },
+    ],
+    insights: [
+      { t: 'A pre-post test score rise is the expected result, not a finding.', d: 'In education research, scores usually rise after any teaching session. The useful question is whether your intervention beats an alternative or lasts over time.' },
+      { t: 'Interrupted time series is underused.', d: 'Routine hospital data with many monthly points can give strong evidence for a policy change without a control group.' },
+    ],
+    tips: ['Match pre and post responses with an anonymous code so you can do paired analysis.', 'Measure retention weeks later, not only immediately after the intervention.', 'State the limitations of the design plainly in the discussion.'],
+    pitfalls: ['Calling a pre-post study a "trial" without randomization.', 'Analysing paired data as if the groups were independent.', 'Claiming causation from a single-group design.'],
+    refs: [R.robinsI, R.jbi, R.grimesOverview],
+  },
+
+  // ---------------- Observational analytic ----------------
+  {
+    slug: 'cohort', abbr: 'CO', name: 'Cohort study', family: 'analytic',
+    short: 'Follow exposed and unexposed people over time',
+    summary: 'Groups defined by exposure are followed to see who develops the outcome. Can be prospective, or retrospective using existing records.',
+    lede: 'A cohort study starts from exposure and moves forward to outcome. It measures incidence directly and is the main design for studying prognosis and the effects of exposures you cannot assign.',
+    facts: [
+      { k: 'Answers', v: 'Do exposed people develop the outcome more often?' },
+      { k: 'Effect measures', v: 'Incidence, risk ratio, hazard ratio, rate ratio' },
+      { k: 'Reporting', v: 'STROBE (cohort)' },
+      { k: 'Appraisal', v: 'Newcastle-Ottawa Scale; ROBINS-E; CASP' },
+    ],
+    how: [
+      'A prospective cohort recruits people now and follows them into the future. A retrospective (historical) cohort uses records collected in the past, such as hospital files, to identify exposure and then follow outcomes that are already recorded.',
+      'Retrospective chart reviews are cohort studies in most cases and are among the most common student projects. They are quick, but the data were not collected for research, so missing and inconsistent data are the main problem.',
+    ],
+    keySteps: [
+      { t: 'Define exposure, outcome and follow-up period precisely.', d: 'Write the exact definitions and codes before you open a single record.' },
+      { t: 'Choose the cohort so everyone is free of the outcome at the start.', d: 'Otherwise you are studying prevalence, not incidence.' },
+      { t: 'Build a data extraction form and pilot it on 10 records.', d: 'See [data collection tools](@journey:data-collection-tools).' },
+      { t: 'Plan for loss to follow-up and missing data.', d: 'Report how many were lost and how they differ from those followed.' },
+      { t: 'Adjust for confounders identified in advance.', d: 'See [data analysis](@journey:data-analysis).' },
+    ],
+    strengths: ['Shows the time order between exposure and outcome.', 'Measures incidence and several outcomes from one exposure.', 'Retrospective cohorts are fast and cheap.'],
+    limitations: ['Prospective cohorts are slow and expensive for rare or late outcomes.', 'Confounding is always possible.', 'Loss to follow-up can bias results.', 'Retrospective data are often incomplete.'],
+    biases: [
+      { t: 'Confounding', d: 'A third factor linked to both exposure and outcome. Measure likely confounders and adjust for them.' },
+      { t: 'Loss to follow-up', d: 'If people who leave differ in outcome risk, results are biased. Track and report it.' },
+      { t: 'Information bias', d: 'Outcomes recorded differently for exposed and unexposed patients. Use the same definitions and, where possible, blinded assessment.' },
+      { t: 'Immortal time bias', d: 'A period of follow-up during which the outcome could not occur is wrongly credited to the exposed group. Common in drug studies using records.' },
+    ],
+    insights: [
+      { t: 'A retrospective cohort is only as good as the records.', d: 'Before committing, open 20 random files and check that your key variables are actually recorded.' },
+      { t: 'Decide the time zero.', d: 'Every participant needs a clear start of follow-up, such as the date of diagnosis or admission. Many bias problems come from a vague time zero.' },
+    ],
+    tips: ['Use a data dictionary with exact definitions, for example "anaemia = haemoglobin below 12 g/dL in women".', 'Have two people extract a sample of records and check agreement.', 'Report follow-up as a median with interquartile range.', 'Use survival analysis (Kaplan-Meier, Cox regression) when follow-up times differ.'],
+    pitfalls: ['Including people who already had the outcome at baseline.', 'Ignoring missing data or deleting incomplete cases without comment.', 'Adding every available variable to a regression model.'],
+    refs: [R.strobe, R.strobeEE, R.grimesCohort, R.grimesBias],
+  },
+  {
+    slug: 'case-control', abbr: 'CC', name: 'Case-control study', family: 'analytic',
+    short: 'Compare past exposures of cases and controls',
+    summary: 'People with the outcome (cases) and without it (controls) are compared for past exposures. Efficient for rare diseases.',
+    lede: 'A case-control study starts from the outcome and looks back for exposures. It is the efficient choice when the disease is rare or takes a long time to develop.',
+    facts: [
+      { k: 'Answers', v: 'Were cases more often exposed than controls?' },
+      { k: 'Effect measure', v: 'Odds ratio' },
+      { k: 'Reporting', v: 'STROBE (case-control)' },
+      { k: 'Appraisal', v: 'Newcastle-Ottawa Scale; CASP' },
+    ],
+    how: [
+      'You select cases with a clear diagnosis, then controls who come from the same population that produced the cases and who would have become cases had they developed the disease. You then measure past exposure in both groups the same way.',
+      'Because you choose how many cases and controls to include, you cannot calculate incidence or prevalence. The odds ratio is the measure of association.',
+    ],
+    keySteps: [
+      { t: 'Write a strict case definition.', d: 'Use objective diagnostic criteria and prefer newly diagnosed (incident) cases.' },
+      { t: 'Choose controls from the same source population.', d: 'This is the hardest and most important decision in the design.' },
+      { t: 'Decide on matching carefully.', d: 'Matching on a few strong confounders (like age and sex) helps; matching on too much wastes information. Matched designs need matched analysis.' },
+      { t: 'Measure exposure the same way in both groups.', d: 'Same questionnaire, same interviewer training, ideally blinded to case status.' },
+    ],
+    strengths: ['Efficient for rare outcomes and long latency.', 'Can study many exposures at once.', 'Faster and cheaper than a cohort.'],
+    limitations: ['Cannot measure incidence.', 'Prone to recall and selection bias.', 'Time order between exposure and outcome can be unclear.'],
+    biases: [
+      { t: 'Selection bias', d: 'Controls who do not represent the population that produced the cases. Hospital controls with conditions linked to the exposure are a classic trap.' },
+      { t: 'Recall bias', d: 'Cases search their memory harder for possible causes. Use records where possible and identical questions.' },
+      { t: 'Interviewer bias', d: 'Interviewers probe cases more. Train them and blind them to hypotheses if possible.' },
+    ],
+    insights: [
+      { t: 'Think "would this control have been a case here?".', d: 'If a control developed the disease, would they have ended up in your case series? If not, the control group is from the wrong population.' },
+      { t: 'More controls per case helps, up to a point.', d: 'Gains in precision flatten after about four controls per case, so going beyond that rarely pays off.' },
+    ],
+    tips: ['Prefer incident cases over prevalent ones, because prevalent cases reflect survival as well as risk.', 'Report how cases and controls were identified, with dates and settings.', 'Use conditional logistic regression for individually matched designs.'],
+    pitfalls: ['Calling a comparison of two groups at one time a case-control study when it is cross-sectional.', 'Reporting risk ratios from a case-control design.', 'Using unmatched analysis for matched data.'],
+    refs: [R.strobe, R.strobeEE, R.grimesCaseControl, R.grimesBias],
+  },
+  {
+    slug: 'cross-sectional', abbr: 'CS', name: 'Cross-sectional study', family: 'analytic',
+    short: 'A snapshot at one point in time, including surveys',
+    summary: 'Exposure and outcome are measured at the same time in a defined population. Includes prevalence studies and knowledge, attitude and practice (KAP) surveys.',
+    lede: 'A cross-sectional study measures a population at one point in time. It is the design behind most surveys, including the knowledge, attitude and practice studies that many medical students do first.',
+    facts: [
+      { k: 'Answers', v: 'How common is it, and what is it associated with, right now?' },
+      { k: 'Effect measures', v: 'Prevalence, prevalence ratio, odds ratio' },
+      { k: 'Reporting', v: 'STROBE (cross-sectional); CHERRIES for web surveys' },
+      { k: 'Appraisal', v: 'JBI analytical cross-sectional checklist; AXIS' },
+    ],
+    how: [
+      'You define a target population, draw a sample, and measure outcomes and characteristics once. Descriptive cross-sectional studies estimate prevalence. Analytic ones compare groups within the sample.',
+      'Because exposure and outcome are measured together, you usually cannot tell which came first. Associations should be reported as associations.',
+    ],
+    keySteps: [
+      { t: 'Define the target population and sampling frame.', d: 'For example, all registered students in years 1 to 6 at one faculty, with the registrar\'s list as the frame. See [sampling](@journey:sampling).' },
+      { t: 'Calculate the sample size for prevalence.', d: 'Based on the expected prevalence, the margin of error you accept and the confidence level.' },
+      { t: 'Use a validated questionnaire where one exists.', d: 'If you translate or adapt it, describe the process and pilot it. See [data collection tools](@journey:data-collection-tools).' },
+      { t: 'Track the response rate.', d: 'Report how many were invited, how many responded and how responders differ, if known.' },
+    ],
+    strengths: ['Quick and inexpensive.', 'Estimates prevalence and burden for planning.', 'Generates hypotheses for analytic studies.'],
+    limitations: ['Cannot establish time order or causation.', 'Measures prevalence, not incidence; long-lasting conditions are over-represented.', 'Online convenience samples are often not representative.'],
+    biases: [
+      { t: 'Non-response bias', d: 'Those who answer differ from those who do not. Report the response rate and compare responders with the population where possible.' },
+      { t: 'Selection bias', d: 'Convenience samples shared on social media reach motivated people. Use a defined sampling frame if you can.' },
+      { t: 'Social desirability bias', d: 'People over-report good behaviour. Anonymous, self-completed questionnaires reduce it.' },
+    ],
+    insights: [
+      { t: 'The population matters more than the sample size.', d: 'A large sample from the wrong population still gives the wrong prevalence. Define who you want to describe before you ask how many.' },
+      { t: 'KAP surveys need a reason to exist.', d: 'Journals receive many knowledge surveys. Yours stands out when it is tied to a clear decision, such as designing a teaching session or a public health message.' },
+    ],
+    tips: ['Use prevalence ratios (for example from Poisson regression with robust errors) when the outcome is common, because odds ratios exaggerate the association then.', 'Put the most important questions early in the questionnaire.', 'Check online survey settings so each person can answer only once.'],
+    pitfalls: ['Writing "X causes Y" from a cross-sectional association.', 'Creating a new questionnaire when a validated one exists.', 'Not reporting how the sample was recruited.'],
+    refs: [R.strobe, R.wangCheng, R.boynton, R.grimesDescriptive],
+  },
+
+  // ---------------- Descriptive ----------------
+  {
+    slug: 'case-report', abbr: 'CR', name: 'Case report', family: 'descriptive',
+    short: 'Describe one patient worth learning from',
+    summary: 'A detailed account of one patient with an unusual presentation, a new association, an unexpected treatment effect or a rare adverse event.',
+    lede: 'A case report tells the story of one patient in a way other clinicians can learn from. It is often the first publication for students and residents, and it follows the CARE guideline.',
+    facts: [
+      { k: 'Answers', v: 'What can we learn from this patient?' },
+      { k: 'Consent', v: 'Written consent from the patient or guardian' },
+      { k: 'Reporting', v: 'CARE' },
+      { k: 'Appraisal', v: 'JBI case report checklist' },
+    ],
+    how: [
+      'You describe the patient\'s presentation, history, findings, diagnostic reasoning, treatment, follow-up and outcome as a timeline, then discuss what the case adds to the literature and its lesson for practice.',
+      'Its value comes from novelty or teaching value: a rare disease, an unusual presentation of a common one, a new drug effect, or a diagnostic or management lesson.',
+    ],
+    keySteps: [
+      { t: 'Check that the case is truly new or useful.', d: 'Search PubMed for similar reports. Five published cases of the same thing makes yours less publishable, unless it adds something specific.' },
+      { t: 'Get written informed consent for publication.', d: 'Use the journal\'s consent form. Many journals will not review without it. See [ethics](@journey:ethics).' },
+      { t: 'Follow the CARE checklist and include a timeline.', d: 'See [writing](@journey:writing).' },
+      { t: 'Remove identifiers.', d: 'Dates, initials, hospital numbers and identifiable photos must go unless consented.' },
+    ],
+    strengths: ['Fast and feasible for trainees.', 'First signal of new diseases and drug effects.', 'Good teaching tool and introduction to academic writing.'],
+    limitations: ['Cannot establish cause or frequency.', 'Publication favours unusual stories.', 'Many journals publish few case reports or charge fees.'],
+    biases: [
+      { t: 'Selection bias', d: 'Only unusual or successful cases get written up.' },
+      { t: 'Over-interpretation', d: 'Attributing an outcome to a treatment because it followed it in time.' },
+    ],
+    insights: [
+      { t: 'The discussion is where a case report earns its place.', d: 'Compare your case with the published ones in a short table and state clearly what is different and why it matters.' },
+      { t: 'Plan the report while the patient is still under your care.', d: 'Consent, images and follow-up are much easier to get early than months later.' },
+    ],
+    tips: ['Write one clear take-away lesson and build the report around it.', 'Check the target journal\'s word limit and whether it accepts case reports before writing.', 'Ask your consultant early whether they agree to be the senior author.'],
+    pitfalls: ['Missing patient consent.', 'A long literature review that hides the case.', 'Claiming a causal link from one patient.'],
+    refs: [R.care, R.muradCase, R.jbi],
+  },
+  {
+    slug: 'case-series', abbr: 'CSe', name: 'Case series', family: 'descriptive',
+    short: 'Describe a group of similar patients',
+    summary: 'A description of several patients with the same condition, exposure or treatment, without a comparison group.',
+    lede: 'A case series describes a group of patients who share a diagnosis or treatment. It can show patterns, outcomes and complications, but without a comparison group it cannot test effects.',
+    facts: [
+      { k: 'Answers', v: 'What do patients with this condition or treatment look like?' },
+      { k: 'Effect measures', v: 'Counts, proportions, medians' },
+      { k: 'Reporting', v: 'No single standard; CARE items are often used' },
+      { k: 'Appraisal', v: 'JBI case series checklist; Murad et al. tool' },
+    ],
+    how: [
+      'You define the patients clearly, ideally including all consecutive patients over a period, and describe their characteristics, management and outcomes in a standard way.',
+      'The line between a case series and a cohort is often blurred. If you compare outcomes between exposure groups within your series, you are doing a cohort analysis and STROBE applies.',
+    ],
+    keySteps: [
+      { t: 'Include consecutive patients.', d: 'Selecting "interesting" patients makes the results unrepresentative.' },
+      { t: 'Use a standard data extraction form.', d: 'See [data collection tools](@journey:data-collection-tools).' },
+      { t: 'Report follow-up for every patient.', d: 'State how long each was followed and how many were lost.' },
+    ],
+    strengths: ['Feasible from routine records.', 'Useful for rare conditions and new procedures.', 'Generates hypotheses.'],
+    limitations: ['No comparison group.', 'Cannot test effectiveness.', 'Often small and from one centre.'],
+    biases: [
+      { t: 'Selection bias', d: 'Non-consecutive inclusion. State the inclusion period and criteria.' },
+      { t: 'Ascertainment bias', d: 'Outcomes recorded more carefully for some patients.' },
+    ],
+    insights: [
+      { t: 'Consecutive inclusion is what makes a series credible.', d: 'State the dates and confirm that every eligible patient in that period was included.' },
+    ],
+    tips: ['Present each patient in a table when the series is small.', 'Check whether ethics approval is required; many institutions require it for case series but not for single case reports.'],
+    pitfalls: ['Reporting percentages from very small numbers without the counts.', 'Implying effectiveness without a comparison group.'],
+    refs: [R.muradCase, R.grimesDescriptive, R.jbi],
+  },
+
+  // ---------------- Tests and prognosis ----------------
+  {
+    slug: 'diagnostic-accuracy', abbr: 'DX', name: 'Diagnostic accuracy study', family: 'tests',
+    short: 'Measure how well a test detects a condition',
+    summary: 'Compares a test (the index test) with the best available reference standard in patients suspected of the condition.',
+    lede: 'A diagnostic accuracy study measures how well a test separates people with and without a condition, compared with a reference standard.',
+    facts: [
+      { k: 'Answers', v: 'How accurate is this test?' },
+      { k: 'Measures', v: 'Sensitivity, specificity, predictive values, likelihood ratios, AUC' },
+      { k: 'Reporting', v: 'STARD 2015' },
+      { k: 'Appraisal', v: 'QUADAS-2' },
+    ],
+    how: [
+      'You recruit a consecutive series of patients in whom the condition is suspected, apply the index test and the reference standard to all of them, and compare the results in a 2-by-2 table.',
+      'Predictive values depend on prevalence, so they change between settings. Sensitivity and specificity also vary with the spectrum of patients.',
+    ],
+    keySteps: [
+      { t: 'Recruit the patients the test is meant for.', d: 'Patients with suspected disease, not severe cases and healthy volunteers.' },
+      { t: 'Apply the same reference standard to everyone.', d: 'Using a different reference for test-negative patients causes verification bias.' },
+      { t: 'Read each test blind to the other.', d: 'The reader of the index test should not know the reference result, and the reverse.' },
+      { t: 'Pre-specify any threshold.', d: 'Choosing the cut-off after seeing the data inflates accuracy.' },
+    ],
+    strengths: ['Directly informs test choice.', 'Feasible within routine care.'],
+    limitations: ['Accuracy does not prove that using the test improves patient outcomes.', 'Results depend on the setting and patient spectrum.'],
+    biases: [
+      { t: 'Spectrum bias', d: 'Including only clear-cut cases inflates accuracy.' },
+      { t: 'Verification bias', d: 'Not all patients receive the reference standard, or receive different ones.' },
+      { t: 'Review bias', d: 'Test readers know the other result.' },
+    ],
+    insights: [
+      { t: 'Likelihood ratios travel better than predictive values.', d: 'They combine sensitivity and specificity and can be applied to a patient\'s pre-test probability in any setting.' },
+    ],
+    tips: ['Report the full 2-by-2 table so others can recalculate.', 'Give confidence intervals for every accuracy measure.', 'Report indeterminate results and how you handled them.'],
+    pitfalls: ['A case-control style sample of sick versus healthy people.', 'Optimizing the cut-off on the same data you report.'],
+    refs: [R.stard, R.quadas2],
+  },
+  {
+    slug: 'prediction-model', abbr: 'PM', name: 'Prediction model study', family: 'tests',
+    short: 'Build or test a risk prediction tool',
+    summary: 'Develops or validates a model, such as a risk score or machine learning tool, that predicts a diagnosis or future outcome.',
+    lede: 'A prediction model study builds, validates or updates a tool that estimates an individual\'s risk of having or developing an outcome. Many published models are never validated; validation studies are often more useful than new models.',
+    facts: [
+      { k: 'Answers', v: 'Can we predict who has or will develop the outcome?' },
+      { k: 'Measures', v: 'Discrimination (C-statistic), calibration, clinical usefulness' },
+      { k: 'Reporting', v: 'TRIPOD+AI' },
+      { k: 'Appraisal', v: 'PROBAST' },
+    ],
+    how: [
+      'Development uses data, often from a cohort, to select predictors and fit a model. Internal validation (bootstrapping or cross-validation) estimates optimism. External validation tests the model in new data from another time or place.',
+      'Good performance is judged by both discrimination (can the model rank risk?) and calibration (do predicted risks match observed risks?).',
+    ],
+    keySteps: [
+      { t: 'Check whether a model already exists.', d: 'Validating an existing model in your population is often the better project.' },
+      { t: 'Make sure you have enough outcome events.', d: 'Small datasets produce overfitted models. Work with a statistician on the sample size.' },
+      { t: 'Choose predictors that will be available when the model is used.', d: 'A predictor measured after the decision point is useless in practice.' },
+      { t: 'Report calibration, not only the C-statistic.', d: 'A well-ranking model can still give wrong absolute risks.' },
+    ],
+    strengths: ['Supports individual decisions and risk communication.', 'Can use existing cohort or registry data.'],
+    limitations: ['Overfitting is common.', 'Models often perform worse in new settings.', 'Prediction does not imply causation.'],
+    biases: [
+      { t: 'Overfitting', d: 'Too many predictors for too few events. The model fits noise.' },
+      { t: 'Data leakage', d: 'Information from the outcome or the test set influences the model, especially in machine learning.' },
+    ],
+    insights: [
+      { t: 'Do not use univariable p-values to select predictors.', d: 'This common shortcut produces unstable models. Choose predictors from clinical knowledge and the literature.' },
+    ],
+    tips: ['Present the full model equation or code so others can validate it.', 'Use TRIPOD+AI even for regression models; it covers both.'],
+    pitfalls: ['Developing a new model without external validation and calling it ready for use.', 'Dichotomizing continuous predictors.'],
+    refs: [R.tripodAI, R.peduzzi],
+  },
+
+  // ---------------- Qualitative ----------------
+  {
+    slug: 'qualitative', abbr: 'QL', name: 'Qualitative study', family: 'qualitative',
+    short: 'Explore experiences, views and reasons',
+    summary: 'Uses interviews, focus groups or observation to understand experiences, beliefs and reasons. Analysis is of words and meaning, not numbers.',
+    lede: 'Qualitative research explores how people experience something and why they act as they do. It answers questions that numbers cannot, such as why patients miss follow-up or how students cope with clinical stress.',
+    facts: [
+      { k: 'Answers', v: 'How and why do people experience or do this?' },
+      { k: 'Methods', v: 'Interviews, focus groups, observation, document analysis' },
+      { k: 'Reporting', v: 'COREQ or SRQR' },
+      { k: 'Appraisal', v: 'CASP qualitative checklist' },
+    ],
+    how: [
+      'You choose participants purposively for the range of experience they bring, collect data until new data stop adding new ideas (saturation or information power), and analyse it systematically, for example with thematic analysis.',
+      'Rigour comes from transparency: a clear method, a documented coding process, reflexivity about the researcher\'s position, and quotes that let readers check your interpretation.',
+    ],
+    keySteps: [
+      { t: 'Pick an approach that fits the question.', d: 'Thematic analysis suits most first projects. Phenomenology, grounded theory and ethnography have specific aims.' },
+      { t: 'Write an interview guide and pilot it.', d: 'Open questions with prompts. See [data collection tools](@journey:data-collection-tools).' },
+      { t: 'Record and transcribe with consent.', d: 'Check that consent covers recording, quotes and storage. See [ethics](@journey:ethics).' },
+      { t: 'Code systematically, ideally with a second coder.', d: 'Keep a codebook and an audit trail of decisions.' },
+    ],
+    strengths: ['Explains the reasons behind numbers.', 'Gives voice to patients and staff.', 'Feasible with small samples.'],
+    limitations: ['Findings are not statistically generalizable.', 'Analysis is time-consuming.', 'Sometimes misjudged by reviewers trained only in quantitative methods.'],
+    biases: [
+      { t: 'Researcher influence', d: 'The interviewer\'s role, for example a doctor interviewing their own patients, shapes answers. Address it with reflexivity and careful recruitment.' },
+      { t: 'Selective quoting', d: 'Choosing only quotes that support a theme. Show the range of views, including disagreement.' },
+    ],
+    insights: [
+      { t: 'Sample size is about depth, not power.', d: 'Studies of fairly similar participants often reach saturation of main themes within about a dozen interviews, but the number depends on the question and the variety of participants. Justify it.' },
+      { t: 'Themes are not topics.', d: 'A theme tells a story about meaning, such as "fear of being judged keeps students silent". A topic is only a label, such as "communication".' },
+    ],
+    tips: ['Transcribe early interviews before doing the next ones; you will improve the guide.', 'Keep a reflexive journal of your assumptions and reactions.', 'Software like NVivo helps, but a spreadsheet works for small studies.'],
+    pitfalls: ['Reporting percentages of participants who said something.', 'Using closed questions in interviews.', 'Not describing who did the interviews and their relationship to participants.'],
+    refs: [R.coreq, R.srqr, R.braunClarke, R.guest, R.casp],
+  },
+
+  // ---------------- Improvement ----------------
+  {
+    slug: 'clinical-audit', abbr: 'QI', name: 'Clinical audit and quality improvement', family: 'improvement',
+    short: 'Measure care against a standard and improve it',
+    summary: 'Compares current practice with an agreed standard, makes changes, and re-measures. Quality improvement projects test changes in cycles.',
+    lede: 'A clinical audit asks "are we doing what we should be doing?". It measures local practice against a standard, such as a national guideline, makes a change and measures again to close the loop.',
+    facts: [
+      { k: 'Answers', v: 'Does our practice meet the standard, and did the change help?' },
+      { k: 'Method', v: 'Audit cycle; Plan-Do-Study-Act cycles' },
+      { k: 'Reporting', v: 'SQUIRE 2.0' },
+      { k: 'Approval', v: 'Check local rules: audit or research?' },
+    ],
+    how: [
+      'You choose a topic, pick a standard with a target (for example "100% of patients with sepsis receive antibiotics within one hour"), collect data on current practice, compare with the target, make a change and re-audit.',
+      'Quality improvement uses small, rapid Plan-Do-Study-Act (PDSA) cycles and run charts to see whether changes lead to improvement over time.',
+    ],
+    keySteps: [
+      { t: 'Choose a standard from a guideline.', d: 'Name the guideline, the criterion and the target.' },
+      { t: 'Check whether the project needs ethics review.', d: 'Many institutions treat audit as service evaluation, but publishing may still need approval or a formal waiver. Ask before you collect data. See [ethics](@journey:ethics).' },
+      { t: 'Collect a baseline sample.', d: 'Use a simple data collection form; see [data collection tools](@journey:data-collection-tools).' },
+      { t: 'Present the results to the team and agree on changes.', d: 'Change comes from the people who deliver care.' },
+      { t: 'Re-audit to close the loop.', d: 'An audit without a second cycle rarely improves anything.' },
+    ],
+    strengths: ['Directly improves patient care.', 'Feasible for students and juniors with supervision.', 'Builds teamwork and data skills.'],
+    limitations: ['Results apply mainly to the local setting.', 'Improvement can fade without sustained changes.', 'Before-after comparisons share the weaknesses of quasi-experimental designs.'],
+    biases: [
+      { t: 'Hawthorne effect', d: 'Staff improve because they know they are being observed. Measure again later to see if the improvement lasts.' },
+      { t: 'Secular trends', d: 'Practice was improving anyway. Run charts with several baseline points help separate the two.' },
+    ],
+    insights: [
+      { t: 'Closing the loop is what makes it an audit.', d: 'A single round of data collection is only a survey of practice.' },
+      { t: 'Audit asks "are we meeting the standard?" Research asks "what is the right standard?".', d: 'This difference often decides whether you need full ethics review.' },
+    ],
+    tips: ['Register the audit with your hospital\'s audit or quality department.', 'Use run charts rather than a single before-after comparison.', 'Write it up with SQUIRE 2.0 if you plan to publish.'],
+    pitfalls: ['Choosing a topic with no clear standard.', 'Stopping after the first data collection.', 'Collecting identifiable data that the audit does not need.'],
+    refs: [R.squire],
+  },
+];
