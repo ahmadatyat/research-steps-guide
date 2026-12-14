@@ -360,3 +360,36 @@ details.fold[open] > .fold-body { margin-top: 1rem; }
   .checks input { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   details.fold > summary::after, .letters, .filter, .nav-search { display: none !important; }
 }
+
+/* ---------- Guideline (at a glance) ---------- */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.guide { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 1.4rem 1.4rem 1.5rem; box-shadow: var(--shadow); }
+.guide-head .k { display: inline-block; font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--dark); padding: .2rem .6rem; border-radius: 999px; margin-bottom: .6rem; }
+.guide-head h2 { margin-bottom: .3rem; }
+.guide-head p { margin-bottom: 1rem; }
+.guide .rail { display: flex; gap: 4px; margin: 0 0 1.1rem; }
+.guide .rail span { flex: 1; height: 6px; border-radius: 999px; background: var(--c); }
+.flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .75rem; counter-reset: none; }
+.flow-item { position: relative; display: flex; gap: .8rem; align-items: flex-start; padding: .9rem .95rem 1rem; border-radius: var(--radius-md); border: 1px solid var(--line-2); border-top: 4px solid var(--c); background: #fff; background: color-mix(in srgb, var(--c) 7%, #fff); }
+.flow-item .num { flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; background: var(--c); color: #fff; font-weight: 700; font-size: 1rem; box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 18%, transparent); }
+.flow-text strong { display: block; font-weight: 620; line-height: 1.35; color: var(--ink); }
+.flow-text .more { display: inline-block; margin-top: .4rem; font-size: .85rem; font-weight: 600; color: var(--c); text-decoration: none; }
+.flow-text .more:hover { text-decoration: underline; }
+.flow-done { display: flex; gap: .9rem; align-items: center; margin-top: .9rem; padding: 1rem 1.1rem; border-radius: var(--radius-md); background: var(--dark); color: #fff; }
+.flow-done .tick { flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: #15803d; color: #fff; }
+.flow-done .k { display: block; font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #d4d4d8; }
+.flow-done strong { display: block; font-size: 1.05rem; line-height: 1.35; }
+.flow-done strong a, .flow-done .small a { color: #fff; }
+.flow-done .small { display: block; margin-top: .25rem; color: #d4d4d8; }
+.steps-list li:target { background: #fff8db; border-radius: 10px; outline: 6px solid #fff8db; }
+@media (max-width: 760px) {
+  .guide { padding: 1.1rem 1rem 1.2rem; }
+  .flow { grid-template-columns: 1fr; gap: .55rem; }
+  .flow-item { padding: .75rem .85rem; }
+}
+@media print {
+  .guide { box-shadow: none; break-inside: avoid; }
+  .guide, .guide * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .flow { grid-template-columns: repeat(2, 1fr); }
+  .flow-text .more { display: none; }
+}

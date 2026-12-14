@@ -184,5 +184,27 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
   ok(btn.getAttribute('aria-expanded') === 'true' && d.querySelector('.nav').classList.contains('open'), 'menu opens');
 }
 
+// 10. every step and design page has a guideline that matches its detailed steps
+{
+  let n = 0;
+  for (const p of all.filter((x) => /^(journey|systematic-review|designs)\/[^/]+\/$/.test(x))) {
+    const { d } = open(p);
+    const g = d.querySelector('#guide');
+    ok(g, `${p}: no guideline`);
+    if (!g) continue;
+    n++;
+    const items = g.querySelectorAll('.flow-item');
+    const detail = d.querySelectorAll('#do .steps-list > li, #key-steps .steps-list > li');
+    ok(items.length >= 3 && items.length === detail.length, `${p}: guideline has ${items.length} items, detail has ${detail.length}`);
+    ok(g.querySelectorAll('.rail span').length === items.length, `${p}: rail length`);
+    for (const a of g.querySelectorAll('a.more')) ok(d.getElementById(a.getAttribute('href').slice(1)), `${p}: guideline link ${a.getAttribute('href')} has no target`);
+    ok(g.querySelector('.flow-done strong')?.textContent.trim(), `${p}: no "done when" marker`);
+    ok(d.querySelector('.toc a[href="#guide"]'), `${p}: guideline missing from the page contents`);
+    const first = d.querySelector('article > section, article > details');
+    ok(first === g, `${p}: guideline is not the first block`);
+  }
+  console.log(`Guideline checked on ${n} pages.`);
+}
+
 if (fails.length) { console.log(`\n${fails.length} FAILED:\n- ` + fails.join('\n- ')); process.exit(1); }
 console.log('\nAll behavior tests passed.');

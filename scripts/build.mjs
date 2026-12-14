@@ -184,6 +184,23 @@ function tocHtml(sections) {
   return `<aside class="toc" aria-label="On this page"><span class="k">On this page</span><ol>${sections.map((s) => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></aside>`;
 }
 
+// ---------- visual guideline (the at-a-glance flow at the top of step and design pages) ----------
+const GUIDE_COLORS = ['#0f766e', '#1d4ed8', '#6d28d9', '#be185d', '#b45309', '#15803d', '#0e7490'];
+const tickSvg = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function guidelineHtml({ heading, items, idPrefix, detailTitle, doneLabel, doneValue, after, depth, where }) {
+  const rail = items.map((_, k) => `<span style="--c:${GUIDE_COLORS[k % GUIDE_COLORS.length]}"></span>`).join('');
+  const flow = items.map((a, k) => {
+    const t = a.t.replace(/\.\s*$/, '');
+    return `<li class="flow-item" style="--c:${GUIDE_COLORS[k % GUIDE_COLORS.length]}"><span class="num" aria-hidden="true">${k + 1}</span><div class="flow-text"><strong>${inline(t, depth, where)}</strong><a class="more" href="#${idPrefix}-${k + 1}">How<span class="sr"> to do step ${k + 1}</span> ↓</a></div></li>`;
+  }).join('');
+  const done = doneValue ? `<div class="flow-done"><span class="tick">${tickSvg}</span><div><span class="k">${esc(doneLabel)}</span><strong>${inline(doneValue, depth, where)}</strong>${after ? `<span class="small">${after}</span>` : ''}</div></div>` : '';
+  return { id: 'guide', title: 'Guideline', html: `<section class="block guide" id="guide" aria-labelledby="guide-h"><div class="guide-head"><span class="k">Guideline</span><h2 id="guide-h">${esc(heading)}</h2><p class="soft small">Do these ${items.length} things in order. Each one links to the full explanation in "${esc(detailTitle)}".</p></div><div class="rail" aria-hidden="true">${rail}</div><ol class="flow" role="list">${flow}</ol>${done}</section>` };
+}
+
+function stepsListHtml(items, idPrefix, depth, where) {
+  return `<ol class="steps-list prose">${items.map((a, k) => `<li id="${idPrefix}-${k + 1}"><strong>${inline(a.t, depth, where)}</strong>${inline(a.d, depth, where)}</li>`).join('')}</ol>`;
+}
+
 // ---------- step page ----------
 function stepPage(pw, i) {
   const s = pw.steps[i];
@@ -192,8 +209,12 @@ function stepPage(pw, i) {
   const n = String(i + 1).padStart(2, '0');
   const sections = [];
 
+  if (s.actions?.length) {
+    const output = (s.facts || []).find((f) => f.k === 'Output');
+    sections.push(guidelineHtml({ heading: `Step ${n} at a glance`, items: s.actions, idPrefix: 'do', detailTitle: 'What to do', doneLabel: "You're done when you have", doneValue: output?.v, after: s.checklist?.length ? `Then tick the <a href="#checklist">checklist</a> to mark this step done.` : '', depth, where }));
+  }
   if (s.why?.length) sections.push(section('why', 'Why this step matters', `<div class="prose">${s.why.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`));
-  if (s.actions?.length) sections.push(section('do', 'What to do', `<ol class="steps-list prose">${s.actions.map((a) => `<li><strong>${inline(a.t, depth, where)}</strong>${inline(a.d, depth, where)}</li>`).join('')}</ol>`));
+  if (s.actions?.length) sections.push(section('do', 'What to do', stepsListHtml(s.actions, 'do', depth, where)));
   if (s.insights?.length) sections.push(section('insights', 'Insights', `<div class="insights">${s.insights.map((a) => `<div class="insight"><strong>${inline(a.t, depth, where)}</strong><p>${inline(a.d, depth, where)}</p></div>`).join('')}</div>`));
   if (s.tips?.length) sections.push(section('tips', 'Tips', list(s.tips, 'ticks prose', depth, where), '', 'open'));
   if (s.pitfalls?.length) sections.push(section('mistakes', 'Common mistakes', list(s.pitfalls, 'ticks crosses prose', depth, where), '', 'open'));
@@ -263,8 +284,12 @@ function designPage(d) {
   const depth = 2;
   const where = `designs/${d.slug}`;
   const sections = [];
+  if (d.keySteps?.length) {
+    const rep = (d.facts || []).find((f) => f.k === 'Reporting');
+    sections.push(guidelineHtml({ heading: `${d.name} at a glance`, items: d.keySteps, idPrefix: 'key', detailTitle: 'Key steps for this design', doneLabel: 'Report it with', doneValue: rep?.v, after: `See <a href="${rel('reporting-guidelines/', depth)}">reporting guidelines</a> for the checklist and where to find it.`, depth, where }));
+  }
   if (d.how?.length) sections.push(section('how', 'How it works', `<div class="prose">${d.how.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`));
-  if (d.keySteps?.length) sections.push(section('key-steps', 'Key steps for this design', `<ol class="steps-list prose">${d.keySteps.map((a) => `<li><strong>${inline(a.t, depth, where)}</strong>${inline(a.d, depth, where)}</li>`).join('')}</ol>`));
+  if (d.keySteps?.length) sections.push(section('key-steps', 'Key steps for this design', stepsListHtml(d.keySteps, 'key', depth, where)));
   if (d.strengths?.length || d.limitations?.length) sections.push(section('strengths', 'Strengths and limitations', `<div class="grid two"><div><h3>Strengths</h3>${list(d.strengths || [], 'ticks prose', depth, where)}</div><div><h3>Limitations</h3>${list(d.limitations || [], 'ticks crosses prose', depth, where)}</div></div>`));
   if (d.biases?.length) sections.push(section('bias', 'Main sources of bias', `<div class="design-notes">${d.biases.map((b) => `<div class="design-note"><div class="d">${esc(b.t)}</div><p>${inline(b.d, depth, where)}</p></div>`).join('')}</div>`));
   if (d.insights?.length) sections.push(section('insights', 'Insights', `<div class="insights">${d.insights.map((a) => `<div class="insight"><strong>${inline(a.t, depth, where)}</strong><p>${inline(a.d, depth, where)}</p></div>`).join('')}</div>`));
