@@ -1,4 +1,4 @@
-/* researchsteps. tools: sample size, PRISMA 2020 flow diagram, PICO builder, risk-of-bias chart.
+/* researchsteps. tools: sample size, PRISMA 2020 flow diagram, PICO builder, risk-of-bias chart, 2×2 table, timeline planner.
    Runs in the browser only. Inputs are saved in this browser (localStorage) and never sent anywhere. */
 (function () {
   'use strict';
@@ -357,8 +357,19 @@
       };
       var blocks = searchKeys.map(block).filter(Boolean);
       var search = blocks.join('\nAND ');
-      text = 'Question: ' + q + '\n\n' + f.fields.map(function (k) { return labels[k] + ': ' + (o[k] || '').trim(); }).join('\n') + (search ? '\n\nSearch skeleton:\n' + search : '');
+      // Objective and hypotheses for questions that test an effect or a link (not for PCC, which maps a topic).
+      var hyp = null;
+      if (o.frame !== 'pcc') {
+        var P = first('p') || '[population]', X = first(o.frame === 'peco' ? 'e' : 'i') || (o.frame === 'peco' ? '[exposure]' : '[intervention]'), C = first('c') || '[comparison]', O = first('o') || '[outcome]';
+        hyp = o.frame === 'peco'
+          ? { obj: 'To estimate the association between ' + X + ' and ' + O + ' in ' + P + ', compared with ' + C + '.', h0: 'In ' + P + ', ' + O + ' is not associated with ' + X + ' compared with ' + C + '.', h1: 'In ' + P + ', ' + O + ' is associated with ' + X + ' compared with ' + C + '.' }
+          : { obj: 'To compare ' + O + ' between ' + P + ' who receive ' + X + ' and those who receive ' + C + '.', h0: 'In ' + P + ', ' + O + ' does not differ between ' + X + ' and ' + C + '.', h1: 'In ' + P + ', ' + O + ' differs between ' + X + ' and ' + C + '.' };
+      }
+      text = 'Question: ' + q + '\n\n' + f.fields.map(function (k) { return labels[k] + ': ' + (o[k] || '').trim(); }).join('\n') +
+        (hyp ? '\n\nObjective: ' + hyp.obj + '\nNull hypothesis (H0): ' + hyp.h0 + '\nAlternative hypothesis (H1): ' + hyp.h1 : '') +
+        (search ? '\n\nSearch skeleton:\n' + search : '');
       out.innerHTML = '<p class="tool-q">' + esc(q) + '</p>' +
+        (hyp ? '<dl class="tool-hyp"><div><dt>Objective</dt><dd data-hyp="obj">' + esc(hyp.obj) + '</dd></div><div><dt>Null hypothesis (H0)</dt><dd data-hyp="h0">' + esc(hyp.h0) + '</dd></div><div><dt>Alternative hypothesis (H1)</dt><dd data-hyp="h1">' + esc(hyp.h1) + '</dd></div></dl><p class="small soft">The hypotheses are two-sided. If you expect one direction only, say so and why before you collect data.</p>' : '') +
         '<table class="tool-table"><tbody>' + f.fields.map(function (k) { return '<tr><th scope="row">' + labels[k] + '</th><td>' + (esc(o[k] || '') || '<span class="soft">not filled in</span>') + '</td></tr>'; }).join('') + '</tbody></table>' +
         (search ? '<p class="k">Search skeleton (free-text terms only)</p><pre class="tool-pre">' + esc(search) + '</pre>' : '<p class="soft">Add synonyms, separated by commas, to see a search skeleton.</p>');
     }, EXAMPLE, true);
@@ -477,6 +488,155 @@
     drawGrid(); render();
   }
 
-  var map = { 'sample-size': sampleSize, prisma: prisma, pico: pico, rob: rob };
+  // ------------------------------------------------------------------ 2×2 table calculator
+  var Z = 1.959964;
+  function wilson(x, n) {
+    if (!n) return [NaN, NaN];
+    var p = x / n, z2 = Z * Z, den = 1 + z2 / n;
+    var c = (p + z2 / (2 * n)) / den, h = Z * Math.sqrt(p * (1 - p) / n + z2 / (4 * n * n)) / den;
+    return [Math.max(0, c - h), Math.min(1, c + h)];
+  }
+  var pc = function (v) { return isFinite(v) ? (v * 100).toFixed(1).replace(/\.0$/, '') + '%' : '–'; };
+  var rt = function (v) { return !isFinite(v) ? '–' : v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2); };
+  var LAB = {
+    diag: { col: ['Disease present', 'Disease absent'], row: ['Test positive', 'Test negative'] },
+    cohort: { col: ['Outcome yes', 'Outcome no'], row: ['Exposed or treated', 'Unexposed or control'] },
+    cc: { col: ['Cases', 'Controls'], row: ['Exposed', 'Unexposed'] }
+  };
+  function twoByTwo(root) {
+    var form = $('form', root), out = $('[data-out]', root), text = '';
+    var EXAMPLE = { mode: 'diag', a: '90', b: '30', c: '10', d: '270', prev: '' };
+    bindForm(form, 'rs.tool.twobytwo', function (o) {
+      var L = LAB[o.mode] || LAB.diag;
+      $$('[data-col]', form).forEach(function (el) { el.textContent = L.col[+el.getAttribute('data-col') - 1]; });
+      $$('[data-row]', form).forEach(function (el) { el.textContent = L.row[+el.getAttribute('data-row') - 1]; });
+      var cellName = { a: L.row[0] + ', ' + L.col[0], b: L.row[0] + ', ' + L.col[1], c: L.row[1] + ', ' + L.col[0], d: L.row[1] + ', ' + L.col[1] };
+      ['a', 'b', 'c', 'd'].forEach(function (k) { var el = $('[name="' + k + '"]', form); if (el) el.setAttribute('aria-label', 'Cell ' + k + ': ' + cellName[k]); });
+      $$('[data-show-mode]', form).forEach(function (el) { el.hidden = el.getAttribute('data-show-mode') !== o.mode; });
+      var a = num(o.a), b = num(o.b), c = num(o.c), dd = num(o.d);
+      if ([a, b, c, dd].some(function (v) { return !isFinite(v) || v < 0 || Math.floor(v) !== v; })) {
+        out.innerHTML = '<p class="soft">Type a whole number of 0 or more in all four cells.</p>'; text = ''; return;
+      }
+      var rows = [], lines = [], zero = !(a && b && c && dd), note = '';
+      var aa = a, bb = b, cc = c, d2 = dd;
+      if (zero) { aa += 0.5; bb += 0.5; cc += 0.5; d2 += 0.5; note = 'One cell is zero, so 0.5 was added to every cell for the ratios.'; }
+      var add = function (name, val, ci, fmtFn, plainTxt) { rows.push({ name: name, val: fmtFn(val), ci: ci ? fmtFn(ci[0]) + ' to ' + fmtFn(ci[1]) : '', plain: plainTxt }); };
+      var logCi = function (est, se) { return [Math.exp(Math.log(est) - Z * se), Math.exp(Math.log(est) + Z * se)]; };
+      if (o.mode === 'diag') {
+        var sens = a / (a + c), spec = dd / (b + dd);
+        var prevTable = (a + c) / (a + b + c + dd), pv = num(o.prev), usePrev = isFinite(pv) && pv > 0 && pv < 100 ? pv / 100 : null;
+        add('Sensitivity', sens, wilson(a, a + c), pc, 'Of people with the disease, ' + pc(sens) + ' test positive.');
+        add('Specificity', spec, wilson(dd, b + dd), pc, 'Of people without the disease, ' + pc(spec) + ' test negative.');
+        var lrp = (aa / (aa + cc)) / (bb / (bb + d2)), lrn = (cc / (aa + cc)) / (d2 / (bb + d2));
+        add('Positive likelihood ratio (LR+)', lrp, logCi(lrp, Math.sqrt(1 / aa - 1 / (aa + cc) + 1 / bb - 1 / (bb + d2))), rt, 'A positive result is ' + rt(lrp) + ' times as likely in someone with the disease as in someone without it.');
+        add('Negative likelihood ratio (LR−)', lrn, logCi(lrn, Math.sqrt(1 / cc - 1 / (aa + cc) + 1 / d2 - 1 / (bb + d2))), rt, 'Below 0.1 helps rule the disease out; this one is ' + rt(lrn) + '.');
+        if (usePrev) {
+          var ppv2 = sens * usePrev / (sens * usePrev + (1 - spec) * (1 - usePrev)), npv2 = spec * (1 - usePrev) / (spec * (1 - usePrev) + (1 - sens) * usePrev);
+          add('Positive predictive value (at ' + pc(usePrev) + ' prevalence)', ppv2, null, pc, 'At this prevalence, ' + pc(ppv2) + ' of people who test positive have the disease.');
+          add('Negative predictive value (at ' + pc(usePrev) + ' prevalence)', npv2, null, pc, 'At this prevalence, ' + pc(npv2) + ' of people who test negative do not have it.');
+        } else {
+          var ppv = a / (a + b), npv = dd / (c + dd);
+          add('Positive predictive value', ppv, wilson(a, a + b), pc, 'Of people who test positive, ' + pc(ppv) + ' have the disease. This depends on prevalence.');
+          add('Negative predictive value', npv, wilson(dd, c + dd), pc, 'Of people who test negative, ' + pc(npv) + ' do not have it.');
+        }
+        add('Prevalence in your table', prevTable, wilson(a + c, a + b + c + dd), pc, 'Predictive values above use ' + (usePrev ? 'the prevalence you typed, not this one.' : 'this prevalence.'));
+        add('Accuracy', (a + dd) / (a + b + c + dd), wilson(a + dd, a + b + c + dd), pc, 'Share of all results that were right. Report sensitivity and specificity, not accuracy alone.');
+      } else if (o.mode === 'cohort') {
+        var n1 = a + b, n0 = c + dd, r1 = a / n1, r0 = c / n0;
+        add('Risk in ' + L.row[0].toLowerCase(), r1, wilson(a, n1), pc, a + ' of ' + n1 + ' had the outcome.');
+        add('Risk in ' + L.row[1].toLowerCase(), r0, wilson(c, n0), pc, c + ' of ' + n0 + ' had the outcome.');
+        var rr = (aa / (aa + bb)) / (cc / (cc + d2));
+        add('Risk ratio (RR)', rr, logCi(rr, Math.sqrt(1 / aa - 1 / (aa + bb) + 1 / cc - 1 / (cc + d2))), rt, 'The outcome was ' + rt(rr) + ' times as common in the first row as in the second.');
+        var rd = r1 - r0, se = Math.sqrt(r1 * (1 - r1) / n1 + r0 * (1 - r0) / n0), rdci = [rd - Z * se, rd + Z * se];
+        add('Risk difference (RD)', rd, rdci, function (v) { return isFinite(v) ? (v * 100).toFixed(1) + ' points' : '–'; }, 'An absolute difference of ' + (rd * 100).toFixed(1) + ' percentage points.');
+        var or1 = (aa * d2) / (bb * cc);
+        add('Odds ratio (OR)', or1, logCi(or1, Math.sqrt(1 / aa + 1 / bb + 1 / cc + 1 / d2)), rt, 'When the outcome is common, the OR is further from 1 than the RR. Prefer the RR here.');
+        if (rd !== 0 && isFinite(rd)) {
+          var nnt = 1 / Math.abs(rd), harm = rd > 0, crosses = rdci[0] <= 0 && rdci[1] >= 0;
+          var ci2 = crosses ? null : [1 / Math.abs(rdci[1]), 1 / Math.abs(rdci[0])].sort(function (x, y) { return x - y; });
+          rows.push({ name: harm ? 'Number needed to harm (NNH)' : 'Number needed to treat (NNT)', val: Math.ceil(nnt).toString(), ci: ci2 ? Math.ceil(ci2[0]) + ' to ' + Math.ceil(ci2[1]) : 'not shown: the risk difference CI includes 0', plain: 'If the first row is a treatment: about ' + Math.ceil(nnt) + ' people for one more person ' + (harm ? 'with' : 'without') + ' the outcome. Name the outcome and the time frame when you report it.' });
+        }
+      } else {
+        var orc = (aa * d2) / (bb * cc);
+        add('Odds ratio (OR)', orc, logCi(orc, Math.sqrt(1 / aa + 1 / bb + 1 / cc + 1 / d2)), rt, 'The odds of exposure were ' + rt(orc) + ' times as high in cases as in controls. Risks and RR cannot be worked out from a case-control study.');
+        add('Exposed among cases', a / (a + c), wilson(a, a + c), pc, a + ' of ' + (a + c) + ' cases were exposed.');
+        add('Exposed among controls', b / (b + dd), wilson(b, b + dd), pc, b + ' of ' + (b + dd) + ' controls were exposed.');
+      }
+      out.innerHTML = '<div class="table-scroll"><table class="tool-table tt-results"><thead><tr><th scope="col">Measure</th><th scope="col">Value</th><th scope="col">95% CI</th></tr></thead><tbody>' +
+        rows.map(function (r) { return '<tr><th scope="row">' + esc(r.name) + '<span class="tt-plain">' + esc(r.plain) + '</span></th><td data-measure="' + esc(r.name) + '">' + esc(r.val) + '</td><td>' + esc(r.ci) + '</td></tr>'; }).join('') +
+        '</tbody></table></div>' + (note ? '<p class="small soft">' + esc(note) + '</p>' : '');
+      lines = rows.map(function (r) { return r.name + ': ' + r.val + (r.ci ? ' (95% CI ' + r.ci + ')' : ''); });
+      text = '2×2 table: a = ' + a + ', b = ' + b + ', c = ' + c + ', d = ' + dd + '\n' + lines.join('\n') + (note ? '\n' + note : '');
+    }, EXAMPLE, true);
+    var cb = $('[data-copy]', root);
+    if (cb) cb.addEventListener('click', function () { if (text) copy(text, cb, root); else status(root, 'Fill in the four cells first.'); });
+  }
+
+  // ------------------------------------------------------------------ research timeline planner
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var parseDate = function (v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; };
+  var showDate = function (dt) { return dt.getUTCDate() + ' ' + MONTHS[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear(); };
+  var iso = function (dt) { return dt.toISOString().slice(0, 10); };
+  var addDays = function (dt, n) { return new Date(dt.getTime() + n * 86400000); };
+  function timeline(root) {
+    var form = $('form', root), out = $('[data-out]', root), warn = $('[data-warn]', root), box = $('[data-weeks]', root), text = '';
+    var plan = JSON.parse($('[data-plan]', root).textContent);
+    var key = 'rs.tool.timeline';
+    var st = load(key, null);
+    var today = new Date(); today = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
+    var fresh = function (pw, start, end) {
+      pw = plan[pw] ? pw : 'journey';
+      var s0 = parseDate(start) || today, e0 = parseDate(end) || addDays(s0, 364);
+      var total = Math.max(1, Math.round((e0 - s0) / (7 * 86400000)));
+      var sum = plan[pw].steps.reduce(function (n, x) { return n + x.w; }, 0), acc = 0, prev = 0;
+      var weeks = plan[pw].steps.map(function (x) { acc += x.w; var cut = Math.round(total * acc / sum); var w = Math.max(1, cut - prev); prev = cut; return w; });
+      return { pw: pw, start: iso(s0), end: iso(e0), weeks: weeks };
+    };
+    var EXAMPLE = function () { return fresh('journey', '2027-01-10', '2027-12-19'); };
+    if (!st || !plan[st.pw] || !st.weeks || st.weeks.length !== plan[st.pw].steps.length) st = EXAMPLE();
+    var drawWeeks = function () {
+      box.innerHTML = plan[st.pw].steps.map(function (x, i) { return '<label class="f tl-w"><span><span class="n">' + String(i + 1).padStart(2, '0') + '</span> ' + esc(x.t) + '</span><input type="number" inputmode="numeric" min="0" step="1" data-w="' + i + '" value="' + st.weeks[i] + '"></label>'; }).join('');
+    };
+    var render = function () {
+      save(key, st);
+      var s0 = parseDate(st.start), e0 = parseDate(st.end);
+      if (!s0) { out.innerHTML = '<p class="soft">Pick a start date.</p>'; text = ''; warn.hidden = true; return; }
+      var cur = s0, rows = [];
+      plan[st.pw].steps.forEach(function (x, i) {
+        var w = Math.max(0, Math.round(num(st.weeks[i]) || 0)), end = addDays(cur, w * 7 - 1);
+        rows.push({ n: String(i + 1).padStart(2, '0'), t: x.t, w: w, from: w ? showDate(cur) : '–', to: w ? showDate(end) : '–' });
+        cur = addDays(cur, w * 7);
+      });
+      var finish = addDays(cur, -1), total = st.weeks.reduce(function (n, w) { return n + (Math.max(0, Math.round(num(w) || 0))); }, 0);
+      var msgs = [];
+      if (e0 && finish > e0) msgs.push('The plan ends on ' + showDate(finish) + ', after your deadline of ' + showDate(e0) + '. Shorten some steps or move the deadline.');
+      if (e0 && e0 <= s0) msgs.push('The deadline is before the start date.');
+      if (rows.some(function (r) { return !r.w; })) msgs.push('A step has 0 weeks. Every step needs some time, even if it overlaps with another.');
+      warn.hidden = !msgs.length; warn.textContent = msgs.join(' ');
+      out.innerHTML = '<p class="tl-sum"><strong>' + total + ' weeks</strong>, from ' + showDate(s0) + ' to ' + showDate(finish) + (e0 && finish <= e0 ? ', with ' + Math.round((e0 - finish) / (7 * 86400000)) + ' weeks to spare before the deadline.' : '.') + '</p>' +
+        '<div class="table-scroll"><table class="tool-table tl-table"><thead><tr><th scope="col">Step</th><th scope="col">Weeks</th><th scope="col">From</th><th scope="col">To</th></tr></thead><tbody>' +
+        rows.map(function (r) { return '<tr><th scope="row"><span class="n">' + r.n + '</span> ' + esc(r.t) + '</th><td>' + r.w + '</td><td>' + r.from + '</td><td>' + r.to + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      text = plan[st.pw].name + ' plan, ' + showDate(s0) + ' to ' + showDate(finish) + ' (' + total + ' weeks)\n' + rows.map(function (r) { return r.n + ' ' + r.t + ': ' + r.from + ' to ' + r.to + ' (' + r.w + ' weeks)'; }).join('\n');
+    };
+    var syncForm = function () { $('[name="pw"]', form).value = st.pw; $('[name="start"]', form).value = st.start; $('[name="end"]', form).value = st.end; drawWeeks(); };
+    form.addEventListener('change', function (e) {
+      var n = e.target.name;
+      if (n === 'pw' || n === 'start' || n === 'end') {
+        var f = fresh($('[name="pw"]', form).value, $('[name="start"]', form).value, $('[name="end"]', form).value);
+        if (n === 'start' && st.pw === f.pw && parseDate(f.start)) { st.start = f.start; } else { st = f; drawWeeks(); }
+      }
+      render();
+    });
+    form.addEventListener('input', function (e) { var i = e.target.getAttribute('data-w'); if (i != null) { st.weeks[+i] = e.target.value; render(); } });
+    form.addEventListener('submit', function (e) { e.preventDefault(); render(); reveal(root); });
+    $('[data-tool-reset]', form).addEventListener('click', function () { st = fresh(st.pw, st.start, st.end); syncForm(); render(); });
+    var ex = $('[data-tool-example]', form);
+    if (ex) ex.addEventListener('click', function () { st = EXAMPLE(); syncForm(); render(); reveal(root); });
+    var cb = $('[data-copy]', root);
+    if (cb) cb.addEventListener('click', function () { if (text) copy(text, cb, root); });
+    syncForm(); render();
+  }
+
+  var map = { 'sample-size': sampleSize, prisma: prisma, pico: pico, rob: rob, 'two-by-two': twoByTwo, timeline: timeline };
   $$('[data-tool]').forEach(function (el) { var fn = map[el.getAttribute('data-tool')]; if (fn) fn(el); });
 })();

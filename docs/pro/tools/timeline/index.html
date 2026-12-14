@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-mode="pro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research timeline planner | researchsteps.</title>
+<meta name="description" content="Pick the pathway, your start date and your deadline. The planner gives each step a share of the time, with the long steps (ethics, data gathering, peer review) getting more. Change any step's weeks to fit your project.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Research timeline planner | researchsteps.">
+<meta property="og:description" content="Pick the pathway, your start date and your deadline. The planner gives each step a share of the time, with the long steps (ethics, data gathering, peer review) getting more. Change any step's weeks to fit your project.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-row">
+    <a class="brand" href="../../" aria-label="researchsteps home"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
+    <div class="mode-switch" role="group" aria-label="Version of the guide"><a href="../../../tools/timeline/" data-mode-set="beginner">Beginner</a><a href="../../tools/timeline/" data-mode-set="pro" aria-current="true">Pro</a></div>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="../../journey/">Research journey</a>
+      <a href="../../designs/">Study designs</a>
+      <a href="../../systematic-review/">Systematic reviews</a>
+      <a href="../../reporting-guidelines/">Reporting guidelines</a>
+      <a href="../../tools/" aria-current="page">Tools</a>
+      <a href="../../search/" class="nav-search" aria-label="Search the guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span></a>
+      <a class="pill-dark" href="../../journey/research-question/">Start step 01</a>
+    </nav>
+  </div>
+  
+</header>
+<main id="main">
+
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="../../">Home</a> / <a href="../../tools/">Tools</a> / Research timeline planner</div>
+    <div class="eyebrow">Tool</div>
+    <h1>Research timeline planner</h1>
+    <p class="lede">Pick the pathway, your start date and your deadline. The planner gives each step a share of the time, with the long steps (ethics, data gathering, peer review) getting more. Change any step's weeks to fit your project.</p>
+    <p class="small soft">Runs in your browser. Nothing you type is sent anywhere.</p>
+  </div>
+  <div class="tool-host"><div data-tool="timeline" class="tool"><form class="tool-form card flat block" novalidate>
+    <div class="tool-example"><span>Filled with an example: a one-year project starting in January. Change the dates to yours.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
+    <fieldset><legend>Your project</legend>
+      <label class="f"><span>Pathway</span><select name="pw"><option value="journey" selected>Research journey</option><option value="systematic-review">Systematic review pathway</option></select></label>
+      <div class="f-row"><label class="f"><span>Start date</span><input name="start" type="date"></label><label class="f"><span>Deadline</span><input name="end" type="date"></label></div>
+    </fieldset>
+    <fieldset><legend>Weeks for each step</legend><p class="small soft">Change any number. The dates follow.</p><div class="tl-weeks" data-weeks></div></fieldset>
+    <div class="btns"><button type="submit" class="btn btn-accent">Make the plan</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset weeks</button></div>
+  </form>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Your plan</h2><div class="tool-warn" data-warn role="status" hidden></div><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section>
+  <script type="application/json" data-plan>{"journey":{"name":"Research journey","steps":[{"t":"Find the gap and frame the question","w":3},{"t":"Search and review the literature","w":4},{"t":"Choose the study design","w":2},{"t":"Write the protocol and register it","w":4},{"t":"Get ethics approval and plan consent","w":6},{"t":"Plan sampling and sample size","w":2},{"t":"Prepare the data collection tools","w":3},{"t":"Gather and manage the data","w":8},{"t":"Analyse the data","w":4},{"t":"Interpret the results honestly","w":2},{"t":"Write the manuscript","w":6},{"t":"Choose a journal and submit","w":2},{"t":"Respond to peer review","w":6},{"t":"Share and credit the work","w":2}]},"systematic-review":{"name":"Systematic review pathway","steps":[{"t":"Set the review question and check it is needed","w":2},{"t":"Write the protocol and register on PROSPERO","w":3},{"t":"Build and run the search strategy","w":3},{"t":"Screen titles, abstracts and full texts","w":6},{"t":"Extract the data","w":4},{"t":"Assess risk of bias","w":3},{"t":"Synthesise and meta-analyse","w":4},{"t":"Rate the certainty of evidence with GRADE","w":2},{"t":"Write the review with PRISMA 2020","w":5}]}}</script></div></div>
+  <p class="small soft">Also on: <a href="../../journey/protocol/">Research journey: Write the protocol and register it</a> · <a href="../../journey/research-question/">Research journey: Find the gap and frame the question</a> · <a href="../../systematic-review/protocol/">Systematic review pathway: Write the protocol and register on PROSPERO</a></p>
+  <details class="block card flat fold" id="notes"><summary><h2>Before you rely on it</h2><span class="hint">4 points</span></summary><div class="fold-body"><ul class="ticks prose"><li>The starting shares are rough guides for a student project, not rules. Ask your ethics committee how long their review takes, because that is often the slowest step.</li><li>Peer review and journal decisions are outside your control. Leave room for a second round of revisions.</li><li>Steps overlap in real projects: you often write the methods while data comes in. Treat the dates as checkpoints, not walls.</li><li>The plan is saved in this browser only. Copy it into your protocol or a shared document so the team can see it.</li></ul></div></details>
+  
+</div>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-row">
+      <div>
+        <a class="brand" href="../../"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
+        <p class="muted">A clear guide to medical research, one step at a time.</p>
+      </div>
+      <nav aria-label="Guides"><span class="k">Guides</span>
+        <a href="../../journey/">Research journey</a>
+        <a href="../../systematic-review/">Systematic review pathway</a>
+        <a href="../../designs/">Study designs</a>
+        <a href="../../tools/">Tools</a>
+        <a href="../../examples/">Worked examples</a>
+        <a href="../../practice/">Practice: read a paper</a>
+      </nav>
+      <nav aria-label="Reference"><span class="k">Reference</span>
+        <a href="../../reporting-guidelines/">Reporting guidelines</a>
+        <a href="../../templates/">Templates</a>
+        <a href="../../progress/">My progress</a>
+        <a href="../../glossary/">Glossary</a>
+        <a href="../../search/">Search</a>
+        <a href="../../about/">About this guide</a>
+        <a href="../../credits/">Credits</a>
+      </nav>
+    </div>
+    <p class="small">researchsteps. is an independent educational guide. It does not replace your institution's ethics committee, your supervisor, a statistician or the official text of any reporting guideline. Reporting guidelines and tools named here belong to their authors.</p>
+  </div>
+</footer>
+<script src="../../../assets/main.js" defer></script>
+<script src="../../../assets/tools.js" defer></script>
+</body>
+</html>

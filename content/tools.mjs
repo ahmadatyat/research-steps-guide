@@ -53,6 +53,33 @@ export const tools = [
     ],
     refs: [R.rob2, R.robinsI, R.robvis],
   },
+  {
+    slug: 'two-by-two', abbr: '2×2', name: '2×2 table calculator',
+    short: 'Sensitivity, specificity, predictive values, risk ratio, odds ratio and NNT from four counts, with 95% confidence intervals.',
+    lede: 'Type the four counts from your table. Pick what kind of study it is, and you get the measures that design can give, each with a 95% confidence interval and a sentence on what it means.',
+    steps: ['designs/diagnostic-accuracy', 'designs/cohort', 'designs/case-control', 'designs/rct', 'journey/data-analysis'],
+    notes: [
+      'Proportions (sensitivity, specificity, predictive values, risks) use the Wilson score interval, which behaves well near 0% and 100%.',
+      'Risk ratios, odds ratios and likelihood ratios use the usual log method. If any cell is zero, 0.5 is added to every cell for those ratios, and the result says so.',
+      'A case-control study cannot give risks, risk ratios or NNT, because the researchers chose how many cases and controls to take. The tool shows only the odds ratio for that design.',
+      'Predictive values depend on how common the disease is. In a case-control style diagnostic study they are wrong unless you enter the real prevalence, which the tool lets you do.',
+      'These are crude (unadjusted) measures. Confounding needs a regression model, which this tool does not do.',
+    ],
+    refs: [R.altmanCI, R.wilson, R.simel, R.altmanNNT],
+  },
+  {
+    slug: 'timeline', abbr: 'TL', name: 'Research timeline planner',
+    short: 'Spread your steps between a start date and a deadline and get a dated plan you can copy.',
+    lede: 'Pick the pathway, your start date and your deadline. The planner gives each step a share of the time, with the long steps (ethics, data gathering, peer review) getting more. Change any step\'s weeks to fit your project.',
+    steps: ['journey/protocol', 'journey/research-question', 'systematic-review/protocol'],
+    notes: [
+      'The starting shares are rough guides for a student project, not rules. Ask your ethics committee how long their review takes, because that is often the slowest step.',
+      'Peer review and journal decisions are outside your control. Leave room for a second round of revisions.',
+      'Steps overlap in real projects: you often write the methods while data comes in. Treat the dates as checkpoints, not walls.',
+      'The plan is saved in this browser only. Copy it into your protocol or a shared document so the team can see it.',
+    ],
+    refs: [],
+  },
 ];
 
 // Projects found on GitHub and what this site did with them.

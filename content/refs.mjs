@@ -78,4 +78,9 @@ export const R = {
   robinson: { t: 'Robinson WS. Ecological correlations and the behavior of individuals. Am Sociol Rev. 1950;15:351-357.', url: 'https://doi.org/10.2307/2087176' },
   sanders: { t: 'Sanders GD, Neumann PJ, Basu A, et al. Recommendations for conduct, methodological practices, and reporting of cost-effectiveness analyses: second panel on cost-effectiveness in health and medicine. JAMA. 2016;316:1093-1103.', url: 'https://doi.org/10.1001/jama.2016.12195' },
   drummond: { t: 'Drummond MF, Sculpher MJ, Claxton K, Stoddart GL, Torrance GW. Methods for the Economic Evaluation of Health Care Programmes. Oxford University Press (4th edition, 2015).' },
+  altmanCI: { t: 'Altman DG, Machin D, Bryant TN, Gardner MJ (editors). Statistics with Confidence. 2nd ed. London: BMJ Books; 2000.' },
+  wilson: { t: 'Wilson EB. Probable inference, the law of succession, and statistical inference. J Am Stat Assoc. 1927;22:209-212.', url: 'https://doi.org/10.1080/01621459.1927.10502953' },
+  simel: { t: 'Simel DL, Samsa GP, Matchar DB. Likelihood ratios with confidence: sample size estimation for diagnostic test studies. J Clin Epidemiol. 1991;44:763-770.', url: 'https://doi.org/10.1016/0895-4356(91)90128-V' },
+  altmanNNT: { t: 'Altman DG. Confidence intervals for the number needed to treat. BMJ. 1998;317:1309-1312.', url: 'https://doi.org/10.1136/bmj.317.7168.1309' },
+  credit: { t: 'Brand A, Allen L, Altman M, Hlava M, Scott J. Beyond authorship: attribution, contribution, collaboration, and credit. Learn Publ. 2015;28:151-155.', url: 'https://doi.org/10.1087/20150211' },
 };

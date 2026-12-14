@@ -572,5 +572,147 @@ let exampleCount = 0;
   }
 }
 
+
+// 12. Features built from similar sites: 2×2 table, timeline, hypotheses, pyramid, self-tests, PubMed, phases, templates, practice, progress
+{
+  const toolsJs = readFileSync(join(root, 'assets/tools.js'), 'utf8');
+  const learnJs = readFileSync(join(root, 'assets/learn.js'), 'utf8');
+  const fire = (w, el, t = 'input') => el.dispatchEvent(new w.Event(t, { bubbles: true }));
+  const withTools = (p) => { const t = open(p); try { t.w.eval(toolsJs); } catch (e) { t.errors.push('throw: ' + e.message); } return t; };
+  const withLearn = (p) => { const t = open(p); try { t.w.eval(learnJs); } catch (e) { t.errors.push('throw: ' + e.message); } return t; };
+  const near = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
+  storage = {};
+  // 2×2: diagnostic example (90, 30, 10, 270) gives sensitivity 90%, specificity 90%, PPV 75%, LR+ 9
+  {
+    const { w, d, errors } = withTools('tools/two-by-two/');
+    ok(!errors.length, '2x2: script errors ' + errors.join(' | '));
+    const val = (name) => { const td = [...d.querySelectorAll('[data-measure]')].find((x) => x.getAttribute('data-measure').startsWith(name)); return td ? td.textContent : ''; };
+    const ci = (name) => { const td = [...d.querySelectorAll('[data-measure]')].find((x) => x.getAttribute('data-measure').startsWith(name)); return td ? td.nextElementSibling.textContent : ''; };
+    ok(val('Sensitivity') === '90%' && val('Specificity') === '90%' && val('Positive predictive value') === '75%' && val('Positive likelihood ratio') === '9.00', `2x2 diagnostic example: sens ${val('Sensitivity')}, spec ${val('Specificity')}, PPV ${val('Positive predictive value')}, LR+ ${val('Positive likelihood ratio')}`);
+    // Wilson 95% CI for 90/100 is 82.6% to 94.5%
+    ok(ci('Sensitivity') === '82.6% to 94.5%', '2x2 Wilson CI for 90/100: ' + ci('Sensitivity'));
+    ok(d.querySelector('[data-col="1"]').textContent === 'Disease present' && d.querySelector('[data-row="1"]').textContent === 'Test positive', '2x2 labels match the diagnostic layout');
+    const f = d.querySelector('[data-tool] form');
+    // prevalence 5%: PPV = 0.9*0.05 / (0.9*0.05 + 0.1*0.95) = 32.1%
+    const prev = f.querySelector('[name="prev"]'); prev.value = '5'; fire(w, prev);
+    ok(val('Positive predictive value (at 5% prevalence)') === '32.1%', '2x2 PPV at 5% prevalence: ' + val('Positive predictive value'));
+    // cohort: 30/100 vs 15/100 gives RR 2.00 (1.15 to 3.48), RD 15 points, NNH 7
+    const mode = f.querySelector('[name="mode"]'); mode.value = 'cohort'; fire(w, mode, 'change');
+    for (const [k, v] of Object.entries({ a: 30, b: 70, c: 15, d: 85 })) { const e = f.querySelector(`[name="${k}"]`); e.value = String(v); fire(w, e); }
+    ok(val('Risk ratio') === '2.00' && ci('Risk ratio') === '1.15 to 3.48', `2x2 cohort RR: ${val('Risk ratio')} (${ci('Risk ratio')})`);
+    ok(val('Risk difference') === '15.0 points' && val('Number needed to harm') === '7', `2x2 cohort RD ${val('Risk difference')}, NNH ${val('Number needed to harm')}`);
+    ok(d.querySelector('[data-row="1"]').textContent === 'Exposed or treated' && f.querySelector('[data-show-mode="diag"]').hidden, '2x2 cohort relabels the rows and hides prevalence');
+    // case-control: OR only, (40*80)/(60*20) = 2.67
+    mode.value = 'cc'; fire(w, mode, 'change');
+    for (const [k, v] of Object.entries({ a: 40, b: 20, c: 60, d: 80 })) { const e = f.querySelector(`[name="${k}"]`); e.value = String(v); fire(w, e); }
+    ok(val('Odds ratio') === '2.67' && !val('Risk ratio'), `2x2 case-control gives the OR (${val('Odds ratio')}) and no RR`);
+    // zero cell: 0.5 added and said so
+    const a = f.querySelector('[name="a"]'); a.value = '0'; fire(w, a);
+    ok(/0\.5 was added/.test(d.querySelector('[data-out]').textContent), '2x2 zero cell gets the 0.5 correction note');
+    // a bad cell shows a message, not NaN
+    a.value = '-3'; fire(w, a);
+    ok(/whole number/.test(d.querySelector('[data-out]').textContent) && !/NaN/.test(d.querySelector('[data-out]').textContent), '2x2 rejects a negative count');
+    storage = {};
+  }
+  // timeline: example plan fits the deadline, editing weeks moves the dates, a long plan warns
+  {
+    const { w, d, errors } = withTools('tools/timeline/');
+    ok(!errors.length, 'timeline: script errors ' + errors.join(' | '));
+    const rows = () => [...d.querySelectorAll('.tl-table tbody tr')];
+    ok(rows().length === 14 && /^10 Jan 2027$/.test(rows()[0].children[2].textContent), `timeline example: ${rows().length} rows from ${rows()[0]?.children[2].textContent}`);
+    ok(d.querySelector('[data-warn]').hidden, 'timeline example ends by the deadline');
+    const total = [...d.querySelectorAll('[data-w]')].reduce((n, e) => n + +e.value, 0);
+    ok(total === 49, 'timeline example spreads 49 weeks: ' + total);
+    const w1 = d.querySelector('[data-w="0"]'); w1.value = '30'; fire(w, w1);
+    ok(!d.querySelector('[data-warn]').hidden && /after your deadline/.test(d.querySelector('[data-warn]').textContent), 'timeline warns when the plan runs past the deadline');
+    ok(rows()[1].children[2].textContent === '8 Aug 2027', 'step 2 starts after 30 weeks: ' + rows()[1].children[2].textContent);
+    const pw = d.querySelector('[name="pw"]'); pw.value = 'systematic-review'; fire(w, pw, 'change');
+    ok(rows().length === 9 && d.querySelector('[data-warn]').hidden, 'timeline switches to the 9 review steps and refits the weeks');
+    storage = {};
+  }
+  // PICO hypotheses
+  {
+    const { d } = withTools('tools/pico/');
+    d.querySelector('[data-tool] [data-copy]').click();
+    ok(/Null hypothesis \(H0\): In adults with type 2 diabetes/.test(d.querySelector('.tool-code textarea').value), 'PICO copy text holds the hypotheses');
+    ok(/does not differ between SGLT2 inhibitors and placebo/.test(d.querySelector('[data-hyp="h0"]')?.textContent || ''), 'PICO builder adds a null hypothesis: ' + d.querySelector('[data-hyp="h0"]')?.textContent);
+    
+    storage = {};
+  }
+  // Pyramid on the designs hub, and on each design page
+  {
+    const hub = open('designs/').d;
+    ok(hub.querySelectorAll('#pyramid .tier').length === 8 && hub.querySelector('#pyramid .tier-2 a[href*="designs/rct/"]'), 'designs hub shows an 8-tier pyramid with links');
+    ok(hub.querySelectorAll('.off-pyramid li').length === 7, 'designs hub lists 7 designs off the pyramid');
+    const rct = open('designs/rct/').d;
+    ok(rct.querySelector('#evidence .tier.here.tier-2') && /level 2 of 8/.test(rct.querySelector('#evidence .hint').textContent), 'the RCT page marks level 2 on its pyramid');
+    const q = open('designs/qualitative/').d;
+    ok(/Not on the pyramid/.test(q.querySelector('#evidence').textContent) && !q.querySelector('#evidence .tier'), 'the qualitative page explains why it is not on the pyramid');
+  }
+  // Self-tests: on every design page, feedback on pick, score saved, shown on My progress
+  {
+    let n = 0;
+    for (const p of all.filter((x) => /^(pro\/)?designs\/[^/]+\/$/.test(x))) {
+      const html = readFileSync(join(root, p, 'index.html'), 'utf8');
+      ok(/id="self-test"/.test(html) && /id="find-studies"/.test(html) && /id="evidence"/.test(html), `${p}: self-test, PubMed and evidence sections`);
+      n++;
+    }
+    ok(n === 34, 'design pages checked for the new sections: ' + n);
+    const t = withLearn('designs/cohort/');
+    ok(!t.errors.length, 'learn.js on a design page: ' + t.errors.join(' | '));
+    const qs = [...t.d.querySelectorAll('#self-test .mcq-q')];
+    ok(qs.length === 2, 'cohort self-test has 2 questions');
+    const wrong = qs[0].querySelector(`input[value="${(+qs[0].dataset.a + 1) % 4}"]`); wrong.checked = true; fire(t.w, wrong, 'change');
+    ok(qs[0].classList.contains('wrong') && !qs[0].querySelector('.mcq-why').hidden && /Not quite/.test(qs[0].querySelector('.mcq-why').textContent), 'a wrong pick shows "Not quite" and the reason');
+    ok(qs[0].querySelector('label.is-right input').value === qs[0].dataset.a, 'a wrong pick also marks the right option');
+    for (const q of qs) { const r = q.querySelector(`input[value="${q.dataset.a}"]`); r.checked = true; fire(t.w, r, 'change'); }
+    ok(/2 of 2 right\. Passed/.test(t.d.querySelector('[data-mcq-score]').textContent), 'all right says passed: ' + t.d.querySelector('[data-mcq-score]').textContent);
+    t.save();
+    ok(JSON.parse(storage['rs.tests'])['designs/cohort'].right === 2, 'the score is saved');
+    const pr = withLearn('progress/');
+    const li = pr.d.querySelector('[data-tkey="designs/cohort"]');
+    ok(li.classList.contains('done') && /Passed, 2 of 2/.test(li.textContent), 'My progress shows the passed self-test');
+    ok(/1 of \d+ self-tests passed/.test(pr.d.querySelector('[data-progress-sum]').textContent), 'progress summary: ' + pr.d.querySelector('[data-progress-sum]').textContent);
+    storage = {};
+  }
+  // PubMed link follows the topic
+  {
+    const t = withLearn('designs/case-control/');
+    const inp = t.d.querySelector('[data-pubmed] input'); inp.value = 'bladder cancer'; fire(t.w, inp);
+    const href = t.d.querySelector('[data-pubmed-link]').href;
+    ok(href.startsWith('https://pubmed.ncbi.nlm.nih.gov/?term=') && decodeURIComponent(href.split('term=')[1]) === '(bladder cancer) AND case-control studies[mh]', 'PubMed link: ' + decodeURIComponent(href.split('term=')[1]));
+  }
+  // Phases on the journey, reading time on steps
+  {
+    const j = open('journey/').d;
+    ok(j.querySelectorAll('.phase').length === 5 && j.querySelectorAll('.phase .tile').length === 14, 'journey overview groups 14 steps into 5 phases');
+    const st = open('journey/ethics/').d;
+    ok(/Phase: Plan and get approval/.test(st.querySelector('.eyebrow').textContent) && /About \d+ min to read/.test(st.querySelector('.read-time').textContent), 'step shows its phase and reading time');
+  }
+  // Templates: page, step embeds, copy works
+  {
+    const t = withLearn('templates/');
+    ok(t.d.querySelectorAll('.tpl').length === 6, 'templates page has 6 templates');
+    let copied = '';
+    Object.defineProperty(t.w.navigator, 'clipboard', { value: { writeText: (x) => { copied = x; return Promise.resolve(); } }, configurable: true });
+    t.d.querySelector('[data-copy-from="tpl-response-to-reviewers"]').click();
+    ok(/^Dear Editor,/.test(copied) && /Comment 1\.1/.test(copied), 'Copy template copies the response-to-reviewers text');
+    const pr = open('journey/peer-review/').d;
+    ok(pr.querySelector('#templates textarea#tpl-response-to-reviewers'), 'the peer review step embeds the response-to-reviewers template');
+  }
+  // Practice page
+  {
+    const t = withLearn('practice/');
+    ok(t.d.querySelectorAll('.practice').length === 2 && t.d.querySelectorAll('.practice .mcq-q').length === 8, 'practice page: 2 abstracts, 8 questions');
+    ok(/made up for practice/.test(t.d.querySelector('.callout').textContent), 'practice abstracts are labelled as made up');
+  }
+  // Credits list the four sites
+  {
+    const c = open('credits/').d;
+    ok(c.querySelectorAll('#similar-sites .site-card').length === 4, 'credits list the four similar sites');
+  }
+  console.log('Similar-site features checked: 2×2 table, timeline, hypotheses, pyramid, self-tests on 34 design pages, PubMed links, phases, templates, practice, progress.');
+}
+
 if (fails.length) { console.log(`\n${fails.length} FAILED:\n- ` + fails.join('\n- ')); process.exit(1); }
 console.log('\nAll behavior tests passed.');

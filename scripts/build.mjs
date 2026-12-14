@@ -14,6 +14,8 @@ import { glossary, glossaryRefs } from '../content/glossary.mjs';
 import { tools, credits } from '../content/tools.mjs';
 import { proSteps, proNotes } from '../content/pro.mjs';
 import { examples, exampleNotice } from '../content/examples.mjs';
+import { R as Refs } from '../content/refs.mjs';
+import { pyramid, selfTests, pubmedFilters, phases, timelineWeights, templates, practice, similarSites } from '../content/borrowed.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.env.OUT || join(root, 'docs');
@@ -152,9 +154,12 @@ ${body}
         <a href="${L('designs/')}">Study designs</a>
         <a href="${L('tools/')}">Tools</a>
         <a href="${L('examples/')}">Worked examples</a>
+        <a href="${L('practice/')}">Practice: read a paper</a>
       </nav>
       <nav aria-label="Reference"><span class="k">Reference</span>
         <a href="${L('reporting-guidelines/')}">Reporting guidelines</a>
+        <a href="${L('templates/')}">Templates</a>
+        <a href="${L('progress/')}">My progress</a>
         <a href="${L('glossary/')}">Glossary</a>
         <a href="${L('search/')}">Search</a>
         <a href="${L('about/')}">About this guide</a>
@@ -200,6 +205,46 @@ function section(id, title, inner, tag = '', fold = '', hint = '') {
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const closed = (id, title, inner, hint) => section(id, title, inner, '', 'closed', hint);
+
+// ---------- features taken from similar sites (content/borrowed.mjs) ----------
+function mcqHtml(key, title, qs) {
+  const id = key.replace(/[^a-z0-9]+/gi, '-');
+  return `<div class="mcq" data-mcq="${esc(key)}" data-mcq-title="${esc(title)}">${qs.map((q, i) => {
+    if (!(q.a >= 0 && q.a < q.options.length)) errors.push(`Bad answer index in ${key} question ${i + 1}`);
+    return `<fieldset class="mcq-q" data-a="${q.a}"><legend><span class="n">${i + 1}</span>${esc(q.q)}</legend><div class="mcq-opts">${q.options.map((o, j) => `<label><input type="radio" name="${id}-${i}" value="${j}"><span>${esc(o)}</span></label>`).join('')}</div><p class="mcq-why" hidden><strong class="verdict"></strong>${esc(q.why)}</p></fieldset>`;
+  }).join('')}<div class="mcq-foot"><p class="mcq-score" data-mcq-score role="status" aria-live="polite">Pass mark: ${Math.ceil(qs.length * 0.75)} of ${qs.length}.</p><button type="button" class="btn btn-line btn-sm" data-mcq-reset>Try again</button></div></div>`;
+}
+const tierOf = (slug) => pyramid.tiers.findIndex((t) => t.designs.includes(slug));
+function pyramidHtml(depth, here = '') {
+  const hereTier = here ? tierOf(here) : -1;
+  return `<div class="pyramid${here ? ' mini' : ''}" role="list" aria-label="Evidence pyramid, strongest at the top">${pyramid.tiers.map((t, i) => {
+    const links = t.designs.map((slug) => { const d = designBySlug[slug]; if (!d) { errors.push(`Pyramid names unknown design ${slug}`); return ''; } return here ? '' : `<a href="${rel(`designs/${slug}/`, depth)}">${esc(d.name)}</a>`; }).join('');
+    const isHere = i === hereTier;
+    return `<div class="tier tier-${i + 1}${isHere ? ' here' : ''}" role="listitem"${isHere ? ' aria-current="true"' : ''}><span class="tier-n">${i + 1}</span><span class="tier-name">${esc(here ? t.short : t.name)}${isHere ? ' <span class="you">This design</span>' : ''}</span>${links ? `<span class="tier-links">${links}</span>` : ''}</div>`;
+  }).join('')}</div>`;
+}
+function evidenceSection(d, depth) {
+  const t = tierOf(d.slug);
+  const off = pyramid.off.find((o) => o.design === d.slug);
+  if (t < 0 && !off) { errors.push(`Design ${d.slug} is neither on the pyramid nor listed off it`); return null; }
+  const notes = PRO() ? pyramid.pro : pyramid.beginner;
+  const inner = t >= 0
+    ? `<p>On the usual evidence pyramid, ${esc(d.name.toLowerCase())} ${pyramid.tiers[t].designs.length > 1 ? 'share' : 'sits on'} level ${t + 1} of ${pyramid.tiers.length}, counting from the top.</p>${pyramidHtml(depth, d.slug)}<p class="small soft">${esc(notes[PRO() ? 0 : 2])} <a href="${rel('designs/', depth)}#pyramid">The full pyramid</a>.</p>`
+    : `<p><strong>Not on the pyramid.</strong> ${esc(off.why)}</p><p class="small soft">The pyramid ranks designs for questions about treatments and causes. <a href="${rel('designs/', depth)}#pyramid">See where the others sit</a>.</p>`;
+  return section('evidence', 'Where it sits in the evidence', inner, '', PRO() ? 'closed' : 'open', t >= 0 ? `level ${t + 1} of ${pyramid.tiers.length}` : 'its own scale');
+}
+function pubmedSection(d, depth) {
+  const f = pubmedFilters[d.slug];
+  if (!f) { errors.push(`No PubMed filter for ${d.slug}`); return null; }
+  return section('find-studies', 'Find published examples', `<form class="pubmed" data-pubmed="${esc(f.f)}" novalidate><label class="f"><span>Your topic (optional)</span><input type="text" name="topic" placeholder="e.g. asthma in children" autocomplete="off"></label><span class="k">The PubMed search</span><code class="pubmed-q" data-pubmed-q>${esc(f.f)}</code><div class="btns"><a class="btn btn-dark btn-sm" data-pubmed-link href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(f.f)}" target="_blank" rel="noopener">Search PubMed ${icon.arrow}</a></div><p class="small soft">${esc(f.note)} Read two or three published ${esc(d.name.toLowerCase())}${/s$/.test(d.name) ? '' : 's'} in your field before you design your own: you will see what reviewers expect.</p></form>`, '', PRO() ? 'closed' : 'open', 'opens PubMed');
+}
+const templatesFor = {};
+for (const t of templates) for (const k of t.steps) (templatesFor[k] ||= []).push(t);
+function tplHtml(t, where, depth, head = 'h3') {
+  return `<div class="tpl" id="tpl-${t.id}-box"><div class="tpl-head"><${head}>${esc(t.name)}</${head}><button type="button" class="btn btn-dark btn-sm" data-copy-from="tpl-${t.id}">Copy template</button></div><p class="small soft"><strong>When:</strong> ${esc(t.when)}</p>${list(t.tips, 'ticks prose compact', depth, where)}<textarea class="tpl-text" id="tpl-${t.id}" readonly rows="${Math.min(16, t.text.split('\n').length + 1)}" aria-label="${esc(t.name)} text">${esc(t.text)}</textarea></div>`;
+}
+const readTime = (html) => Math.max(1, Math.round(plain(html).split(' ').length / 200));
+const phaseOf = (pw, i) => (pw.base === 'journey' ? phases.find((p) => i + 1 >= p.from && i + 1 <= p.to) : null);
 
 function tocHtml(sections) {
   return `<aside class="toc" aria-label="On this page"><span class="k">On this page</span><ol>${sections.map((s) => `<li><a href="#${s.id}">${esc(s.title)}</a></li>`).join('')}</ol></aside>`;
@@ -286,12 +331,13 @@ function stepPage(pw, i) {
   }
   if (s.refs?.length) S.refs = section('references', 'References', refsHtml(s.refs, depth, where), '', PRO() ? 'open' : 'closed', plural(s.refs.length, 'source', 'sources'));
   S.example = exampleLinkSection(pw, s, depth);
+  if (templatesFor[key]) S.templates = closed('templates', templatesFor[key].length > 1 ? 'Templates for this step' : 'Template for this step', templatesFor[key].map((t) => tplHtml(t, where, depth)).join('') + `<p class="small soft">All templates are on the <a href="${rel('templates/', depth)}">templates page</a>.</p>`, plural(templatesFor[key].length, 'template', 'templates'));
   if (PRO()) {
     const fast = proFastTrack(key, depth);
     if (fast) sections.unshift(fast);
-    sections.push(S.do, ...stepTools.sections, S.checklist, S.mistakes, S.refs, S.example, S.why, S.insights, S.tips, S.byDesign);
+    sections.push(S.do, ...stepTools.sections, S.templates, S.checklist, S.mistakes, S.refs, S.example, S.why, S.insights, S.tips, S.byDesign);
   } else {
-    sections.push(S.do, S.example, ...stepTools.sections, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.checklist, S.refs);
+    sections.push(S.do, S.example, ...stepTools.sections, S.templates, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.checklist, S.refs);
   }
   for (let k = sections.length - 1; k >= 0; k--) if (!sections[k]) sections.splice(k, 1);
 
@@ -305,7 +351,8 @@ function stepPage(pw, i) {
 <div class="wrap">
   <div class="page-head">
     <div class="crumbs"><a href="${rel('', depth)}">Home</a> / <a href="${rel(`${pw.base}/`, depth)}">${esc(pw.name)}</a> / Step ${n}</div>
-    <div class="eyebrow">Step ${n} of ${pw.steps.length} · ${esc(pw.name)}</div>
+    <div class="eyebrow">Step ${n} of ${pw.steps.length} · ${esc(pw.name)}${phaseOf(pw, i) ? ` · <span class="phase-tag">Phase: ${esc(phaseOf(pw, i).name)}</span>` : ''}</div>
+    <p class="read-time small soft">About ${readTime(sections.map((x) => x.html).join(' '))} min to read</p>
     <h1>${esc(s.title)}</h1>
     <p class="lede">${inline(s.lede, depth, where)}</p>
     ${facts ? `<div class="facts">${facts}</div>` : ''}
@@ -315,14 +362,16 @@ function stepPage(pw, i) {
     ${tocHtml(sections)}
   </div>
 </div>`;
-  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, i, depth), scripts: [...stepTools.scripts, ...termScripts()] }));
+  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, i, depth), scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), ...termScripts()] }));
 }
 
 // ---------- pathway overview ----------
+const tileFor = (pw, s, i, depth) => `<a class="tile" data-key="${pw.base}/${s.slug}" href="${rel(`${pw.base}/${s.slug}/`, depth)}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span></a>`;
+{ let at = 1; for (const ph of phases) { if (ph.from !== at) errors.push(`Phase ${ph.name} should start at step ${at}`); at = ph.to + 1; } if (at !== journey.steps.length + 1) errors.push('Phases do not cover every journey step'); }
 function pathwayOverview(pw) {
   const depth = 1;
   const where = pw.base;
-  const tiles = pw.steps.map((s, i) => `<a class="tile" data-key="${pw.base}/${s.slug}" href="${rel(`${pw.base}/${s.slug}/`, depth)}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span></a>`).join('');
+  const tiles = pw.steps.map((s, i) => tileFor(pw, s, i, depth)).join('');
   const body = `
 <div class="wrap">
   <div class="page-head">
@@ -333,9 +382,10 @@ function pathwayOverview(pw) {
     <div class="btns"><a class="btn btn-dark" href="${rel(`${pw.base}/${pw.steps[0].slug}/`, depth)}">Start at step 01 ${icon.arrow}</a></div>
     <div class="progress" data-pw="${pw.base}" data-total="${pw.steps.length}"><div class="bar"><span></span></div><p class="progress-text small soft">Tick the checklist at the end of each step and your progress shows here. It is saved in this browser only.</p><button type="button" class="btn btn-ghost btn-sm" data-reset="${pw.base}" hidden>Reset progress</button></div>
   </div>
-  <section class="section tight">
+  ${pw.base === 'journey' ? `<section class="section tight phases" id="phases"><h2 class="sr">The five phases</h2>${phases.map((ph, k) => `<div class="phase card flat"><div class="phase-head"><span class="k">Phase ${k + 1} · Steps ${String(ph.from).padStart(2, '0')}${ph.to > ph.from ? `–${String(ph.to).padStart(2, '0')}` : ''}</span><h3>${esc(ph.name)}</h3><p>${esc(ph.d)}</p><p class="small"><strong>Milestone:</strong> ${esc(ph.milestone)}</p></div><div class="grid tiles">${pw.steps.slice(ph.from - 1, ph.to).map((st, j) => tileFor(pw, st, ph.from - 1 + j, depth)).join('')}</div></div>`).join('')}</section>` : `<section class="section tight">
     <div class="grid tiles">${tiles}</div>
-  </section>
+  </section>`}
+  ${pw.base === 'journey' ? `<p class="small soft">Plan your dates with the <a href="${rel('tools/timeline/', depth)}">timeline planner</a>.</p>` : ''}
   ${pw.notes?.length ? `<section class="card flat block"><h2>How to use this pathway</h2>${list(pw.notes, 'ticks prose', depth, where)}</section>` : ''}
 </div>`;
   write(pw.base, layout({ title: pw.name, description: pw.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, null, depth) }));
@@ -355,11 +405,16 @@ function designPage(d) {
   sections.push(...designTools.sections);
   if (d.how?.length) sections.push(closed('how', 'How it works', `<div class="prose">${d.how.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`, plural(d.how.length, 'paragraph', 'paragraphs')));
   if (d.strengths?.length || d.limitations?.length) sections.push(closed('strengths', 'Strengths and limitations', `<div class="grid two"><div><h3>Strengths</h3>${list(d.strengths || [], 'ticks prose', depth, where)}</div><div><h3>Limitations</h3>${list(d.limitations || [], 'ticks crosses prose', depth, where)}</div></div>`, `${(d.strengths || []).length} + ${(d.limitations || []).length}`));
+  sections.push(evidenceSection(d, depth));
   if (d.biases?.length) sections.push(section('bias', 'Main sources of bias', `<div class="design-notes">${d.biases.map((b) => `<div class="design-note"><div class="d">${esc(b.t)}</div><p>${inline(b.d, depth, where)}</p></div>`).join('')}</div>`, '', PRO() ? 'open' : 'closed', plural(d.biases.length, 'bias', 'biases')));
   if (d.insights?.length) sections.push(closed('insights', 'Insights', `<div class="insights">${d.insights.map((a) => `<div class="insight"><strong>${inline(a.t, depth, where)}</strong><p>${inline(a.d, depth, where)}</p></div>`).join('')}</div>`, plural(d.insights.length, 'insight', 'insights')));
   if (d.tips?.length) sections.push(closed('tips', 'Tips', list(d.tips, 'ticks prose', depth, where), plural(d.tips.length, 'tip', 'tips')));
   if (d.pitfalls?.length) sections.push(section('mistakes', 'Common mistakes', list(d.pitfalls, `ticks crosses prose${PRO() ? ' compact' : ''}`, depth, where), '', PRO() ? 'open' : 'closed', plural(d.pitfalls.length, 'mistake', 'mistakes')));
+  if (!selfTests[d.slug]) errors.push(`No self-test for ${d.slug}`);
+  else sections.push(section('self-test', 'Check yourself', `<p class="soft small">${selfTests[d.slug].length} quick questions. You see the answer as soon as you pick. Your best score is kept on <a href="${rel('progress/', depth)}">My progress</a>.</p>${mcqHtml(`designs/${d.slug}`, d.name, selfTests[d.slug])}`, '', PRO() ? 'closed' : 'open', plural(selfTests[d.slug].length, 'question', 'questions')));
+  sections.push(pubmedSection(d, depth));
   if (d.refs?.length) sections.push(section('references', 'References', refsHtml(d.refs, depth, where), '', PRO() ? 'open' : 'closed', plural(d.refs.length, 'source', 'sources')));
+  for (let k = sections.length - 1; k >= 0; k--) if (!sections[k]) sections.splice(k, 1);
 
   const facts = (d.facts || []).map((f) => `<div class="fact"><span class="k">${esc(f.k)}</span><span class="v">${inline(f.v, depth, where)}</span></div>`).join('');
   const fam = designFamilies.find((f) => f.id === d.family);
@@ -382,7 +437,7 @@ function designPage(d) {
     ${tocHtml(sections)}
   </div>
 </div>`;
-  write(`designs/${d.slug}`, layout({ title: d.name, description: d.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: 'designs', meter: meterHtml(journey, null, depth), scripts: [...designTools.scripts, ...termScripts()] }));
+  write(`designs/${d.slug}`, layout({ title: d.name, description: d.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: 'designs', meter: meterHtml(journey, null, depth), scripts: [...designTools.scripts, 'assets/learn.js', ...termScripts()] }));
 }
 
 function designsHub() {
@@ -452,6 +507,7 @@ function designsHub() {
   </div>
   ${quizHtml}
   ${chooser}
+  <section class="card block" id="pyramid"><div class="eyebrow">Evidence pyramid</div><h2>Where each design sits.</h2><p class="soft">For questions about whether a treatment works or what causes a disease, designs higher up usually carry less risk of bias. Tap a design to open its guide.</p>${pyramidHtml(depth)}<h3>Not on the pyramid</h3><p class="soft small">These designs answer other kinds of question, so they are judged on their own terms.</p><ul class="off-pyramid">${pyramid.off.map((o) => `<li><a href="${rel(`designs/${o.design}/`, depth)}">${esc(designBySlug[o.design]?.name || o.design)}</a><span>${esc(o.why)}</span></li>`).join('')}</ul>${list(PRO() ? pyramid.pro : pyramid.beginner, 'ticks prose', depth, where)}${refsHtml([Refs.muradPyramid, Refs.grade], depth, where)}</section>
   ${groups}
 </div>`;
   write('designs', layout({ title: 'Study designs', description: 'Guides to every common medical study design, with tips, biases and reporting guidelines.', depth, body, active: 'designs', meter: meterHtml(journey, null, depth) }));
@@ -575,6 +631,8 @@ const toolGuides = {
   'sample-size': ['Pick what you are planning: comparing two groups, or estimating one proportion.', 'Type the numbers from your literature review, such as the expected rates.', 'Press Calculate, then copy the result and every input into your protocol.'],
   'prisma-flow': ['Type the counts you recorded at each stage of screening.', 'Add one line per full-text exclusion reason, with its number.', 'Press Draw diagram. The totals are worked out for you, with a warning if they do not add up.'],
   pico: ['Pick the question type: PICO, PECO or PCC.', 'Fill each box. Add synonyms after commas; they go into the search.', 'Press Build question, then copy the sentence and the search skeleton.'],
+  'two-by-two': ['Pick the kind of study: a test, a cohort or trial, or a case-control study.', 'Type the four counts. The row and column names change to match your study.', 'Read each measure and the sentence under it, then copy the results.'],
+  timeline: ['Pick the pathway and type your start date and deadline.', 'Change the weeks for any step that will take longer or shorter in your project.', 'Copy the dated plan into your protocol.'],
   'risk-of-bias': ['Pick the tool that matches your study design.', 'Add each study and choose a judgement for each domain. Hover D1, D2… for its name.', 'Press Show chart. Overall takes the worst domain unless you choose.'],
 };
 const toolGuide = (slug) => (PRO() || !toolGuides[slug] ? '' : `<ol class="tool-guide" aria-label="How to use this tool">${toolGuides[slug].map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`);
@@ -649,6 +707,32 @@ const toolForms = {
     <div class="btns"><button type="submit" class="btn btn-accent">Build question</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear</button></div>
   </form>
   <section class="card flat block tool-result" aria-live="polite"><h2>Your question</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div>`,
+  'two-by-two': () => `<div data-tool="two-by-two" class="tool"><form class="tool-form card flat block" novalidate>
+    <div class="tool-example"><span>Filled with an example test: 100 people with the disease, 300 without. Change any number.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
+    <fieldset><legend>What kind of study?</legend>${sel('mode', 'Study type', [['diag', 'Diagnostic test (test against a reference standard)'], ['cohort', 'Cohort study or trial (risks, RR, NNT)'], ['cc', 'Case-control study (odds ratio only)']], 'diag')}</fieldset>
+    <fieldset><legend>Your counts</legend>
+      <div class="table-scroll"><table class="tt-grid"><thead><tr><th scope="col"><span class="sr">Rows</span></th><th scope="col" data-col="1">Disease present</th><th scope="col" data-col="2">Disease absent</th></tr></thead>
+      <tbody><tr><th scope="row" data-row="1">Test positive</th><td><input name="a" ${cnt} aria-label="Cell a"><span class="cell">a</span></td><td><input name="b" ${cnt} aria-label="Cell b"><span class="cell">b</span></td></tr>
+      <tr><th scope="row" data-row="2">Test negative</th><td><input name="c" ${cnt} aria-label="Cell c"><span class="cell">c</span></td><td><input name="d" ${cnt} aria-label="Cell d"><span class="cell">d</span></td></tr></tbody></table></div>
+      <div data-show-mode="diag">${field('prev', 'Prevalence in the setting where the test will be used (%, optional)', pct, 'Leave empty to use the prevalence in your table. Fill it in if you chose cases and controls separately.')}</div>
+    </fieldset>
+    <div class="btns"><button type="submit" class="btn btn-accent">Calculate</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear</button></div>
+  </form>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Results</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div>`,
+  timeline: () => {
+    const plan = Object.fromEntries(pathways.map((pw) => [pw.base, { name: pw.name, steps: pw.steps.map((st) => { const w = timelineWeights[pw.base]?.[st.slug]; if (!w) errors.push(`No timeline weight for ${pw.base}/${st.slug}`); return { t: st.title, w: w || 1 }; }) }]));
+    return `<div data-tool="timeline" class="tool"><form class="tool-form card flat block" novalidate>
+    <div class="tool-example"><span>Filled with an example: a one-year project starting in January. Change the dates to yours.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
+    <fieldset><legend>Your project</legend>
+      ${sel('pw', 'Pathway', pathways.map((pw) => [pw.base, pw.name]), 'journey')}
+      <div class="f-row">${field('start', 'Start date', 'type="date"')}${field('end', 'Deadline', 'type="date"')}</div>
+    </fieldset>
+    <fieldset><legend>Weeks for each step</legend><p class="small soft">Change any number. The dates follow.</p><div class="tl-weeks" data-weeks></div></fieldset>
+    <div class="btns"><button type="submit" class="btn btn-accent">Make the plan</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset weeks</button></div>
+  </form>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Your plan</h2><div class="tool-warn" data-warn role="status" hidden></div><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section>
+  <script type="application/json" data-plan>${JSON.stringify(plan).replace(/</g, '\\u003c')}</script></div>`;
+  },
   'risk-of-bias': () => `<div data-tool="rob" class="tool tool-rob"><div class="card flat block tool-form">
     <div class="tool-example"><span>Filled with three example trials. Start over to enter your own.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <label class="f"><span>Tool</span><select data-rob-tool><option value="rob2">RoB 2 (randomised trials)</option><option value="robinsi">ROBINS-I (non-randomised studies of interventions)</option></select></label>
@@ -682,7 +766,7 @@ function toolPage(t) {
   <div class="tool-host">${toolGuide(t.slug)}${toolForms[t.slug]()}</div>
   <p class="small soft">Also on: ${used.join(' · ')}</p>
   ${closed('notes', 'Before you rely on it', list(t.notes, 'ticks prose', depth, where), plural(t.notes.length, 'point', 'points')).html}
-  ${closed('references', 'References', refsHtml(t.refs, depth, where), plural(t.refs.length, 'source', 'sources')).html}
+  ${t.refs.length ? closed('references', 'References', refsHtml(t.refs, depth, where), plural(t.refs.length, 'source', 'sources')).html : ''}
 </div>`;
   const scripts = toolScripts([t]);
   write(`tools/${t.slug}`, layout({ title: t.name, description: t.lede, depth, body, active: 'tools', scripts }));
@@ -701,7 +785,7 @@ function toolsHub() {
   </div>
   <section class="section tight"><div class="grid tiles">${tiles}</div></section>
 </div>`;
-  write('tools', layout({ title: 'Tools', description: 'Sample size, PRISMA 2020 flow diagram, PICO question builder and risk-of-bias chart, all in the browser.', depth, body, active: 'tools' }));
+  write('tools', layout({ title: 'Tools', description: 'Sample size, PRISMA 2020 flow diagram, PICO question builder, risk-of-bias chart, 2×2 table calculator and timeline planner, all in the browser.', depth, body, active: 'tools' }));
 }
 
 function creditsPage() {
@@ -712,10 +796,11 @@ function creditsPage() {
   <div class="page-head">
     <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Credits</div>
     <div class="eyebrow">Credits</div>
-    <h1>Open-source projects behind the tools.</h1>
-    <p class="lede">We looked on GitHub for projects that do similar work. This page lists what we used, how, and under which licence.</p>
+    <h1>Projects and sites behind this guide.</h1>
+    <p class="lede">We looked on GitHub for projects that do similar work, and at four similar teaching sites. This page lists what we used, how, and under which licence.</p>
   </div>
   <section class="card flat block"><div class="table-scroll"><table class="data"><thead><tr><th scope="col">Project</th><th scope="col">Licence</th><th scope="col">How this site uses it</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+  <section class="block" id="similar-sites"><h2>Similar sites, and what we learned from them</h2><p class="soft">We also compared this guide with four free sites that teach research methods. Where a site does something useful that this one did not, we built our own version in our own words. No text, pictures or code was copied from them. They are all worth reading.</p>${similarSites.map((x) => `<article class="card flat site-card"><h3><a href="${esc(x.url)}" rel="noopener">${esc(x.name)}</a></h3><p class="small soft">${esc(x.by)} · ${esc(x.license)}</p><dl class="site-dl"><div><dt>What it does well</dt><dd>${esc(x.unique)}</dd></div><div><dt>What we built from the idea</dt><dd>${esc(x.built)}</dd></div><div><dt>What we reused</dt><dd>${esc(x.reused)}</dd></div></dl></article>`).join('')}</section>
   <section class="card flat block prose"><h2>Licence notice</h2><p>The two-group sample size formulas are from sample_size_calculators.js, copyright © 2012 Sealed Envelope Ltd, used under the MIT licence. The full notice is kept at the top of <a href="${rel('assets/vendor/sample_size_calculators.js', depth)}">the copied file</a> and in <a href="${rel('assets/vendor/sample_size_calculators.LICENSE.txt', depth)}">its licence file</a>.</p><p>Where a project is marked "idea only", no code or text was copied. The tools on this site were written from scratch and follow the published guidance cited on each tool page.</p></section>
 </div>`;
   write('credits', layout({ title: 'Credits', description: 'Open-source projects used or credited by researchsteps.', depth, body }));
@@ -756,6 +841,10 @@ function homePage() {
 <section class="section"><div class="wrap">
   <div class="section-head"><div><div class="eyebrow">Worked examples</div><h2>Watch two studies go through every step.</h2></div><p>Two made-up projects, step by step: what was decided, what went into each tool, what came out and which checklist items were ticked.</p></div>
   <div class="grid two">${examples.map((ex) => `<a class="card feature ex-card" href="${L(`examples/${ex.slug}/`)}"><span class="k">${esc(ex.label)} · ${ex.pathway === 'journey' ? `${journey.steps.length} steps` : `${systematicReview.steps.length} steps`}</span><h3>${esc(ex.title)}</h3><p>${esc(ex.short)}</p><span class="more">Open the walkthrough ${icon.right}</span></a>`).join('')}</div>
+</div></section>
+<section class="section tight"><div class="wrap">
+  <div class="section-head"><div><div class="eyebrow">Learn by doing</div><h2>Practise, plan and check yourself.</h2></div><p>Short self-tests on every design page, two abstracts to read like a reviewer, copy-ready templates and a planner for your dates.</p></div>
+  <div class="grid tiles">${[['practice/', 'Q', 'Practice: read a paper', 'Find the question, outcome, hypothesis and design in two abstracts.'], ['templates/', 'T', 'Templates', `${templates.length} fill-in templates, from the first email to a supervisor to the reply to reviewers.`], ['tools/timeline/', 'TL', 'Timeline planner', 'Spread the steps between your start date and deadline.'], ['tools/two-by-two/', '2×2', '2×2 table calculator', 'Sensitivity, predictive values, RR, OR and NNT with confidence intervals.'], ['progress/', '✓', 'My progress', 'Steps done and self-tests passed, in one place.']].map(([h, n, t, x]) => `<a class="tile" href="${L(h)}"><span class="n">${esc(n)}</span><span><strong>${esc(t)}</strong><span class="s">${esc(x)}</span></span></a>`).join('')}</div>
 </div></section>
 <section class="section"><div class="wrap">
   <div class="section-head"><div><div class="eyebrow">The research journey</div><h2>From a question to a published paper.</h2></div><p>Every step has insights, tips, common mistakes, notes for each study design and a short checklist before you move on.</p></div>
@@ -851,6 +940,64 @@ function examplesHub() {
   write('examples', layout({ title: 'Worked examples', description: 'Two made-up studies taken through every step of the guide.', depth, body }));
 }
 
+function templatesPage() {
+  const depth = 1;
+  const where = 'templates';
+  const where2 = (t) => t.steps.map((k) => { const [base, slug] = k.split('/'); const pw = pathways.find((p) => p.base === base); const st = pw?.steps.find((x) => x.slug === slug); if (!st) errors.push(`Template ${t.id} names unknown step ${k}`); return st ? `<a href="${rel(`${k}/`, depth)}">${esc(st.title)}</a>` : ''; }).join(' · ');
+  const body = `
+<div class="read">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Templates</div>
+    <div class="eyebrow">Templates</div>
+    <h1>Fill-in templates for the writing every study needs.</h1>
+    <p class="lede">Copy one, paste it into your document and replace everything in [square brackets]. Each template also sits on the step where you need it.</p>
+  </div>
+  <nav class="card flat block" aria-label="Templates on this page"><ul class="ticks prose">${templates.map((t) => `<li><a href="#tpl-${t.id}-box">${esc(t.name)}</a></li>`).join('')}</ul></nav>
+  ${templates.map((t) => `<section class="card flat block">${tplHtml(t, where, depth, 'h2')}<p class="small soft">Used at: ${where2(t)}</p></section>`).join('')}
+  ${closed('references', 'References', refsHtml([Refs.icmje, Refs.credit], depth, where), '2 sources').html}
+</div>`;
+  write('templates', layout({ title: 'Templates', description: 'Copy-ready templates: email to a supervisor, authorship agreement, budget, cover letter, response to reviewers and a plain-language summary.', depth, body, scripts: ['assets/learn.js'] }));
+}
+
+function practicePage() {
+  const depth = 1;
+  const body = `
+<div class="read">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Practice</div>
+    <div class="eyebrow">Practice</div>
+    <h1>Read an abstract like a reviewer.</h1>
+    <p class="lede">For each abstract, find the question, the outcome, the hypothesis and the design. These four answers tell you most of what you need to judge a paper, and they are the four things your own abstract must make clear.</p>
+    <p class="callout warn" role="note">Both abstracts are made up for practice. They are not real studies.</p>
+  </div>
+  ${practice.map((p) => `<section class="card flat block practice" id="${p.id}"><h2>${esc(p.title)}</h2><blockquote class="abstract">${p.abstract.split(/(?=(?:Background|Objective|Methods|Results|Conclusion):)/).map((part) => { const m = /^(\w+):\s*(.*)$/s.exec(part.trim()); return m ? `<p><strong>${esc(m[1])}:</strong> ${esc(m[2])}</p>` : `<p>${esc(part)}</p>`; }).join('')}</blockquote>${mcqHtml(`practice/${p.id}`, p.title, p.questions)}</section>`).join('')}
+  <section class="card flat block"><h2>Next</h2><p>Try the same four questions on a real abstract from your field. The <a href="${rel('designs/', depth)}">design pages</a> link to PubMed searches for each design.</p></section>
+</div>`;
+  write('practice', layout({ title: 'Practice: read a paper', description: 'Two made-up abstracts with questions on the research question, primary outcome, hypothesis and study design.', depth, body, scripts: ['assets/learn.js'] }));
+}
+
+function progressPage() {
+  const depth = 1;
+  const stepList = (pw) => `<h3>${esc(pw.name)}</h3><ol class="prog-list">${pw.steps.map((st, i) => `<li data-pkey="${pw.base}/${st.slug}"><a href="${rel(`${pw.base}/${st.slug}/`, depth)}"><span class="n">${String(i + 1).padStart(2, '0')}</span>${esc(st.title)}</a><span class="st">Not started</span></li>`).join('')}</ol>`;
+  const testList = `<ol class="prog-list">${designs.filter((d) => selfTests[d.slug]).map((d) => `<li data-tkey="designs/${d.slug}"><a href="${rel(`designs/${d.slug}/`, depth)}#self-test">${esc(d.name)}</a><span class="st">Not tried</span></li>`).join('')}${practice.map((p) => `<li data-tkey="practice/${p.id}"><a href="${rel('practice/', depth)}#${p.id}">${esc(p.title)}</a><span class="st">Not tried</span></li>`).join('')}</ol>`;
+  const body = `
+<div class="read">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / My progress</div>
+    <div class="eyebrow">My progress</div>
+    <h1>Everything you have done, in one place.</h1>
+    <p class="lede">Steps count as done when you tick their whole checklist. Self-tests count as passed at three in four. It is all kept in this browser only, so it will not follow you to another device.</p>
+  </div>
+  <div data-progress>
+    <section class="card flat block"><p class="prog-sum" data-progress-sum role="status">Turn on JavaScript to see your progress.</p>
+      <div class="prog-bars"><div><span class="k">Steps</span><div class="bar"><span data-progress-bar="steps"></span></div></div><div><span class="k">Self-tests</span><div class="bar"><span data-progress-bar="tests"></span></div></div></div></section>
+    <section class="card flat block"><h2>Steps</h2>${pathways.map(stepList).join('')}</section>
+    <section class="card flat block"><h2>Self-tests and practice</h2>${testList}<div class="btns"><button type="button" class="btn btn-line btn-sm" data-tests-clear>Clear self-test results</button></div><p class="small soft">To clear step ticks, use Reset progress on the <a href="${rel('journey/', depth)}">research journey</a> or <a href="${rel('systematic-review/', depth)}">systematic review</a> page.</p></section>
+  </div>
+</div>`;
+  write('progress', layout({ title: 'My progress', description: 'Steps done and self-tests passed, saved in this browser.', depth, body, scripts: ['assets/learn.js'] }));
+}
+
 function notFound() {
   // GitHub Pages serves /404.html for missing paths; use absolute-free links via the repo base.
   const base = site.basePath;
@@ -893,6 +1040,9 @@ function buildAll() {
   toolsHub();
   for (const t of tools) toolPage(t);
   creditsPage();
+  templatesPage();
+  practicePage();
+  progressPage();
   glossaryPage();
   examplesHub();
   examples.forEach(examplePage);
@@ -908,5 +1058,5 @@ if (errors.length) {
   console.error(`Build finished with ${errors.length} problem(s):\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length + 1 + examples.length;
+const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length + 1 + examples.length + 3;
 console.log(`Built ${count} pages in each version (${count * 2} in all) into docs/`);
