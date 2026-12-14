@@ -451,6 +451,20 @@ dfn.term:hover::after, dfn.term:focus::after { content: attr(data-def); position
 dfn.term:focus { outline: none; box-shadow: var(--ring); border-radius: var(--r-xs); }
 html[data-mode="pro"] .brand .dot { color: var(--ink); }
 
+
+/* 14. Numbered instructions ("What to do, step by step"): one action per number, bold title, how, example */
+.do-list { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s3); counter-reset: none; }
+.do-item { display: flex; gap: var(--s4); align-items: flex-start; padding: var(--s4); border: 1px solid var(--line-2); border-radius: var(--r-md, 14px); background: var(--surface); scroll-margin-top: 140px; }
+.do-item:target { border-color: var(--accent-line); box-shadow: var(--ring); }
+.do-item .num { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--accent); color: #fff; font-family: var(--sans); font-weight: 700; font-size: var(--t-md); }
+.do-body { min-width: 0; }
+.do-body h3 { margin: .3rem 0 var(--s1); font-size: var(--t-md); font-weight: 700; line-height: 1.35; color: var(--ink); }
+.do-body p { margin: 0; color: var(--ink-2); }
+.do-ex { display: flex; gap: var(--s3); align-items: baseline; margin-top: var(--s3) !important; padding: var(--s2) var(--s3); background: var(--accent-soft); border-radius: var(--r-sm, 8px); color: var(--ink) !important; font-size: var(--t-sm); }
+.do-ex .k { flex: none; color: var(--accent-strong); }
+html[data-mode="pro"] .do-item { padding: var(--s3) var(--s4); }
+html[data-mode="pro"] .do-list { gap: var(--s2); }
+
 @media (max-width: 1180px) {
   .menu-btn { display: inline-flex; }
   .nav { display: none; position: absolute; top: 100%; right: 1.25rem; left: 1.25rem; flex-direction: column; align-items: stretch; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s2); box-shadow: var(--shadow); z-index: 30; }
@@ -462,6 +476,8 @@ html[data-mode="pro"] .brand .dot { color: var(--ink); }
   .toc { display: none; }
 }
 @media (max-width: 760px) {
+  .do-item { gap: var(--s3); padding: var(--s3); }
+  .do-ex { flex-direction: column; gap: var(--s1); }
   .fast-grid { grid-template-columns: 1fr; gap: var(--s4); }
   .ex-filled > div, .ex-in > div { grid-template-columns: 1fr; gap: var(--s1); }
   dfn.term:hover::after, dfn.term:focus::after { position: fixed; left: var(--s4); right: var(--s4); top: auto; bottom: var(--s4); width: auto; }

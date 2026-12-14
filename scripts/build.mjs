@@ -9,6 +9,7 @@ import { journey } from '../content/journey.mjs';
 import { systematicReview } from '../content/systematic-review.mjs';
 import { designs, designFamilies } from '../content/designs.mjs';
 import { guidelines } from '../content/guidelines.mjs';
+import { actionExamples } from '../content/action-examples.mjs';
 import { glossary, glossaryRefs } from '../content/glossary.mjs';
 import { tools, credits } from '../content/tools.mjs';
 import { proSteps, proNotes } from '../content/pro.mjs';
@@ -206,18 +207,26 @@ function tocHtml(sections) {
 
 // ---------- visual guideline (the at-a-glance flow at the top of step and design pages) ----------
 const tickSvg = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function guidelineHtml({ heading, items, idPrefix, detailTitle, doneLabel, doneValue, after, depth, where }) {
+function guidelineHtml({ heading, items, idPrefix, detailTitle, doneLabel, doneValue, after, depth, where, hasExamples }) {
   const rail = items.map(() => '<span></span>').join('');
   const flow = items.map((a, k) => {
     const t = a.t.replace(/\.\s*$/, '');
     return `<li class="flow-item"><span class="num" aria-hidden="true">${k + 1}</span><div class="flow-text"><strong>${inline(t, depth, where)}</strong><a class="more" href="#${idPrefix}-${k + 1}">How<span class="sr"> to do step ${k + 1}</span> ↓</a></div></li>`;
   }).join('');
   const done = doneValue ? `<div class="flow-done"><span class="tick">${tickSvg}</span><div><span class="k">${esc(doneLabel)}</span><strong>${inline(doneValue, depth, where)}</strong>${after ? `<span class="small">${after}</span>` : ''}</div></div>` : '';
-  return { id: 'guide', title: 'Guideline', html: `<section class="block guide" id="guide" aria-labelledby="guide-h"><div class="guide-head"><span class="k">Guideline</span><h2 id="guide-h">${esc(heading)}</h2><p class="soft small">${items.length} things, in order. Tap How for the detail.</p></div><div class="rail" aria-hidden="true">${rail}</div><ol class="flow" role="list">${flow}</ol>${done}</section>` };
+  return { id: 'guide', title: 'Guideline', html: `<section class="block guide" id="guide" aria-labelledby="guide-h"><div class="guide-head"><span class="k">Guideline</span><h2 id="guide-h">${esc(heading)}</h2><p class="soft small">${items.length} things, in order. Each one is explained below${hasExamples ? ', with an example' : ''}.</p></div><div class="rail" aria-hidden="true">${rail}</div><ol class="flow" role="list">${flow}</ol>${done}</section>` };
 }
 
-function stepsListHtml(items, idPrefix, depth, where) {
-  return `<ol class="steps-list prose">${items.map((a, k) => `<li id="${idPrefix}-${k + 1}"><strong>${inline(a.t, depth, where)}</strong>${inline(a.d, depth, where)}</li>`).join('')}</ol>`;
+// Numbered instructions: one action per number, a bold title, how to do it, and an example where there is one.
+// The numbers and titles are the same as the guideline strip above them.
+function instructionsHtml(items, idPrefix, exampleList, depth, where) {
+  if (exampleList && exampleList.length !== items.length) errors.push(`${where}: ${exampleList.length} examples for ${items.length} instructions`);
+  const lis = items.map((a, k) => {
+    const ex = exampleList?.[k];
+    const title = a.t.replace(/\.\s*$/, '');
+    return `<li class="do-item" id="${idPrefix}-${k + 1}"><span class="num" aria-hidden="true">${k + 1}</span><div class="do-body"><h3><span class="sr">${k + 1}. </span>${inline(title, depth, where)}</h3><p>${inline(a.d, depth, where)}</p>${ex ? `<p class="do-ex"><span class="k">Example</span><span>${inline(ex, depth, where)}</span></p>` : ''}</div></li>`;
+  }).join('');
+  return `<ol class="do-list" role="list">${lis}</ol>`;
 }
 
 // ---------- version helpers ----------
@@ -248,13 +257,17 @@ function stepPage(pw, i) {
 
   if (s.actions?.length) {
     const output = (s.facts || []).find((f) => f.k === 'Output');
-    sections.push(guidelineHtml({ heading: `Step ${n} at a glance`, items: s.actions, idPrefix: 'do', detailTitle: 'What to do', doneLabel: "You're done when you have", doneValue: output?.v, after: s.checklist?.length ? `Then tick the <a href="#checklist">checklist</a> to mark this step done.` : '', depth, where }));
+    sections.push(guidelineHtml({ heading: `Step ${n} at a glance`, items: s.actions, idPrefix: 'do', detailTitle: 'What to do', doneLabel: "You're done when you have", doneValue: output?.v, after: s.checklist?.length ? `Then tick the <a href="#checklist">checklist</a> to mark this step done.` : '', depth, where, hasExamples: !!actionExamples[`${pw.base}/${s.slug}`] }));
   }
   const key = `${pw.base}/${s.slug}`;
   const stepTools = toolEmbeds(key, depth);
   const S = {};
   if (s.why?.length) S.why = section('why', 'Why this step matters', `<div class="prose">${s.why.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`, '', PRO() ? 'closed' : 'open', plural(s.why.length, 'paragraph', 'paragraphs'));
-  if (s.actions?.length) S.do = closed('do', 'What to do, in detail', stepsListHtml(s.actions, 'do', depth, where), plural(s.actions.length, 'step', 'steps'));
+  if (s.actions?.length) {
+    const exList = actionExamples[`${pw.base}/${s.slug}`];
+    if (!exList) errors.push(`No action examples for ${pw.base}/${s.slug}`);
+    S.do = section('do', 'What to do, step by step', instructionsHtml(s.actions, 'do', exList, depth, where));
+  }
   if (s.insights?.length) S.insights = closed('insights', 'Insights', `<div class="insights">${s.insights.map((a) => `<div class="insight"><strong>${inline(a.t, depth, where)}</strong><p>${inline(a.d, depth, where)}</p></div>`).join('')}</div>`, plural(s.insights.length, 'insight', 'insights'));
   if (s.tips?.length) S.tips = closed('tips', 'Tips', list(s.tips, 'ticks prose', depth, where), plural(s.tips.length, 'tip', 'tips'));
   if (s.pitfalls?.length) S.mistakes = section('mistakes', 'Common mistakes', list(s.pitfalls, `ticks crosses prose${PRO() ? ' compact' : ''}`, depth, where), '', 'open', plural(s.pitfalls.length, 'mistake', 'mistakes'));
@@ -276,9 +289,9 @@ function stepPage(pw, i) {
   if (PRO()) {
     const fast = proFastTrack(key, depth);
     if (fast) sections.unshift(fast);
-    sections.push(...stepTools.sections, S.checklist, S.mistakes, S.refs, S.example, S.why, S.do, S.insights, S.tips, S.byDesign);
+    sections.push(S.do, ...stepTools.sections, S.checklist, S.mistakes, S.refs, S.example, S.why, S.insights, S.tips, S.byDesign);
   } else {
-    sections.push(S.example, S.mistakes, ...stepTools.sections, S.why, S.do, S.insights, S.tips, S.byDesign, S.checklist, S.refs);
+    sections.push(S.do, S.example, ...stepTools.sections, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.checklist, S.refs);
   }
   for (let k = sections.length - 1; k >= 0; k--) if (!sections[k]) sections.splice(k, 1);
 
@@ -337,10 +350,10 @@ function designPage(d) {
     const rep = (d.facts || []).find((f) => f.k === 'Reporting');
     sections.push(guidelineHtml({ heading: `${d.name} at a glance`, items: d.keySteps, idPrefix: 'key', detailTitle: 'Key steps for this design', doneLabel: 'Report it with', doneValue: rep?.v, after: `See <a href="${rel('reporting-guidelines/', depth)}">reporting guidelines</a> for the checklist and where to find it.`, depth, where }));
   }
+  if (d.keySteps?.length) sections.push(section('key-steps', 'How to do it, step by step', instructionsHtml(d.keySteps, 'key', null, depth, where)));
   const designTools = toolEmbeds(`designs/${d.slug}`, depth);
   sections.push(...designTools.sections);
   if (d.how?.length) sections.push(closed('how', 'How it works', `<div class="prose">${d.how.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`, plural(d.how.length, 'paragraph', 'paragraphs')));
-  if (d.keySteps?.length) sections.push(closed('key-steps', 'Key steps, in detail', stepsListHtml(d.keySteps, 'key', depth, where), plural(d.keySteps.length, 'step', 'steps')));
   if (d.strengths?.length || d.limitations?.length) sections.push(closed('strengths', 'Strengths and limitations', `<div class="grid two"><div><h3>Strengths</h3>${list(d.strengths || [], 'ticks prose', depth, where)}</div><div><h3>Limitations</h3>${list(d.limitations || [], 'ticks crosses prose', depth, where)}</div></div>`, `${(d.strengths || []).length} + ${(d.limitations || []).length}`));
   if (d.biases?.length) sections.push(section('bias', 'Main sources of bias', `<div class="design-notes">${d.biases.map((b) => `<div class="design-note"><div class="d">${esc(b.t)}</div><p>${inline(b.d, depth, where)}</p></div>`).join('')}</div>`, '', PRO() ? 'open' : 'closed', plural(d.biases.length, 'bias', 'biases')));
   if (d.insights?.length) sections.push(closed('insights', 'Insights', `<div class="insights">${d.insights.map((a) => `<div class="insight"><strong>${inline(a.t, depth, where)}</strong><p>${inline(a.d, depth, where)}</p></div>`).join('')}</div>`, plural(d.insights.length, 'insight', 'insights')));

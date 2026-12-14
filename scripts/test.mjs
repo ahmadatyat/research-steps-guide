@@ -166,14 +166,10 @@ storage = {};
   ok(d.getElementById('tool').open, 'the tool is open by default');
 }
 {
-  const { d } = open('journey/sampling/', '', '#do-2');
-  ok(d.getElementById('do').open, 'a guideline link opens the folded detail that holds its item');
-}
-{
-  const { w, d } = open('journey/sampling/');
-  const a = d.querySelector('.flow a.more[href="#do-3"]');
-  a.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
-  ok(d.getElementById('do').open, 'clicking How on the guideline opens the detail');
+  const { d } = open('journey/sampling/');
+  const doSec = d.getElementById('do');
+  ok(doSec && doSec.tagName === 'SECTION', 'the step-by-step instructions are always shown, not folded');
+  ok(d.querySelector('.flow a.more[href="#do-3"]') && d.getElementById('do-3')?.closest('#do'), 'How on the guideline points at the matching instruction');
 }
 
 // 7. glossary filter
@@ -203,26 +199,46 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
   ok(btn.getAttribute('aria-expanded') === 'true' && d.querySelector('.nav').classList.contains('open'), 'menu opens');
 }
 
-// 10. every step and design page has a guideline that matches its detailed steps
+// 10. every step and design page has a guideline that matches its numbered instructions
+let exampleCount = 0;
 {
   let n = 0;
-  for (const p of all.filter((x) => /^(journey|systematic-review|designs)\/[^/]+\/$/.test(x))) {
+  for (const p of all.filter((x) => /^(pro\/)?(journey|systematic-review|designs)\/[^/]+\/$/.test(x))) {
     const { d } = open(p);
+    const isDesign = /^(pro\/)?designs/.test(p);
     const g = d.querySelector('#guide');
     ok(g, `${p}: no guideline`);
     if (!g) continue;
     n++;
     const items = g.querySelectorAll('.flow-item');
-    const detail = d.querySelectorAll('#do .steps-list > li, #key-steps .steps-list > li');
+    const detail = [...d.querySelectorAll('#do .do-list > li, #key-steps .do-list > li')];
     ok(items.length >= 3 && items.length === detail.length, `${p}: guideline has ${items.length} items, detail has ${detail.length}`);
+    // numbered instructions: same numbers and titles as the strip, a bold title and a how sentence each
+    const clean = (t) => t.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+    detail.forEach((li, k) => {
+      ok(li.id === `${li.closest('section').id === 'do' ? 'do' : 'key'}-${k + 1}`, `${p}: instruction ${k + 1} id`);
+      ok(li.querySelector('.num')?.textContent === String(k + 1), `${p}: instruction ${k + 1} number`);
+      const h = li.querySelector('h3');
+      const title = clean(h?.textContent || '').replace(/^\d+\. /, '');
+      ok(title && title === clean(items[k].querySelector('strong').textContent), `${p}: instruction ${k + 1} title "${title}" differs from the strip`);
+      ok(clean(li.querySelector('.do-body > p')?.textContent || '').length > 10, `${p}: instruction ${k + 1} has no how sentence`);
+    });
+    const firsts = [...d.querySelectorAll('article > section, article > details')].map((e) => e.id);
+    const doId = isDesign ? 'key-steps' : 'do';
+    ok(firsts[firsts.indexOf('guide') + 1] === doId, `${p}: instructions do not follow the strip: ${firsts.join(',')}`);
+    if (!isDesign) {
+      const ex = d.querySelectorAll('#do .do-ex').length;
+      ok(ex >= detail.length - 1, `${p}: only ${ex} examples for ${detail.length} instructions`);
+      exampleCount += ex;
+    }
     ok(g.querySelectorAll('.rail span').length === items.length, `${p}: rail length`);
     for (const a of g.querySelectorAll('a.more')) ok(d.getElementById(a.getAttribute('href').slice(1)), `${p}: guideline link ${a.getAttribute('href')} has no target`);
     ok(g.querySelector('.flow-done strong')?.textContent.trim(), `${p}: no "done when" marker`);
     ok(d.querySelector('.toc a[href="#guide"]'), `${p}: guideline missing from the page contents`);
     const first = d.querySelector('article > section, article > details');
-    ok(first === g, `${p}: guideline is not the first block`);
+    ok(first === g || (p.startsWith('pro/') && first.id === 'fast' && first.nextElementSibling === g), `${p}: guideline is not the first block`);
   }
-  console.log(`Guideline checked on ${n} pages.`);
+  console.log(`Guideline and numbered instructions checked on ${n} pages (${exampleCount} instruction examples).`);
 }
 
 // 11. tools
@@ -442,8 +458,9 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
     const order = (d) => [...d.querySelectorAll('article > section, article > details')].map((e) => e.id);
     ok(!b.querySelector('#fast') && p.querySelector('#fast'), 'only Pro has the fast track');
     ok(p.querySelectorAll('#fast .decide li').length === 3 && /STROBE 10/.test(p.querySelector('#fast .items').textContent) && /CONSORT 2010 7a/.test(p.querySelector('#fast .items').textContent), 'Pro fast track lists decisions and reporting items (STROBE 10, CONSORT 2010 7a)');
-    ok(order(p)[0] === 'fast' && order(p)[1] === 'guide', 'Pro opens with the fast track, then the guideline: ' + order(p).join(','));
-    ok(order(b)[0] === 'guide' && order(b)[1] === 'example' && order(b)[2] === 'mistakes', 'Beginner opens with the guideline, the example, then common mistakes: ' + order(b).join(','));
+    ok(order(p)[0] === 'fast' && order(p)[1] === 'guide' && order(p)[2] === 'do', 'Pro opens with the fast track, the guideline, then the instructions: ' + order(p).join(','));
+    ok(order(b)[0] === 'guide' && order(b)[1] === 'do' && order(b)[2] === 'example', 'Beginner opens with the guideline, the instructions, then the example: ' + order(b).join(','));
+    ok(order(b).indexOf('mistakes') > order(b).indexOf('do') && order(b).indexOf('tips') > order(b).indexOf('do'), 'tips and mistakes stay below the instructions');
     ok(b.querySelector('#why').open && !p.querySelector('#why').open, 'why is open for beginners and folded for Pro');
     ok(!b.querySelector('#references').open && p.querySelector('#references').open, 'references are open in Pro');
     ok(b.querySelector('.tool-guide') && !p.querySelector('.tool-guide'), 'beginners get the three-step tool guide');
