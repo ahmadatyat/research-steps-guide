@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="beginner">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,6 +17,7 @@
 <header class="topbar">
   <div class="wrap topbar-row">
     <a class="brand" href="../../" aria-label="researchsteps home"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
+    <div class="mode-switch" role="group" aria-label="Version of the guide"><a href="../../designs/rct/" data-mode-set="beginner" aria-current="true">Beginner</a><a href="../../pro/designs/rct/" data-mode-set="pro">Pro</a></div>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
     <nav class="nav" id="site-nav" aria-label="Main">
       <a href="../../journey/">Research journey</a>
@@ -44,7 +45,7 @@
   </div>
   <div class="layout">
     <article><section class="block guide" id="guide" aria-labelledby="guide-h"><div class="guide-head"><span class="k">Guideline</span><h2 id="guide-h">Randomized controlled trial at a glance</h2><p class="soft small">5 things, in order. Tap How for the detail.</p></div><div class="rail" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><ol class="flow" role="list"><li class="flow-item"><span class="num" aria-hidden="true">1</span><div class="flow-text"><strong>Register the trial before the first participant is enrolled</strong><a class="more" href="#key-1">How<span class="sr"> to do step 1</span> ↓</a></div></li><li class="flow-item"><span class="num" aria-hidden="true">2</span><div class="flow-text"><strong>Calculate the sample size for the primary outcome</strong><a class="more" href="#key-2">How<span class="sr"> to do step 2</span> ↓</a></div></li><li class="flow-item"><span class="num" aria-hidden="true">3</span><div class="flow-text"><strong>Separate sequence generation from allocation concealment</strong><a class="more" href="#key-3">How<span class="sr"> to do step 3</span> ↓</a></div></li><li class="flow-item"><span class="num" aria-hidden="true">4</span><div class="flow-text"><strong>Blind whoever you can</strong><a class="more" href="#key-4">How<span class="sr"> to do step 4</span> ↓</a></div></li><li class="flow-item"><span class="num" aria-hidden="true">5</span><div class="flow-text"><strong>Analyse by intention to treat</strong><a class="more" href="#key-5">How<span class="sr"> to do step 5</span> ↓</a></div></li></ol><div class="flow-done"><span class="tick"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><span class="k">Report it with</span><strong>CONSORT 2025</strong><span class="small">See <a href="../../reporting-guidelines/">reporting guidelines</a> for the checklist and where to find it.</span></div></div></section>
-<details class="block card flat fold tool-section" id="tool" open><summary><h2><span class="tool-badge">Tool</span> Sample size calculator</h2><span class="hint">Works here</span></summary><div class="tool-host"><div data-tool="sample-size" class="tool"><form class="tool-form card flat block" novalidate>
+<details class="block card flat fold tool-section" id="tool" open><summary><h2><span class="tool-badge">Tool</span> Sample size calculator</h2><span class="hint">Works here</span></summary><div class="tool-host"><ol class="tool-guide" aria-label="How to use this tool"><li>Pick what you are planning: comparing two groups, or estimating one proportion.</li><li>Type the numbers from your literature review, such as the expected rates.</li><li>Press Calculate, then copy the result and every input into your protocol.</li></ol><div data-tool="sample-size" class="tool"><form class="tool-form card flat block" novalidate>
     <div class="tool-example"><span>Filled with an example: 20% vs 30% event rate. Change any number.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <fieldset><legend>What are you planning?</legend>
       <label class="f"><span>Calculation</span><select name="mode"><option value="trial" selected>Compare two groups (trial)</option><option value="prop">Estimate one proportion (survey)</option></select></label>
@@ -67,6 +68,7 @@
       <div class="f-row"><label class="f"><span>Expected proportion (%)</span><input name="prop_p" type="number" inputmode="decimal" min="0" max="100" step="any" value="50"><small>Use 50% if you have no estimate. It gives the largest sample.</small></label><label class="f"><span>Margin of error (± percentage points)</span><input name="prop_d" type="number" inputmode="decimal" min="0" max="100" step="any" value="5"></label></div>
       <div class="f-row"><label class="f"><span>Confidence level</span><select name="conf"><option value="1.96" selected>95%</option><option value="2.576">99%</option><option value="1.645">90%</option></select></label><label class="f"><span>Population size (optional)</span><input name="prop_N" type="number" inputmode="numeric" min="0" step="1"><small>Leave empty for a large population.</small></label></div>
     </fieldset>
+    
     <fieldset><legend>Allow for losses</legend><label class="f"><span>Expected dropout or non-response (%)</span><input name="dropout" type="number" inputmode="decimal" min="0" max="100" step="any" value="10"></label></fieldset>
     <div class="btns"><button type="submit" class="btn btn-accent">Calculate</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset</button></div>
   </form>
@@ -97,6 +99,7 @@
         <a href="../../systematic-review/">Systematic review pathway</a>
         <a href="../../designs/">Study designs</a>
         <a href="../../tools/">Tools</a>
+        <a href="../../examples/">Worked examples</a>
       </nav>
       <nav aria-label="Reference"><span class="k">Reference</span>
         <a href="../../reporting-guidelines/">Reporting guidelines</a>
@@ -112,5 +115,7 @@
 <script src="../../assets/main.js" defer></script>
 <script src="../../assets/vendor/sample_size_calculators.js" defer></script>
 <script src="../../assets/tools.js" defer></script>
+<script src="../../assets/terms-data.js" defer></script>
+<script src="../../assets/terms.js" defer></script>
 </body>
 </html>

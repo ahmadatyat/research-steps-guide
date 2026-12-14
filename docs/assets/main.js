@@ -19,6 +19,14 @@
     });
   }
 
+  // ---------- version: Beginner or Pro ----------
+  // The choice is kept in this browser. The Beginner home page sends someone who chose Pro to the Pro home page.
+  $$('[data-mode-set]').forEach(function (a) { a.addEventListener('click', function () { store.set('mode', a.getAttribute('data-mode-set')); }); });
+  var proChoice = $('.mode-choice [data-mode-set="pro"]');
+  if (proChoice && document.documentElement.getAttribute('data-mode') === 'beginner' && store.get('mode', '') === 'pro') {
+    try { location.replace(proChoice.getAttribute('href')); } catch (e) {}
+  }
+
   // ---------- progress ----------
   var checks = store.get('checks', {}) || {};
   function isDone(key) { var c = checks[key]; return !!(c && c.total && c.done && c.done.length >= c.total); }

@@ -18,7 +18,9 @@ for (const file of files) {
     const [path] = url.split('#');
     let target = resolve(dirname(file), path);
     if (path.endsWith('/') || path === '' || path === './') target = join(target, 'index.html');
-    if (!existsSync(target)) { bad++; console.log(`Broken ${url} in ${file}`); }
+    if (!existsSync(target)) { bad++; console.log(`Broken ${url} in ${file}`); continue; }
+    const hash = url.split('#')[1];
+    if (hash && target.endsWith('.html') && !new RegExp(`id="${hash}"`).test(readFileSync(target, 'utf8'))) { bad++; console.log(`Missing anchor ${url} in ${file}`); }
   }
 }
 console.log(`${files.length} pages checked, ${bad} problem(s).`);

@@ -15,7 +15,12 @@ No dependencies. Needs Node 18 or newer.
 ## Where things live
 
 - `content/` holds all the text: `journey.mjs` (14 research steps), `systematic-review.mjs` (9 review steps), `designs.mjs` and `designs-extra.mjs` (study designs), `glossary.mjs`, `guidelines.mjs`, `refs.mjs`, `site.mjs`.
-- `assets/` holds the styles, script and icon.
+- `pro.mjs` holds the Pro version's decisions and reporting-checklist items for each step; `examples.mjs` holds the two worked examples (made up, for teaching).
+- `assets/` holds the styles, scripts and icon. `terms.js` adds hover definitions in the Beginner version.
+
+## Two versions
+
+The build writes the Beginner version at the root and the Pro version under `pro/`, from the same content. Every page has a switch to the same page in the other version; the choice is remembered in the browser. Pro adds a fast track (decisions and reporting items) to every step, opens references, and adds allocation ratio and cluster design effect to the sample size calculator. Beginner opens common mistakes and the reason for each step, adds three-step guides above each tool and hover definitions for glossary terms.
 - `scripts/build.mjs` turns the content into pages in `docs/`.
 
 ## Hosting

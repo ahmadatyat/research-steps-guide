@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-mode="pro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PICO question builder | researchsteps.</title>
+<meta name="description" content="Fill in each part of your question. You get a one-sentence question, a table you can paste into your protocol, and a first draft of the free-text search.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="PICO question builder | researchsteps.">
+<meta property="og:description" content="Fill in each part of your question. You get a one-sentence question, a table you can paste into your protocol, and a first draft of the free-text search.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-row">
+    <a class="brand" href="../../" aria-label="researchsteps home"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
+    <div class="mode-switch" role="group" aria-label="Version of the guide"><a href="../../../tools/pico/" data-mode-set="beginner">Beginner</a><a href="../../tools/pico/" data-mode-set="pro" aria-current="true">Pro</a></div>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="../../journey/">Research journey</a>
+      <a href="../../designs/">Study designs</a>
+      <a href="../../systematic-review/">Systematic reviews</a>
+      <a href="../../reporting-guidelines/">Reporting guidelines</a>
+      <a href="../../tools/" aria-current="page">Tools</a>
+      <a href="../../search/" class="nav-search" aria-label="Search the guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span></a>
+      <a class="pill-dark" href="../../journey/research-question/">Start step 01</a>
+    </nav>
+  </div>
+  
+</header>
+<main id="main">
+
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="../../">Home</a> / <a href="../../tools/">Tools</a> / PICO question builder</div>
+    <div class="eyebrow">Tool</div>
+    <h1>PICO question builder</h1>
+    <p class="lede">Fill in each part of your question. You get a one-sentence question, a table you can paste into your protocol, and a first draft of the free-text search.</p>
+    <p class="small soft">Runs in your browser. Nothing you type is sent anywhere.</p>
+  </div>
+  <div class="tool-host"><div data-tool="pico" class="tool"><form class="tool-form card flat block" novalidate>
+    <div class="tool-example"><span>Filled with an example question. Clear it and write your own.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
+    <fieldset><legend>Framework</legend><label class="f"><span>Question type</span><select name="frame"><option value="pico" selected>PICO: does a treatment or intervention work?</option><option value="peco">PECO: is an exposure linked to an outcome?</option><option value="pcc">PCC: what is known about a topic? (scoping review)</option></select></label></fieldset>
+    <fieldset><legend>Your question</legend>
+      <div data-field="p"><label class="f"><span>Population</span><input name="p" type="text"><small>Who? Add synonyms after commas, e.g. adults with type 2 diabetes, T2DM</small></label></div>
+      <div data-field="i"><label class="f"><span>Intervention</span><input name="i" type="text"><small>e.g. metformin</small></label></div>
+      <div data-field="e"><label class="f"><span>Exposure</span><input name="e" type="text"><small>e.g. night shift work, shift work</small></label></div>
+      <div data-field="cn"><label class="f"><span>Concept</span><input name="cn" type="text"><small>e.g. telemedicine, telehealth</small></label></div>
+      <div data-field="c"><label class="f"><span>Comparison</span><input name="c" type="text"><small>e.g. placebo, usual care, no exposure</small></label></div>
+      <div data-field="o"><label class="f"><span>Outcome</span><input name="o" type="text"><small>e.g. HbA1c, glycaemic control</small></label></div>
+      <div data-field="ctx"><label class="f"><span>Context</span><input name="ctx" type="text"><small>e.g. primary care, low- and middle-income countries</small></label></div>
+      <div data-field="o"><label class="f"><span>Time frame (optional)</span><input name="time" type="text"><small>e.g. 12 months</small></label></div>
+      <label class="f check" data-field="o"><input type="checkbox" name="searchO"><span>Include the outcome in the search</span></label>
+    </fieldset>
+    <div class="btns"><button type="submit" class="btn btn-accent">Build question</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear</button></div>
+  </form>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Your question</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div></div>
+  <p class="small soft">Also on: <a href="../../journey/research-question/">Research journey: Find the gap and frame the question</a> · <a href="../../journey/literature-review/">Research journey: Search and review the literature</a> · <a href="../../systematic-review/question/">Systematic review pathway: Set the review question and check it is needed</a> · <a href="../../systematic-review/search/">Systematic review pathway: Build and run the search strategy</a></p>
+  <details class="block card flat fold" id="notes"><summary><h2>Before you rely on it</h2><span class="hint">4 points</span></summary><div class="fold-body"><ul class="ticks prose"><li>Separate synonyms with commas. Each part becomes a block of terms joined with OR, and the blocks are joined with AND.</li><li>The skeleton uses free-text words only. Add subject headings such as MeSH, and test the search with a librarian, before you use it for a review.</li><li>By default the outcome is left out of the search, because outcomes are often not described in titles and abstracts. The Cochrane Handbook gives the same advice.</li><li>The idea comes from the open-source PICO Question Builder by INRA.AI (MIT licence). This version is written for this site, works without AI and keeps your text in your browser.</li></ul></div></details>
+  <details class="block card flat fold" id="references"><summary><h2>References</h2><span class="hint">3 sources</span></summary><div class="fold-body"><ol class="refs"><li>Higgins JPT, Thomas J, Chandler J, et al. (editors). Cochrane Handbook for Systematic Reviews of Interventions. Cochrane (current version online). <a href="https://training.cochrane.org/handbook" rel="noopener" target="_blank">Link</a></li><li>MeSH (Medical Subject Headings) browser, National Library of Medicine. <a href="https://meshb.nlm.nih.gov/" rel="noopener" target="_blank">Link</a></li><li>INRA.AI. PICO Question Builder: an open-source PICO question builder for systematic review planning (MIT licence). <a href="https://github.com/inra-ai/pico-question-builder" rel="noopener" target="_blank">Link</a></li></ol></div></details>
+</div>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-row">
+      <div>
+        <a class="brand" href="../../"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
+        <p class="muted">A clear guide to medical research, one step at a time.</p>
+      </div>
+      <nav aria-label="Guides"><span class="k">Guides</span>
+        <a href="../../journey/">Research journey</a>
+        <a href="../../systematic-review/">Systematic review pathway</a>
+        <a href="../../designs/">Study designs</a>
+        <a href="../../tools/">Tools</a>
+        <a href="../../examples/">Worked examples</a>
+      </nav>
+      <nav aria-label="Reference"><span class="k">Reference</span>
+        <a href="../../reporting-guidelines/">Reporting guidelines</a>
+        <a href="../../glossary/">Glossary</a>
+        <a href="../../search/">Search</a>
+        <a href="../../about/">About this guide</a>
+        <a href="../../credits/">Credits</a>
+      </nav>
+    </div>
+    <p class="small">researchsteps. is an independent educational guide. It does not replace your institution's ethics committee, your supervisor, a statistician or the official text of any reporting guideline. Reporting guidelines and tools named here belong to their authors.</p>
+  </div>
+</footer>
+<script src="../../../assets/main.js" defer></script>
+<script src="../../../assets/tools.js" defer></script>
+</body>
+</html>

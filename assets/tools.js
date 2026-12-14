@@ -157,6 +157,20 @@
       if (key === 'cont_noninf') { if (bad([v.sd, v.d])) return need(); n = P.n_cont_noninf(alpha, beta, v.sd, v.d); say = P.say_cont_noninf(alpha, beta, v.sd, v.d); }
       if (n === 'infinite' || !isFinite(n)) { out.innerHTML = '<p class="tool-warn">These numbers give no finite sample size. Check that the two groups differ, or that the margin is larger than the expected difference.</p>'; return; }
       var drop = Math.min(Math.max(num(o.dropout) || 0, 0), 90) / 100;
+      var k = num(o.ratio), de = designEffect(o);
+      if (isFinite(k) && k > 0 && Math.abs(k - 1) > 1e-9 || de > 1) {
+        if (!(isFinite(k) && k > 0)) k = 1;
+        var total = 2 * n * (1 + k) * (1 + k) / (4 * k);
+        var nc = Math.ceil(total / (1 + k) * de), ne = Math.ceil(total * k / (1 + k) * de);
+        var lc = drop ? Math.ceil(nc / (1 - drop)) : nc, le = drop ? Math.ceil(ne / (1 - drop)) : ne;
+        out.innerHTML =
+          '<div class="tool-figs"><div><span class="k">Control</span><strong>' + fmt(lc) + '</strong></div><div><span class="k">Experimental</span><strong>' + fmt(le) + '</strong></div><div><span class="k">Total</span><strong>' + fmt(lc + le) + '</strong></div></div>' +
+          '<p>' + esc(say || '') + '</p><p>Adjusted: ' + fmt(n * 2) + ' in total with equal groups' +
+          (Math.abs(k - 1) > 1e-9 ? ', allocated ' + esc(String(k)) + ' to 1 (experimental to control)' : '') +
+          (de > 1 ? ', multiplied by a design effect of ' + de.toFixed(2) : '') +
+          (drop ? ', then raised for ' + Math.round(drop * 100) + '% dropout' : '') + ': ' + fmt(nc) + ' control and ' + fmt(ne) + ' experimental before dropout.</p>';
+        return;
+      }
       var perArm = drop ? Math.ceil(n / (1 - drop)) : n;
       out.innerHTML =
         '<div class="tool-figs"><div><span class="k">Per group</span><strong>' + fmt(perArm) + '</strong></div><div><span class="k">Total, 2 groups</span><strong>' + fmt(perArm * 2) + '</strong></div>' +
@@ -164,16 +178,23 @@
         '<p>' + esc(say || '') + (drop ? ' Allowing for ' + Math.round(drop * 100) + '% dropout raises this to ' + fmt(perArm * 2) + ' in total.' : '') + '</p>';
     });
     function need() { out.innerHTML = '<p class="soft">Fill in the numbers to see the sample size.</p>'; }
+    // Design effect for cluster sampling or cluster randomisation: 1 + (m - 1) x ICC. Empty fields mean no clustering.
+    function designEffect(o) {
+      var m = num(o.m), icc = num(o.icc);
+      if (!(isFinite(m) && m > 1 && isFinite(icc) && icc > 0 && icc <= 1)) return 1;
+      return 1 + (m - 1) * icc;
+    }
     function proportion(o) {
       var z = num(o.conf), p = num(o.prop_p) / 100, e = num(o.prop_d) / 100, N = num(o.prop_N);
       var drop = Math.min(Math.max(num(o.dropout) || 0, 0), 90) / 100;
       if (!(p > 0 && p < 1) || !(e > 0)) { out.innerHTML = '<p class="soft">Fill in the expected proportion and the margin of error.</p>'; return; }
       var n0 = z * z * p * (1 - p) / (e * e);
       var n = N > 0 ? n0 / (1 + (n0 - 1) / N) : n0;
-      n = Math.ceil(n);
+      var de = designEffect(o);
+      n = Math.ceil(n * de);
       var adj = drop ? Math.ceil(n / (1 - drop)) : n;
       out.innerHTML = '<div class="tool-figs"><div><span class="k">Sample size</span><strong>' + fmt(adj) + '</strong></div>' + (drop ? '<div><span class="k">Before non-response</span><strong>' + fmt(n) + '</strong></div>' : '') + '</div>' +
-        '<p>To estimate a proportion of about ' + esc(o.prop_p) + '% within ±' + esc(o.prop_d) + ' percentage points' + (N > 0 ? ', in a population of ' + fmt(N) : '') + ', you need ' + fmt(n) + ' people' + (drop ? ', or ' + fmt(adj) + ' if ' + Math.round(drop * 100) + '% do not respond' : '') + '.</p>';
+        '<p>To estimate a proportion of about ' + esc(o.prop_p) + '% within ±' + esc(o.prop_d) + ' percentage points' + (N > 0 ? ', in a population of ' + fmt(N) : '') + (de > 1 ? ', with a design effect of ' + de.toFixed(2) : '') + ', you need ' + fmt(n) + ' people' + (drop ? ', or ' + fmt(adj) + ' if ' + Math.round(drop * 100) + '% do not respond' : '') + '.</p>';
     }
   }
 

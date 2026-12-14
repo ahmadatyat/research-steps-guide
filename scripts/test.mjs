@@ -385,5 +385,175 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
   console.log('Tools checked: sample size, PRISMA flow, PICO, risk of bias.');
 }
 
+// 9. Two versions: Beginner at the root, Pro under pro/
+{
+  const vendor = readFileSync(join(root, 'assets/vendor/sample_size_calculators.js'), 'utf8');
+  const toolsJs = readFileSync(join(root, 'assets/tools.js'), 'utf8');
+  const termsJs = readFileSync(join(root, 'assets/terms.js'), 'utf8');
+  const termsData = readFileSync(join(root, 'assets/terms-data.js'), 'utf8');
+  const fire = (w, el, t = 'input') => el.dispatchEvent(new w.Event(t, { bubbles: true }));
+  const beginnerPages = all.filter((p) => !p.startsWith('pro/'));
+  const proPages = all.filter((p) => p.startsWith('pro/'));
+  ok(proPages.length === beginnerPages.length, `Pro has ${proPages.length} pages, Beginner ${beginnerPages.length}`);
+  const exists = (p) => { try { return statSync(join(root, p, 'index.html')).isFile(); } catch { return false; } };
+  let switches = 0;
+  for (const p of all) {
+    const html = readFileSync(join(root, p, 'index.html'), 'utf8');
+    const isPro = p.startsWith('pro/');
+    ok(html.includes(`data-mode="${isPro ? 'pro' : 'beginner'}"`), `${p || 'home'}: wrong data-mode`);
+    ok(!html.includes('__TO_'), `${p || 'home'}: switch placeholder left in the page`);
+    const m = [...html.matchAll(/<div class="mode-switch"[^>]*><a href="([^"]+)"[^>]*>Beginner<\/a><a href="([^"]+)"/g)][0];
+    ok(m, `${p || 'home'}: no version switch`);
+    if (!m) continue;
+    const base = new URL(p, 'https://x.test/');
+    const toB = new URL(m[1], base).pathname.slice(1), toP = new URL(m[2], base).pathname.slice(1);
+    const twin = isPro ? p.slice(4) : 'pro/' + p;
+    ok(toB === (isPro ? twin : p) && toP === (isPro ? p : twin), `${p || 'home'}: switch goes to ${toB} and ${toP}`);
+    ok(exists(twin), `${p || 'home'}: its twin ${twin} is missing`);
+    const cur = html.match(/data-mode-set="(beginner|pro)" aria-current="true"/);
+    ok(cur && cur[1] === (isPro ? 'pro' : 'beginner'), `${p || 'home'}: the switch marks the wrong version`);
+    switches++;
+  }
+  console.log(`Version switch checked on ${switches} pages; each goes to the same page in the other version.`);
+
+  // remembered choice
+  storage = {};
+  {
+    const t = open('');
+    const pro = t.d.querySelector('.mode-choice [data-mode-set="pro"]');
+    ok(pro && pro.getAttribute('href') === './pro/', 'home offers the Pro version');
+    pro.dispatchEvent(new t.w.MouseEvent('click', { bubbles: true, cancelable: true }));
+    t.save();
+    ok(storage['rs.mode'] === '"pro"', 'choosing Pro is remembered');
+    const again = open('');
+    ok(again.errors.some((e) => /navigation/i.test(e)), 'the Beginner home page sends someone who chose Pro to the Pro home page');
+    const proHome = open('pro/');
+    ok(!proHome.errors.length, 'Pro home does not redirect: ' + proHome.errors.join(' | '));
+    proHome.d.querySelector('.mode-switch [data-mode-set="beginner"]').dispatchEvent(new proHome.w.MouseEvent('click', { bubbles: true, cancelable: true }));
+    proHome.save();
+    ok(storage['rs.mode'] === '"beginner"', 'switching back to Beginner is remembered');
+    ok(!open('').errors.length, 'after switching back, the Beginner home stays');
+  }
+  storage = {};
+
+  // what differs on a step page
+  {
+    const b = open('journey/sampling/').d, p = open('pro/journey/sampling/').d;
+    const order = (d) => [...d.querySelectorAll('article > section, article > details')].map((e) => e.id);
+    ok(!b.querySelector('#fast') && p.querySelector('#fast'), 'only Pro has the fast track');
+    ok(p.querySelectorAll('#fast .decide li').length === 3 && /STROBE 10/.test(p.querySelector('#fast .items').textContent) && /CONSORT 2010 7a/.test(p.querySelector('#fast .items').textContent), 'Pro fast track lists decisions and reporting items (STROBE 10, CONSORT 2010 7a)');
+    ok(order(p)[0] === 'fast' && order(p)[1] === 'guide', 'Pro opens with the fast track, then the guideline: ' + order(p).join(','));
+    ok(order(b)[0] === 'guide' && order(b)[1] === 'example' && order(b)[2] === 'mistakes', 'Beginner opens with the guideline, the example, then common mistakes: ' + order(b).join(','));
+    ok(b.querySelector('#why').open && !p.querySelector('#why').open, 'why is open for beginners and folded for Pro');
+    ok(!b.querySelector('#references').open && p.querySelector('#references').open, 'references are open in Pro');
+    ok(b.querySelector('.tool-guide') && !p.querySelector('.tool-guide'), 'beginners get the three-step tool guide');
+    ok(!b.querySelector('[name="ratio"]') && p.querySelector('[name="ratio"]') && p.querySelector('[name="icc"]'), 'only Pro has allocation ratio and cluster options');
+    ok(b.querySelector('#example a[href$="examples/survey/#sampling"]') || b.querySelector('#example a[href*="examples/survey/"][href$="#sampling"]'), 'the step links to its part of the worked example');
+    ok(p.querySelector('#example a[href*="examples/survey/"]').getAttribute('href').startsWith('../../examples/'), 'Pro example link stays in Pro');
+    const html = readFileSync(join(root, 'pro/journey/sampling/index.html'), 'utf8');
+    ok(/src="\.\.\/\.\.\/\.\.\/assets\/tools\.js"/.test(html), 'Pro pages use the shared assets');
+    ok(/terms-data\.js/.test(readFileSync(join(root, 'journey/sampling/index.html'), 'utf8')) && !/terms-data\.js/.test(html), 'glossary hover only on Beginner pages');
+    let all23 = 0;
+    for (const pg of proPages.filter((x) => /^pro\/(journey|systematic-review)\/[a-z-]+\/$/.test(x))) { const d = open(pg).d; if (d.querySelector('#fast .decide li') && d.querySelector('#fast .item-chip') && d.querySelector('#example a')) all23++; }
+    ok(all23 === 23, `fast track and example link on ${all23} of 23 Pro step pages`);
+  }
+
+  // glossary hover terms (Beginner)
+  {
+    const t = open('journey/sampling/');
+    t.w.eval(termsData); t.w.eval(termsJs);
+    const terms = [...t.d.querySelectorAll('dfn.term')];
+    ok(terms.length >= 3 && terms.length <= 12, `sampling step underlines ${terms.length} glossary terms`);
+    ok(terms.every((x) => x.getAttribute('data-def').length > 20 && t.d.getElementById(x.getAttribute('aria-describedby')) && x.tabIndex === 0), 'every term has a definition, a description link and can take focus');
+    ok(terms.every((x) => !x.closest('a, label, h1, h2, h3, .tool-host, .checklist, summary')), 'terms are never inside links, headings, labels or tools');
+    const names = terms.map((x) => x.textContent.toLowerCase());
+    ok(new Set(names).size === names.length, 'each term is underlined once');
+    ok(!t.errors.length, 'terms script: ' + t.errors.join(' | '));
+    const p = open('pro/journey/sampling/');
+    p.w.eval(termsData); p.w.eval(termsJs);
+    ok(!p.d.querySelector('dfn.term'), 'no hover terms in Pro');
+    console.log(`Glossary hover: ${terms.length} terms on the sampling step, e.g. ${names.slice(0, 4).join(', ')}.`);
+  }
+
+  // advanced sample size (Pro)
+  {
+    const t = open('pro/tools/sample-size/'); t.w.eval(vendor); t.w.eval(toolsJs);
+    const f = t.d.querySelector('[data-tool] form');
+    const set = (n, v) => { const e = f.querySelector(`[name="${n}"]`); e.value = v; fire(t.w, e, 'change'); };
+    const n = t.w.SE.power.n_bin_sup(0.05, 0.2, 20, 30);
+    set('ratio', '2');
+    const total = 2 * n * 9 / 8, nc = Math.ceil(total / 3), ne = Math.ceil(total * 2 / 3);
+    const lc = Math.ceil(nc / 0.9), le = Math.ceil(ne / 0.9);
+    const out = t.d.querySelector('[data-out]').textContent;
+    ok(out.includes(`Control${lc}`) && out.includes(`Experimental${le}`) && out.includes(`Total${(lc + le).toLocaleString('en-US')}`), `2:1 allocation gives ${lc} control and ${le} experimental: ${out.slice(0, 160)}`);
+    set('ratio', '1'); set('m', '20'); set('icc', '0.05');
+    const de = 1 + 19 * 0.05, c2 = Math.ceil(Math.ceil(n * de) / 0.9);
+    ok(t.d.querySelector('[data-out]').textContent.includes(`Control${c2}`) && /design effect of 1\.95/.test(t.d.querySelector('[data-out]').textContent), `cluster design effect 1.95 gives ${c2} per group`);
+    set('mode', 'prop'); set('prop_p', '50'); set('prop_d', '5'); set('conf', '1.96'); set('prop_N', ''); set('dropout', '10');
+    const s2 = t.d.querySelector('[data-out]').textContent;
+    ok(/750/.test(s2) && /834/.test(s2), 'survey with design effect 1.95 needs 750, 834 with 10% non-response: ' + s2.slice(0, 140));
+    set('m', ''); set('icc', '');
+    ok(/385/.test(t.d.querySelector('[data-out]').textContent), 'clearing the cluster fields brings back 385');
+    ok(!t.errors.length, 'advanced sample size: ' + t.errors.join(' | '));
+  }
+  storage = {};
+
+  // worked examples: every step present, linked, and the tool numbers match the real tools
+  {
+    for (const [slug, base, nSteps] of [['survey', 'journey', 14], ['review', 'systematic-review', 9]]) {
+      for (const v of ['', 'pro/']) {
+        const { d, errors } = open(`${v}examples/${slug}/`);
+        ok(!errors.length, `${v}example ${slug}: ${errors.join(' | ')}`);
+        const steps = [...d.querySelectorAll('.ex-step')];
+        ok(steps.length === nSteps, `${v}example ${slug} has ${steps.length} of ${nSteps} steps`);
+        ok(steps.every((s) => s.querySelector('.ex-decided').textContent.trim() && s.querySelectorAll('.ex-filled > div').length >= 2 && s.querySelectorAll('.checks-done li').length >= 3), `${v}example ${slug}: every step has a decision, what was written and the checklist`);
+        ok(steps.every((s) => s.querySelector(`h2 a[href*="${base}/"]`)), `${v}example ${slug}: every step links to its page`);
+        ok(d.querySelector('.ex-notice') && /made up/i.test(d.querySelector('.ex-notice').textContent), `${v}example ${slug} says it is made up`);
+        ok(v ? steps.every((s) => s.querySelector('.ex-pro') && s.querySelector('.items .item-chip')) : steps.every((s) => s.querySelector('.ex-why') && !s.querySelector('.ex-pro')), `${v}example ${slug}: ${v ? 'Pro shows expert notes and reporting items' : 'Beginner shows the reasoning'}`);
+      }
+    }
+    const ex = open('examples/survey/').d, rv = open('examples/review/').d;
+    const exOut = (d, id) => [...d.querySelectorAll(`#${id} .ex-out li`)].map((l) => l.textContent);
+    // sample size
+    {
+      const t = open('journey/sampling/'); t.w.eval(vendor); t.w.eval(toolsJs);
+      const f = t.d.querySelector('[data-tool] form');
+      const set = (n, v) => { const e = f.querySelector(`[name="${n}"]`); e.value = v; fire(t.w, e, 'change'); };
+      set('mode', 'prop'); set('prop_p', '45'); set('prop_d', '5'); set('conf', '1.96'); set('prop_N', '1200'); set('dropout', '20');
+      const o = t.d.querySelector('[data-out]');
+      const lines = exOut(ex, 'sampling');
+      ok(lines[0] === 'Sample size: ' + o.querySelectorAll('.tool-figs strong')[0].textContent && lines[1] === 'Before non-response: ' + o.querySelectorAll('.tool-figs strong')[1].textContent && lines[2] === o.querySelector('p').textContent, 'survey sample size in the example matches the tool: ' + lines.join(' / '));
+    }
+    storage = {};
+    // PICO, both examples
+    for (const [d, id, vals] of [[ex, 'research-question', { frame: 'peco', p: 'medical students', e: 'poor sleep quality', c: 'good sleep quality', o: 'high burnout' }], [rv, 'question', { frame: 'pico', p: 'university students, college students, undergraduates', i: 'exercise, physical activity, aerobic training, resistance training', c: 'usual care, waitlist, no exercise', o: 'depressive symptoms, depression' }]]) {
+      const t = open('tools/pico/'); t.w.eval(toolsJs);
+      const f = t.d.querySelector('[data-tool] form');
+      ['p', 'i', 'e', 'cn', 'c', 'o', 'ctx', 'time'].forEach((n) => { const e = f.querySelector(`[name="${n}"]`); e.value = ''; });
+      for (const [k, v] of Object.entries(vals)) { const e = f.querySelector(`[name="${k}"]`); e.value = v; fire(t.w, e, 'change'); }
+      const q = t.d.querySelector('.tool-q').textContent, sk = t.d.querySelector('.tool-pre').textContent.replace(/\s+/g, ' ');
+      const lines = exOut(d, id);
+      ok(lines[0] === q && lines[1] === 'Search skeleton: ' + sk, `PICO in the ${id} example matches the tool: ${lines.join(' / ')}`);
+      storage = {};
+    }
+    // PRISMA
+    {
+      const t = open('tools/prisma-flow/'); t.w.eval(toolsJs);
+      const f = t.d.querySelector('[data-tool] form');
+      const vals = { db: 1840, reg: 64, dup: 512, auto: '', rem: '', exc: 1296, notret: 4, reasons: 'Not randomised, 34\nNot university students, 19\nOutcome not depressive symptoms, 14\nConference abstract only, 9', studies: 14, reports: 16 };
+      for (const [k, v] of Object.entries(vals)) { const e = f.querySelector(`[name="${k}"]`); e.value = v; fire(t.w, e); }
+      const svg = [...t.d.querySelectorAll('[data-out] svg text')].map((x) => x.textContent).join(' ').replace(/\u00a0/g, ' ');
+      const lines = exOut(rv, 'screening').join(' ');
+      ok(/Records screened \(n = 1,392\)/.test(svg) && /\(n = 96\)/.test(svg) && /\(n = 92\)/.test(svg) && t.d.querySelector('[data-warn]').hidden, 'the review example counts give a PRISMA diagram with no warning');
+      ok(/1,392/.test(lines) && /96/.test(lines) && /92/.test(lines) && /add up/.test(lines), 'the example reports the same totals as the diagram');
+      storage = {};
+    }
+    // links from home and the examples hub
+    const home = open('').d, proHome = open('pro/').d;
+    ok(home.querySelectorAll('a.ex-card').length === 2 && proHome.querySelectorAll('a.ex-card[href^="./examples/"]').length === 2, 'home links to both walkthroughs in each version');
+    console.log('Worked examples checked: 2 walkthroughs, 23 steps, tool numbers match the tools, in both versions.');
+  }
+}
+
 if (fails.length) { console.log(`\n${fails.length} FAILED:\n- ` + fails.join('\n- ')); process.exit(1); }
 console.log('\nAll behavior tests passed.');

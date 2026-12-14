@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" data-mode="pro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample size calculator | researchsteps.</title>
+<meta name="description" content="Get a first estimate of how many participants you need. Use it to plan and to talk to your statistician, not to replace them.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Sample size calculator | researchsteps.">
+<meta property="og:description" content="Get a first estimate of how many participants you need. Use it to plan and to talk to your statistician, not to replace them.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-row">
+    <a class="brand" href="../../" aria-label="researchsteps home"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
+    <div class="mode-switch" role="group" aria-label="Version of the guide"><a href="../../../tools/sample-size/" data-mode-set="beginner">Beginner</a><a href="../../tools/sample-size/" data-mode-set="pro" aria-current="true">Pro</a></div>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="../../journey/">Research journey</a>
+      <a href="../../designs/">Study designs</a>
+      <a href="../../systematic-review/">Systematic reviews</a>
+      <a href="../../reporting-guidelines/">Reporting guidelines</a>
+      <a href="../../tools/" aria-current="page">Tools</a>
+      <a href="../../search/" class="nav-search" aria-label="Search the guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span></a>
+      <a class="pill-dark" href="../../journey/research-question/">Start step 01</a>
+    </nav>
+  </div>
+  
+</header>
+<main id="main">
+
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="../../">Home</a> / <a href="../../tools/">Tools</a> / Sample size calculator</div>
+    <div class="eyebrow">Tool</div>
+    <h1>Sample size calculator</h1>
+    <p class="lede">Get a first estimate of how many participants you need. Use it to plan and to talk to your statistician, not to replace them.</p>
+    <p class="small soft">Runs in your browser. Nothing you type is sent anywhere.</p>
+  </div>
+  <div class="tool-host"><div data-tool="sample-size" class="tool"><form class="tool-form card flat block" novalidate>
+    <div class="tool-example"><span>Filled with an example: 20% vs 30% event rate. Change any number.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
+    <fieldset><legend>What are you planning?</legend>
+      <label class="f"><span>Calculation</span><select name="mode"><option value="trial" selected>Compare two groups (trial)</option><option value="prop">Estimate one proportion (survey)</option></select></label>
+    </fieldset>
+    <fieldset class="mode-trial">
+      <legend>Trial</legend>
+      <div class="f-row"><label class="f"><span>Outcome</span><select name="outcome"><option value="bin" selected>Binary (yes or no, %)</option><option value="cont">Continuous (a mean)</option></select></label>
+      <label class="f"><span>Trial type</span><select name="design"><option value="sup" selected>Superiority</option><option value="eqv">Equivalence</option><option value="noninf">Non-inferiority</option></select></label></div>
+      <div class="f-row"><span data-alpha-for="sup"><label class="f"><span>Significance level (two-sided)</span><select name="alphaSup"><option value="0.05" selected>5%</option><option value="0.01">1%</option><option value="0.1">10%</option></select></label></span>
+      <span data-alpha-for="eq"><label class="f"><span>Significance level (one-sided)</span><select name="alphaEq"><option value="0.025" selected>2.5%</option><option value="0.05">5%</option><option value="0.1">10%</option></select></label></span>
+      <label class="f"><span>Power</span><select name="power"><option value="0.8" selected>80%</option><option value="0.9">90%</option></select></label></div>
+      <div class="f-row" data-show="bin-sup"><label class="f"><span>Control group (%)</span><input name="bin_sup_p1" type="number" inputmode="decimal" min="0" max="100" step="any" value="20"></label><label class="f"><span>Experimental group (%)</span><input name="bin_sup_p2" type="number" inputmode="decimal" min="0" max="100" step="any" value="30"></label></div>
+      <div class="f-row" data-show="bin-eqv"><label class="f"><span>Expected outcome in both groups (%)</span><input name="bin_eqv_p" type="number" inputmode="decimal" min="0" max="100" step="any" value="70"></label><label class="f"><span>Equivalence limit (percentage points)</span><input name="bin_eqv_d" type="number" inputmode="decimal" min="0" max="100" step="any" value="10"></label></div>
+      <div class="f-row" data-show="bin-noninf"><label class="f"><span>Standard group (%)</span><input name="bin_noninf_ps" type="number" inputmode="decimal" min="0" max="100" step="any" value="70"></label><label class="f"><span>Experimental group (%)</span><input name="bin_noninf_pe" type="number" inputmode="decimal" min="0" max="100" step="any" value="70"></label><label class="f"><span>Non-inferiority limit (percentage points)</span><input name="bin_noninf_d" type="number" inputmode="decimal" min="0" max="100" step="any" value="10"></label></div>
+      <div class="f-row" data-show="cont-sup"><label class="f"><span>Control group mean</span><input name="cont_sup_m1" type="number" inputmode="decimal" step="any" value="10"></label><label class="f"><span>Experimental group mean</span><input name="cont_sup_m2" type="number" inputmode="decimal" step="any" value="12"></label><label class="f"><span>Standard deviation</span><input name="cont_sup_sd" type="number" inputmode="decimal" step="any" min="0" value="5"></label></div>
+      <div class="f-row" data-show="cont-eqv"><label class="f"><span>Standard deviation</span><input name="cont_eqv_sd" type="number" inputmode="decimal" step="any" min="0" value="5"></label><label class="f"><span>Equivalence limit</span><input name="cont_eqv_d" type="number" inputmode="decimal" step="any" min="0" value="2"></label></div>
+      <div class="f-row" data-show="cont-noninf"><label class="f"><span>Standard deviation</span><input name="cont_noninf_sd" type="number" inputmode="decimal" step="any" min="0" value="5"></label><label class="f"><span>Non-inferiority limit</span><input name="cont_noninf_d" type="number" inputmode="decimal" step="any" min="0" value="2"></label></div>
+    </fieldset>
+    <fieldset class="mode-prop"><legend>Survey</legend>
+      <div class="f-row"><label class="f"><span>Expected proportion (%)</span><input name="prop_p" type="number" inputmode="decimal" min="0" max="100" step="any" value="50"><small>Use 50% if you have no estimate. It gives the largest sample.</small></label><label class="f"><span>Margin of error (± percentage points)</span><input name="prop_d" type="number" inputmode="decimal" min="0" max="100" step="any" value="5"></label></div>
+      <div class="f-row"><label class="f"><span>Confidence level</span><select name="conf"><option value="1.96" selected>95%</option><option value="2.576">99%</option><option value="1.645">90%</option></select></label><label class="f"><span>Population size (optional)</span><input name="prop_N" type="number" inputmode="numeric" min="0" step="1"><small>Leave empty for a large population.</small></label></div>
+    </fieldset>
+    <fieldset class="adv"><legend>Advanced</legend>
+      <div class="f-row mode-trial"><label class="f"><span>Allocation ratio, experimental to control (k)</span><input name="ratio" type="number" inputmode="decimal" step="any" min="0.1" value="1"><small>Total ≈ equal-allocation total × (1 + k)² / 4k. Exact for means, approximate for proportions.</small></label></div>
+      <div class="f-row"><label class="f"><span>Cluster size (m)</span><input name="m" type="number" inputmode="decimal" step="any" min="1"><small>Leave empty if you do not sample or randomise clusters.</small></label><label class="f"><span>Intracluster correlation (ICC)</span><input name="icc" type="number" inputmode="decimal" step="any" min="0" max="1"><small>Design effect = 1 + (m − 1) × ICC.</small></label></div>
+    </fieldset>
+    <fieldset><legend>Allow for losses</legend><label class="f"><span>Expected dropout or non-response (%)</span><input name="dropout" type="number" inputmode="decimal" min="0" max="100" step="any" value="10"></label></fieldset>
+    <div class="btns"><button type="submit" class="btn btn-accent">Calculate</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset</button></div>
+  </form>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Result</h2><div data-out></div></section></div></div>
+  <p class="small soft">Also on: <a href="../../journey/sampling/">Research journey: Plan sampling and sample size</a> · <a href="../../designs/rct/">Randomized controlled trial</a> · <a href="../../designs/cross-sectional/">Cross-sectional study</a> · <a href="../../designs/quasi-experimental/">Quasi-experimental study</a></p>
+  <details class="block card flat fold" id="notes"><summary><h2>Before you rely on it</h2><span class="hint">4 points</span></summary><div class="fold-body"><ul class="ticks prose"><li>The two-group calculators use the open-source formulas from Sealed Envelope (MIT licence), copied unchanged into this site. They give the number per group for a 1:1 trial with a normal approximation.</li><li>The single proportion calculator uses the standard formula n = z²·p(1 − p) / d², with an optional finite population correction (Cochran, 1977).</li><li>Base your expected values on published studies or a pilot, and write down where each number came from. Reviewers and ethics committees ask.</li><li>These formulas do not cover cluster designs, more than two groups, survival outcomes, or regression models. For those, ask a statistician or use dedicated software.</li></ul></div></details>
+  <details class="block card flat fold" id="references"><summary><h2>References</h2><span class="hint">3 sources</span></summary><div class="fold-body"><ol class="refs"><li>Sealed Envelope Ltd. sample_size_calculators.js: a library of JavaScript sample size calculators for clinical trials (MIT licence). <a href="https://github.com/SealedEnvelope/sample_size_calculators.js" rel="noopener" target="_blank">Link</a></li><li>Cochran WG. Sampling Techniques. 3rd ed. New York: John Wiley &amp; Sons; 1977.</li><li>Hulley SB, Cummings SR, Browner WS, Grady DG, Newman TB. Designing Clinical Research. Lippincott Williams &amp; Wilkins (latest edition). Source of the FINER criteria.</li></ol></div></details>
+</div>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-row">
+      <div>
+        <a class="brand" href="../../"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
+        <p class="muted">A clear guide to medical research, one step at a time.</p>
+      </div>
+      <nav aria-label="Guides"><span class="k">Guides</span>
+        <a href="../../journey/">Research journey</a>
+        <a href="../../systematic-review/">Systematic review pathway</a>
+        <a href="../../designs/">Study designs</a>
+        <a href="../../tools/">Tools</a>
+        <a href="../../examples/">Worked examples</a>
+      </nav>
+      <nav aria-label="Reference"><span class="k">Reference</span>
+        <a href="../../reporting-guidelines/">Reporting guidelines</a>
+        <a href="../../glossary/">Glossary</a>
+        <a href="../../search/">Search</a>
+        <a href="../../about/">About this guide</a>
+        <a href="../../credits/">Credits</a>
+      </nav>
+    </div>
+    <p class="small">researchsteps. is an independent educational guide. It does not replace your institution's ethics committee, your supervisor, a statistician or the official text of any reporting guideline. Reporting guidelines and tools named here belong to their authors.</p>
+  </div>
+</footer>
+<script src="../../../assets/main.js" defer></script>
+<script src="../../../assets/vendor/sample_size_calculators.js" defer></script>
+<script src="../../../assets/tools.js" defer></script>
+</body>
+</html>
