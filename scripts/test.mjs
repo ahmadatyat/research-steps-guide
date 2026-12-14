@@ -29,7 +29,8 @@ function open(path, search = '', hash = '') {
   const w = dom.window;
   for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
   w.print = () => { w.__printed = true; };
-  w.confirm = () => true;
+  w.confirm = () => { throw new Error('confirm() is blocked in preview frames and must not be used'); };
+  w.alert = () => { throw new Error('alert() is blocked in preview frames and must not be used'); };
   try { w.eval(js); } catch (e) { errors.push('throw: ' + e.message); }
   const save = () => { storage = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); storage[k] = w.localStorage.getItem(k); } };
   return { w, d: w.document, errors, save };
@@ -49,6 +50,8 @@ for (const p of all) {
   ok(!emptyLinks.length, `${p}: ${emptyLinks.length} links without text`);
   const inputs = [...d.querySelectorAll('input')].filter((i) => !i.closest('label') && !i.getAttribute('aria-label'));
   ok(!inputs.length, `${p}: ${inputs.length} inputs without a label`);
+  const raw = readFileSync(join(root, p, 'index.html'), 'utf8');
+  ok(!/ style="/.test(raw), `${p || 'home'}: has an inline style (every style must come from the design system)`);
 }
 console.log(`Checked ${all.length} pages for script errors and structure.`);
 
@@ -79,6 +82,8 @@ storage = {};
   const reset = d.querySelector('[data-reset]');
   ok(!reset.hidden, 'reset button visible');
   reset.click();
+  ok(d.querySelector('.tile[data-key="journey/research-question"]').classList.contains('is-done') && reset.classList.contains('is-armed'), 'first press of reset only arms it');
+  reset.click();
   ok(!d.querySelector('.tile[data-key="journey/research-question"]').classList.contains('is-done'), 'reset clears tile');
   save();
   ok(!JSON.parse(storage['rs.checks'] || '{}')['journey/research-question'], 'reset clears storage');
@@ -89,6 +94,8 @@ storage = {};
   const b = d.querySelector('.checklist input');
   b.checked = true; b.dispatchEvent(new w.Event('change'));
   ok(/1 of/.test(d.querySelector('.check-count').textContent), 'partial count');
+  d.querySelector('[data-check-clear]').click();
+  ok(b.checked, 'first press of clear ticks only arms it');
   d.querySelector('[data-check-clear]').click();
   ok(!b.checked && /0 of/.test(d.querySelector('.check-count').textContent), 'clear ticks works');
   save();
@@ -154,7 +161,19 @@ storage = {};
 {
   const { d } = open('journey/sampling/', '', '#references');
   ok(d.getElementById('references').open, 'hash opens folded references');
-  ok(d.getElementById('tips').open, 'tips open by default');
+  ok(!d.getElementById('tips').open, 'tips folded by default');
+  ok(/tips/.test(d.querySelector('#tips .hint').textContent), 'folded tips show a count');
+  ok(d.getElementById('tool').open, 'the tool is open by default');
+}
+{
+  const { d } = open('journey/sampling/', '', '#do-2');
+  ok(d.getElementById('do').open, 'a guideline link opens the folded detail that holds its item');
+}
+{
+  const { w, d } = open('journey/sampling/');
+  const a = d.querySelector('.flow a.more[href="#do-3"]');
+  a.dispatchEvent(new w.MouseEvent('click', { bubbles: true, cancelable: true }));
+  ok(d.getElementById('do').open, 'clicking How on the guideline opens the detail');
 }
 
 // 7. glossary filter
@@ -283,9 +302,77 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
     const filled = [...svg.querySelectorAll('circle')].filter((c) => c.getAttribute('fill') === '#b91c1c').length;
     ok(filled >= 2, 'overall is worked out as the worst domain (high)');
     d.querySelector('[data-rob-add]').click();
-    ok(d.querySelectorAll('[data-rob-grid] tbody tr').length === 3, 'add a study');
+    ok(d.querySelectorAll('[data-rob-grid] tbody tr').length === 4, 'add a study (3 example trials + 1)');
     const tool = d.querySelector('[data-rob-tool]'); tool.value = 'robinsi'; tool.dispatchEvent(new w.Event('change', { bubbles: true }));
     ok(d.querySelectorAll('[data-rob-grid] select[data-r="0"]').length === 8, 'ROBINS-I row has 7 domains plus overall');
+  }
+
+  // worked examples, buttons and the preview-frame fallbacks
+  {
+    storage = {};
+    const { w, d } = openTool('tools/prisma-flow/');
+    const txt = [...d.querySelectorAll('[data-out] svg text')].map((t) => t.textContent).join(' ').replace(/\u00a0/g, ' ');
+    ok(/Records screened \(n = 980\)/.test(txt) && /assessed for eligibility \(n = 154\)/.test(txt) && /Studies included in review \(n = 58\)/.test(txt), 'prisma opens with a worked example (980 screened, 154 assessed, 58 studies)');
+    ok(d.querySelector('[data-warn]').hidden, 'the prisma example adds up');
+    const f = d.querySelector('[data-tool] form');
+    const clr = f.querySelector('[data-tool-reset]'); clr.click();
+    ok(f.querySelector('[name="db"]').value === '' && f.querySelector('[name="reasons"]').value === '', 'Clear all empties every box');
+    f.querySelector('[data-tool-example]').click();
+    ok(f.querySelector('[name="db"]').value === '1250', 'Load example fills the example again');
+    f.querySelector('button[type="submit"]').click();
+    ok(d.querySelector('.tool-result').classList.contains('flash'), 'Draw diagram flashes the result');
+    d.documentElement.classList.add('framed');
+    d.querySelector('[data-copy-svg]').click();
+    const code = d.querySelector('.tool-code');
+    ok(code.classList.contains('open') && /^<svg/.test(code.querySelector('textarea').value), 'where copying is blocked, the SVG code is shown selected to copy by hand');
+    ok(/blocked/.test(d.querySelector('[data-status]').textContent), 'and a short note says what to do');
+    d.querySelector('[data-download]').click();
+    ok(true, 'download button does not throw where downloads are unavailable');
+  }
+  {
+    storage = {};
+    const { d } = openTool('tools/pico/');
+    ok(/In adults with type 2 diabetes, does SGLT2 inhibitors, compared with placebo, change hospitalisation for heart failure\?/.test(d.querySelector('[data-out]').textContent), 'pico opens with a worked example');
+    d.querySelector('[data-copy]').click();
+    ok(d.querySelector('.tool-code').classList.contains('open') && /^Question:/.test(d.querySelector('.tool-code textarea').value), 'pico copy falls back to selectable text');
+  }
+  {
+    storage = {};
+    const { d } = openTool('tools/risk-of-bias/');
+    ok(d.querySelectorAll('[data-rob-grid] tbody tr').length === 3 && d.querySelectorAll('[data-out] svg circle[fill="#b91c1c"]').length >= 2, 'risk-of-bias chart opens with three example trials, one high risk');
+    const bar = d.querySelector('.rob-bar .bar span');
+    ok(bar && bar.style.width && bar.style.background, 'domain bars are sized through the style object');
+    d.querySelector('[data-run]').click();
+    ok(d.querySelector('.tool-result').classList.contains('flash'), 'Show chart flashes the result');
+  }
+  {
+    storage = {};
+    const { d } = openTool('tools/sample-size/', true);
+    d.querySelector('[data-tool] form button[type="submit"]').click();
+    ok(d.querySelector('.tool-result').classList.contains('flash') && /648/.test(d.querySelector('[data-out]').textContent), 'Calculate shows the result (648 total)');
+  }
+  // the tools work on the step pages themselves, not only on their own pages
+  {
+    storage = {};
+    const page = (path, vendor) => { const t = openTool(path, vendor); ok(!t.errors.length, `${path}: script errors ${t.errors.join(' | ')}`); return t.d; };
+    const s1 = page('journey/sampling/', true);
+    ok(/648/.test(s1.querySelector('#tool [data-out]').textContent), 'sample size works inside the sampling step');
+    const s2 = page('systematic-review/risk-of-bias/');
+    ok(s2.querySelector('#tool [data-out] svg'), 'risk-of-bias chart works inside the review step');
+    const s3 = page('systematic-review/question/');
+    ok(s3.querySelector('[data-tool] [data-out]'), 'the PICO builder is embedded on the review question step');
+    let embedded = 0;
+    for (const p of all) {
+      const raw = readFileSync(join(root, p, 'index.html'), 'utf8');
+      if (!/data-tool="/.test(raw) || p.startsWith('tools/')) continue;
+      embedded++;
+      const needsVendor = /data-tool="sample-size"/.test(raw);
+      ok(/assets\/tools\.js/.test(raw) && (!needsVendor || /sample_size_calculators\.js/.test(raw)), `${p}: embeds a tool but does not load its script`);
+      const t = openTool(p, needsVendor);
+      ok(!t.errors.length, `${p}: embedded tool script errors ${t.errors.join(' | ')}`);
+      [...t.d.querySelectorAll('[data-tool] [data-out]')].forEach((o) => ok(o.textContent.trim() || o.querySelector('svg'), `${p}: an embedded tool shows no result`));
+    }
+    console.log(`Tools embedded and working on ${embedded} guide pages.`);
   }
 
   // callouts link to tools

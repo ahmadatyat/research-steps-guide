@@ -7,6 +7,9 @@
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
+  // Inside a preview frame, downloads, printing and dialogs are blocked: mark the page so those buttons hide.
+  try { if (window.self !== window.top) document.documentElement.classList.add('framed'); } catch (e) { document.documentElement.classList.add('framed'); }
+
   // Mobile menu
   var btn = $('.menu-btn'), nav = $('.nav');
   if (btn && nav) {
@@ -56,14 +59,23 @@
     }
     inputs.forEach(function (i) { i.addEventListener('change', function () { update(true); }); });
     var clear = $('[data-check-clear]', box);
-    if (clear) clear.addEventListener('click', function () { inputs.forEach(function (i) { i.checked = false; }); update(true); });
+    if (clear) clear.addEventListener('click', function () { if (!armed(clear)) return; inputs.forEach(function (i) { i.checked = false; }); update(true); });
     update(false);
   });
 
+  // Two presses to clear: the first arms the button, the second clears. (Confirm dialogs are blocked in preview frames.)
+  function armed(b) {
+    if (b.classList.contains('is-armed')) { b.classList.remove('is-armed'); b.textContent = b.getAttribute('data-label'); clearTimeout(b._t); return true; }
+    b.setAttribute('data-label', b.textContent);
+    b.classList.add('is-armed');
+    b.textContent = 'Press again to clear';
+    b._t = setTimeout(function () { b.classList.remove('is-armed'); b.textContent = b.getAttribute('data-label'); }, 4000);
+    return false;
+  }
   $$('[data-reset]').forEach(function (b) {
     b.addEventListener('click', function () {
       var pw = b.getAttribute('data-reset');
-      if (!window.confirm('Clear your ticks for every step in this pathway? This only affects this browser.')) return;
+      if (!armed(b)) return;
       Object.keys(checks).forEach(function (k) { if (k.indexOf(pw + '/') === 0) delete checks[k]; });
       store.set('checks', checks);
       paintProgress();
@@ -88,17 +100,22 @@
   }
 
   // ---------- collapsible sections: open one when a link points to it ----------
+  // Opens the folded section that holds the target too, so "How ↓" on the guideline lands on an open item.
+  function openFor(el) {
+    for (var n = el; n; n = n.parentElement) if (n.tagName === 'DETAILS') n.open = true;
+  }
   function openTarget() {
     if (!location.hash) return;
     var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (el && el.tagName === 'DETAILS') el.open = true;
+    if (el) openFor(el);
   }
   window.addEventListener('hashchange', openTarget);
   openTarget();
-  $$('.toc a[href^="#"]').forEach(function (a) {
+  $$('a[href^="#"]').forEach(function (a) {
     a.addEventListener('click', function () {
-      var el = document.getElementById(a.getAttribute('href').slice(1));
-      if (el && el.tagName === 'DETAILS') el.open = true;
+      var id = a.getAttribute('href').slice(1);
+      var el = id && document.getElementById(id);
+      if (el) openFor(el);
     });
   });
 
@@ -186,7 +203,7 @@
     opened.forEach(function (d) { d.open = true; });
   });
   window.addEventListener('afterprint', function () { opened.forEach(function (d) { d.open = false; }); opened = []; });
-  $$('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+  $$('[data-print]').forEach(function (b) { b.addEventListener('click', function () { try { window.print(); } catch (e) { /* blocked */ } }); });
 
   // ---------- glossary filter ----------
   var gf = $('[data-gloss-filter]');

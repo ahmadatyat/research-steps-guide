@@ -38,9 +38,10 @@
     <div class="eyebrow">Tool</div>
     <h1>Sample size calculator</h1>
     <p class="lede">Get a first estimate of how many participants you need. Use it to plan and to talk to your statistician, not to replace them.</p>
-    <p class="small soft">Everything you type stays in this browser. Nothing is sent anywhere.</p>
+    <p class="small soft">Runs in your browser. Nothing you type is sent anywhere.</p>
   </div>
-  <div data-tool="sample-size" class="tool"><form class="tool-form card flat block" novalidate>
+  <div class="tool-host"><div data-tool="sample-size" class="tool"><form class="tool-form card flat block" novalidate>
+    <div class="tool-example"><span>Filled with an example: 20% vs 30% event rate. Change any number.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <fieldset><legend>What are you planning?</legend>
       <label class="f"><span>Calculation</span><select name="mode"><option value="trial" selected>Compare two groups (trial)</option><option value="prop">Estimate one proportion (survey)</option></select></label>
     </fieldset>
@@ -63,11 +64,12 @@
       <div class="f-row"><label class="f"><span>Confidence level</span><select name="conf"><option value="1.96" selected>95%</option><option value="2.576">99%</option><option value="1.645">90%</option></select></label><label class="f"><span>Population size (optional)</span><input name="prop_N" type="number" inputmode="numeric" min="0" step="1"><small>Leave empty for a large population.</small></label></div>
     </fieldset>
     <fieldset><legend>Allow for losses</legend><label class="f"><span>Expected dropout or non-response (%)</span><input name="dropout" type="number" inputmode="decimal" min="0" max="100" step="any" value="10"></label></fieldset>
-    <div class="btns"><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset</button></div>
+    <div class="btns"><button type="submit" class="btn btn-accent">Calculate</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset</button></div>
   </form>
-  <section class="card flat block tool-result" aria-live="polite"><h2>Result</h2><div data-out></div></section></div>
-  <section class="card flat block"><h2>Before you rely on it</h2><ul class="ticks prose"><li>The two-group calculators use the open-source formulas from Sealed Envelope (MIT licence), copied unchanged into this site. They give the number per group for a 1:1 trial with a normal approximation.</li><li>The single proportion calculator uses the standard formula n = z²·p(1 − p) / d², with an optional finite population correction (Cochran, 1977).</li><li>Base your expected values on published studies or a pilot, and write down where each number came from. Reviewers and ethics committees ask.</li><li>These formulas do not cover cluster designs, more than two groups, survival outcomes, or regression models. For those, ask a statistician or use dedicated software.</li></ul><p class="small soft">Used on: <a href="../../journey/sampling/">Research journey: Plan sampling and sample size</a> · <a href="../../designs/rct/">Randomized controlled trial</a> · <a href="../../designs/cross-sectional/">Cross-sectional study</a> · <a href="../../designs/quasi-experimental/">Quasi-experimental study</a></p></section>
-  <section class="card flat block" id="references"><h2>References</h2><ol class="refs"><li>Sealed Envelope Ltd. sample_size_calculators.js: a library of JavaScript sample size calculators for clinical trials (MIT licence). <a href="https://github.com/SealedEnvelope/sample_size_calculators.js" rel="noopener" target="_blank">Link</a></li><li>Cochran WG. Sampling Techniques. 3rd ed. New York: John Wiley &amp; Sons; 1977.</li><li>Hulley SB, Cummings SR, Browner WS, Grady DG, Newman TB. Designing Clinical Research. Lippincott Williams &amp; Wilkins (latest edition). Source of the FINER criteria.</li></ol></section>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Result</h2><div data-out></div></section></div></div>
+  <p class="small soft">Also on: <a href="../../journey/sampling/">Research journey: Plan sampling and sample size</a> · <a href="../../designs/rct/">Randomized controlled trial</a> · <a href="../../designs/cross-sectional/">Cross-sectional study</a> · <a href="../../designs/quasi-experimental/">Quasi-experimental study</a></p>
+  <details class="block card flat fold" id="notes"><summary><h2>Before you rely on it</h2><span class="hint">4 points</span></summary><div class="fold-body"><ul class="ticks prose"><li>The two-group calculators use the open-source formulas from Sealed Envelope (MIT licence), copied unchanged into this site. They give the number per group for a 1:1 trial with a normal approximation.</li><li>The single proportion calculator uses the standard formula n = z²·p(1 − p) / d², with an optional finite population correction (Cochran, 1977).</li><li>Base your expected values on published studies or a pilot, and write down where each number came from. Reviewers and ethics committees ask.</li><li>These formulas do not cover cluster designs, more than two groups, survival outcomes, or regression models. For those, ask a statistician or use dedicated software.</li></ul></div></details>
+  <details class="block card flat fold" id="references"><summary><h2>References</h2><span class="hint">3 sources</span></summary><div class="fold-body"><ol class="refs"><li>Sealed Envelope Ltd. sample_size_calculators.js: a library of JavaScript sample size calculators for clinical trials (MIT licence). <a href="https://github.com/SealedEnvelope/sample_size_calculators.js" rel="noopener" target="_blank">Link</a></li><li>Cochran WG. Sampling Techniques. 3rd ed. New York: John Wiley &amp; Sons; 1977.</li><li>Hulley SB, Cummings SR, Browner WS, Grady DG, Newman TB. Designing Clinical Research. Lippincott Williams &amp; Wilkins (latest edition). Source of the FINER criteria.</li></ol></div></details>
 </div>
 </main>
 <footer class="footer">
@@ -75,7 +77,7 @@
     <div class="footer-row">
       <div>
         <a class="brand" href="../../"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
-        <p class="muted" style="margin-top:.6rem">A clear guide to medical research, one step at a time.</p>
+        <p class="muted">A clear guide to medical research, one step at a time.</p>
       </div>
       <nav aria-label="Guides"><span class="k">Guides</span>
         <a href="../../journey/">Research journey</a>

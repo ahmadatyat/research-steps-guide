@@ -38,9 +38,10 @@
     <div class="eyebrow">Tool</div>
     <h1>PICO question builder</h1>
     <p class="lede">Fill in each part of your question. You get a one-sentence question, a table you can paste into your protocol, and a first draft of the free-text search.</p>
-    <p class="small soft">Everything you type stays in this browser. Nothing is sent anywhere.</p>
+    <p class="small soft">Runs in your browser. Nothing you type is sent anywhere.</p>
   </div>
-  <div data-tool="pico" class="tool"><form class="tool-form card flat block" novalidate>
+  <div class="tool-host"><div data-tool="pico" class="tool"><form class="tool-form card flat block" novalidate>
+    <div class="tool-example"><span>Filled with an example question. Clear it and write your own.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <fieldset><legend>Framework</legend><label class="f"><span>Question type</span><select name="frame"><option value="pico" selected>PICO: does a treatment or intervention work?</option><option value="peco">PECO: is an exposure linked to an outcome?</option><option value="pcc">PCC: what is known about a topic? (scoping review)</option></select></label></fieldset>
     <fieldset><legend>Your question</legend>
       <div data-field="p"><label class="f"><span>Population</span><input name="p" type="text"><small>Who? Add synonyms after commas, e.g. adults with type 2 diabetes, T2DM</small></label></div>
@@ -53,11 +54,12 @@
       <div data-field="o"><label class="f"><span>Time frame (optional)</span><input name="time" type="text"><small>e.g. 12 months</small></label></div>
       <label class="f check" data-field="o"><input type="checkbox" name="searchO"><span>Include the outcome in the search</span></label>
     </fieldset>
-    <div class="btns"><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear</button></div>
+    <div class="btns"><button type="submit" class="btn btn-accent">Build question</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear</button></div>
   </form>
-  <section class="card flat block tool-result" aria-live="polite"><h2>Your question</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div></section></div>
-  <section class="card flat block"><h2>Before you rely on it</h2><ul class="ticks prose"><li>Separate synonyms with commas. Each part becomes a block of terms joined with OR, and the blocks are joined with AND.</li><li>The skeleton uses free-text words only. Add subject headings such as MeSH, and test the search with a librarian, before you use it for a review.</li><li>By default the outcome is left out of the search, because outcomes are often not described in titles and abstracts. The Cochrane Handbook gives the same advice.</li><li>The idea comes from the open-source PICO Question Builder by INRA.AI (MIT licence). This version is written for this site, works without AI and keeps your text in your browser.</li></ul><p class="small soft">Used on: <a href="../../journey/research-question/">Research journey: Find the gap and frame the question</a> · <a href="../../journey/literature-review/">Research journey: Search and review the literature</a> · <a href="../../systematic-review/question/">Systematic review pathway: Set the review question and check it is needed</a> · <a href="../../systematic-review/search/">Systematic review pathway: Build and run the search strategy</a></p></section>
-  <section class="card flat block" id="references"><h2>References</h2><ol class="refs"><li>Higgins JPT, Thomas J, Chandler J, et al. (editors). Cochrane Handbook for Systematic Reviews of Interventions. Cochrane (current version online). <a href="https://training.cochrane.org/handbook" rel="noopener" target="_blank">Link</a></li><li>MeSH (Medical Subject Headings) browser, National Library of Medicine. <a href="https://meshb.nlm.nih.gov/" rel="noopener" target="_blank">Link</a></li><li>INRA.AI. PICO Question Builder: an open-source PICO question builder for systematic review planning (MIT licence). <a href="https://github.com/inra-ai/pico-question-builder" rel="noopener" target="_blank">Link</a></li></ol></section>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Your question</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div></div>
+  <p class="small soft">Also on: <a href="../../journey/research-question/">Research journey: Find the gap and frame the question</a> · <a href="../../journey/literature-review/">Research journey: Search and review the literature</a> · <a href="../../systematic-review/question/">Systematic review pathway: Set the review question and check it is needed</a> · <a href="../../systematic-review/search/">Systematic review pathway: Build and run the search strategy</a></p>
+  <details class="block card flat fold" id="notes"><summary><h2>Before you rely on it</h2><span class="hint">4 points</span></summary><div class="fold-body"><ul class="ticks prose"><li>Separate synonyms with commas. Each part becomes a block of terms joined with OR, and the blocks are joined with AND.</li><li>The skeleton uses free-text words only. Add subject headings such as MeSH, and test the search with a librarian, before you use it for a review.</li><li>By default the outcome is left out of the search, because outcomes are often not described in titles and abstracts. The Cochrane Handbook gives the same advice.</li><li>The idea comes from the open-source PICO Question Builder by INRA.AI (MIT licence). This version is written for this site, works without AI and keeps your text in your browser.</li></ul></div></details>
+  <details class="block card flat fold" id="references"><summary><h2>References</h2><span class="hint">3 sources</span></summary><div class="fold-body"><ol class="refs"><li>Higgins JPT, Thomas J, Chandler J, et al. (editors). Cochrane Handbook for Systematic Reviews of Interventions. Cochrane (current version online). <a href="https://training.cochrane.org/handbook" rel="noopener" target="_blank">Link</a></li><li>MeSH (Medical Subject Headings) browser, National Library of Medicine. <a href="https://meshb.nlm.nih.gov/" rel="noopener" target="_blank">Link</a></li><li>INRA.AI. PICO Question Builder: an open-source PICO question builder for systematic review planning (MIT licence). <a href="https://github.com/inra-ai/pico-question-builder" rel="noopener" target="_blank">Link</a></li></ol></div></details>
 </div>
 </main>
 <footer class="footer">
@@ -65,7 +67,7 @@
     <div class="footer-row">
       <div>
         <a class="brand" href="../../"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
-        <p class="muted" style="margin-top:.6rem">A clear guide to medical research, one step at a time.</p>
+        <p class="muted">A clear guide to medical research, one step at a time.</p>
       </div>
       <nav aria-label="Guides"><span class="k">Guides</span>
         <a href="../../journey/">Research journey</a>

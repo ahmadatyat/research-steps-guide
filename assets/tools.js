@@ -10,12 +10,50 @@
   var save = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage off */ } };
   var num = function (v) { var n = parseFloat(v); return isFinite(n) ? n : NaN; };
   var fmt = function (n) { return isFinite(n) ? Math.round(n).toLocaleString('en-US') : '–'; };
+  // Inside a preview frame the browser blocks downloads and printing. The page marks itself so the CSS can swap
+  // those buttons for Copy SVG code.
+  var framed = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
+  if (framed) d.documentElement.classList.add('framed');
 
-  function bindForm(form, key, onChange) {
-    var state = load(key, {});
+  // Bring the result into view and flash it, so a press of Calculate always shows something happen.
+  function reveal(root) {
+    var res = $('.tool-result', root);
+    if (!res) return;
+    res.classList.remove('flash');
+    void res.offsetWidth;
+    res.classList.add('flash');
+    var r = res.getBoundingClientRect ? res.getBoundingClientRect() : null;
+    var vh = window.innerHeight || 0;
+    if (r && vh && (r.top < 120 || r.top > vh * 0.6) && res.scrollIntoView) {
+      try { res.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { res.scrollIntoView(); }
+    }
+  }
+  function status(root, msg) {
+    var el = $('[data-status]', root);
+    if (!el) return;
+    el.textContent = msg;
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.textContent = ''; }, 2500);
+  }
+
+  function fill(form, state) {
     $$('[name]', form).forEach(function (el) {
       if (state[el.name] != null) { if (el.type === 'checkbox') el.checked = !!state[el.name]; else el.value = state[el.name]; }
     });
+  }
+  function clear(form) {
+    $$('[name]', form).forEach(function (el) {
+      if (el.type === 'checkbox') el.checked = false;
+      else if (el.tagName === 'SELECT') el.selectedIndex = Math.max(0, $$('option', el).findIndex(function (o) { return o.defaultSelected; }));
+      else el.value = '';
+    });
+  }
+  // example: values that show the tool working the first time it opens (nothing saved yet).
+  // emptyOnReset: Clear empties every box (PRISMA, PICO); otherwise Reset goes back to the defaults.
+  function bindForm(form, key, onChange, example, emptyOnReset) {
+    var root = form.closest('[data-tool]') || form;
+    var saved = load(key, null);
+    if (saved) fill(form, saved); else if (example) fill(form, example);
     var read = function () {
       var o = {};
       $$('[name]', form).forEach(function (el) { o[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
@@ -24,9 +62,11 @@
     var run = function () { var o = read(); save(key, o); onChange(o); };
     form.addEventListener('input', run);
     form.addEventListener('change', run);
-    form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
+    form.addEventListener('submit', function (e) { e.preventDefault(); run(); reveal(root); });
     var reset = $('[data-tool-reset]', form);
-    if (reset) reset.addEventListener('click', function () { try { localStorage.removeItem(key); } catch (e) { /* */ } form.reset(); run(); });
+    if (reset) reset.addEventListener('click', function () { form.reset(); if (emptyOnReset) clear(form); run(); });
+    var ex = $('[data-tool-example]', form);
+    if (ex) ex.addEventListener('click', function () { form.reset(); if (example) { clear(form); fill(form, example); } run(); reveal(root); });
     run();
   }
 
@@ -40,10 +80,48 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
-  function copy(text, btn) {
-    var done = function () { var t = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = t; }, 1400); };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
-    else { var ta = d.createElement('textarea'); ta.value = text; d.body.appendChild(ta); ta.select(); try { d.execCommand('copy'); done(); } catch (e) { /* */ } ta.remove(); }
+  // Copy from a click. If the browser refuses, show the text selected in a box so it can be copied by hand.
+  function copy(text, btn, root) {
+    var box = root && $('.tool-code', root);
+    var ta = box && $('textarea', box);
+    var done = function () {
+      if (box) box.classList.remove('open');
+      var t = btn.getAttribute('data-label') || btn.textContent;
+      btn.setAttribute('data-label', t);
+      btn.textContent = 'Copied';
+      if (root) status(root, 'Copied. Paste it where you need it.');
+      setTimeout(function () { btn.textContent = t; }, 1400);
+    };
+    var manual = function () {
+      if (!ta) return;
+      ta.value = text;
+      box.classList.add('open');
+      d.documentElement.classList.add('framed');
+      try { ta.focus(); ta.select(); } catch (e) { /* */ }
+      status(root, 'Copying is blocked here. The text is selected below: press Ctrl+C (or Cmd+C).');
+    };
+    var fallback = function () {
+      var t = d.createElement('textarea');
+      t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+      d.body.appendChild(t); t.select();
+      var ok = false;
+      try { ok = d.execCommand('copy'); } catch (e) { ok = false; }
+      t.remove();
+      if (ok) done(); else manual();
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+  // Download and Copy SVG code for the drawn tools.
+  function svgActions(root, getSvg) {
+    var dl = $('[data-download]', root);
+    if (dl) dl.addEventListener('click', function () {
+      try { download(dl.getAttribute('data-download') || 'figure.svg', getSvg()); status(root, 'Downloading…'); } catch (e) { copy(getSvg(), dl, root); }
+    });
+    var cp = $('[data-copy-svg]', root);
+    if (cp) cp.addEventListener('click', function () { copy(getSvg(), cp, root); });
   }
 
   // ------------------------------------------------------------------ sample size
@@ -117,6 +195,7 @@
         return m ? { r: m[1].trim(), n: +m[2] } : { r: l, n: NaN };
       });
     };
+    var EXAMPLE = { db: '1250', reg: '40', dup: '310', auto: '0', rem: '0', exc: '820', notret: '6', reasons: 'Wrong population, 34\nWrong outcome, 28\nWrong study design, 21\nConference abstract only, 9', studies: '58', reports: '62' };
     bindForm(form, 'rs.tool.prisma', function (o) {
       var other = !!o.other;
       $$('[data-other]', form).forEach(function (el) { el.hidden = !other; });
@@ -163,8 +242,8 @@
 
       var y = 70;
       // headers
-      parts.push('<rect x="' + colA + '" y="20" width="' + (colB + bw - colA) + '" height="34" rx="6" fill="#fde68a" stroke="#1c1c20" stroke-width="1.2"/><text x="' + (colA + 12) + '" y="42" font-size="14" font-weight="700">Identification of studies via databases and registers</text>');
-      if (other) parts.push('<rect x="' + colC + '" y="20" width="' + (colD + bwS - colC) + '" height="34" rx="6" fill="#e4e4e7" stroke="#1c1c20" stroke-width="1.2"/><text x="' + (colC + 12) + '" y="42" font-size="14" font-weight="700">Identification of studies via other methods</text>');
+      parts.push('<rect x="' + colA + '" y="20" width="' + (colB + bw - colA) + '" height="34" rx="6" fill="#e7f3f1" stroke="#0f766e" stroke-width="1.2"/><text x="' + (colA + 12) + '" y="42" font-size="14" font-weight="700">Identification of studies via databases and registers</text>');
+      if (other) parts.push('<rect x="' + colC + '" y="20" width="' + (colD + bwS - colC) + '" height="34" rx="6" fill="#ebebef" stroke="#1c1c20" stroke-width="1.2"/><text x="' + (colC + 12) + '" y="42" font-size="14" font-weight="700">Identification of studies via other methods</text>');
 
       var idLines = ['Records identified from:'].concat(linesOf(['Databases (n\u00a0=\u00a0' + fmt(z(v.db)) + ')', 'Registers (n\u00a0=\u00a0' + fmt(z(v.reg)) + ')'], MAX));
       var remLines = ['Records removed before screening:'].concat(linesOf([L('Duplicate records removed', z(v.dup)), L('Records marked as ineligible by automation tools', z(v.auto)), L('Records removed for other reasons', z(v.rem))], MAX));
@@ -214,7 +293,7 @@
       var H = bInc.y + bInc.h + 24;
       // phase bars
       var phase = function (y1, y2, label) {
-        parts.push('<rect x="14" y="' + y1 + '" width="34" height="' + (y2 - y1) + '" rx="6" fill="#bfdbfe" stroke="#1c1c20" stroke-width="1.2"/><text transform="translate(36 ' + ((y1 + y2) / 2) + ') rotate(-90)" text-anchor="middle" font-size="14" font-weight="700">' + label + '</text>');
+        parts.push('<rect x="14" y="' + y1 + '" width="34" height="' + (y2 - y1) + '" rx="6" fill="#0f766e" stroke="#0f766e" stroke-width="1.2"/><text transform="translate(36 ' + ((y1 + y2) / 2) + ') rotate(-90)" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">' + label + '</text>');
       };
       phase(70, idBottom, 'Identification');
       phase(screenTop, screenBottom, 'Screening');
@@ -224,9 +303,8 @@
         '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1c1c20"/></marker></defs>' +
         '<rect width="100%" height="100%" fill="#ffffff"/>' + parts.join('') + '</svg>';
       out.innerHTML = svgText;
-    });
-    var dl = $('[data-download]', root);
-    if (dl) dl.addEventListener('click', function () { download('prisma-2020-flow-diagram.svg', svgText); });
+    }, EXAMPLE, true);
+    svgActions(root, function () { return svgText; });
   }
 
   // ------------------------------------------------------------------ PICO builder
@@ -239,6 +317,7 @@
     var form = $('form', root);
     var out = $('[data-out]', root);
     var text = '';
+    var EXAMPLE = { frame: 'pico', p: 'adults with type 2 diabetes, T2DM', i: 'SGLT2 inhibitors, empagliflozin, dapagliflozin', c: 'placebo, usual care', o: 'hospitalisation for heart failure', time: '' };
     bindForm(form, 'rs.tool.pico', function (o) {
       var f = FRAMES[o.frame] || FRAMES.pico;
       $$('[data-field]', form).forEach(function (el) { el.hidden = f.fields.indexOf(el.getAttribute('data-field')) < 0; });
@@ -261,9 +340,9 @@
       out.innerHTML = '<p class="tool-q">' + esc(q) + '</p>' +
         '<table class="tool-table"><tbody>' + f.fields.map(function (k) { return '<tr><th scope="row">' + labels[k] + '</th><td>' + (esc(o[k] || '') || '<span class="soft">not filled in</span>') + '</td></tr>'; }).join('') + '</tbody></table>' +
         (search ? '<p class="k">Search skeleton (free-text terms only)</p><pre class="tool-pre">' + esc(search) + '</pre>' : '<p class="soft">Add synonyms, separated by commas, to see a search skeleton.</p>');
-    });
+    }, EXAMPLE, true);
     var c = $('[data-copy]', root);
-    if (c) c.addEventListener('click', function () { copy(text, c); });
+    if (c) c.addEventListener('click', function () { copy(text, c, root); });
   }
 
   // ------------------------------------------------------------------ risk-of-bias traffic-light chart
@@ -279,11 +358,15 @@
       levels: [['low', 'Low', '+'], ['mod', 'Moderate', '−'], ['ser', 'Serious', '×'], ['crit', 'Critical', '!'], ['ni', 'No information', '?']]
     }
   };
-  var COL = { low: '#15803d', some: '#ca8a04', mod: '#ca8a04', high: '#b91c1c', ser: '#b91c1c', crit: '#7f1d1d', ni: '#52525b' };
+  var COL = { low: '#15803d', some: '#ca8a04', mod: '#ca8a04', high: '#b91c1c', ser: '#b91c1c', crit: '#7f1d1d', ni: '#6b6b74' };
   var RANK = { low: 1, some: 2, mod: 2, ser: 3, high: 3, crit: 4, ni: 0 };
   function rob(root) {
     var key = 'rs.tool.rob';
-    var st = load(key, { tool: 'rob2', studies: [{ name: 'Study 1', j: [] }, { name: 'Study 2', j: [] }] });
+    var example = function () { return { tool: 'rob2', studies: [
+      { name: 'Example trial A', j: ['low', 'low', 'low', 'low', 'low'] },
+      { name: 'Example trial B', j: ['low', 'some', 'low', 'low', 'some'] },
+      { name: 'Example trial C', j: ['some', 'low', 'high', 'low', 'low'] }] }; };
+    var st = load(key, null) || example();
     var toolSel = $('[data-rob-tool]', root);
     var grid = $('[data-rob-grid]', root);
     var out = $('[data-out]', root);
@@ -341,9 +424,11 @@
         var counts = {}; t.levels.forEach(function (l) { counts[l[0]] = 0; });
         var n = 0;
         st.studies.forEach(function (s) { if (s.j[i]) { counts[s.j[i]]++; n++; } });
-        return '<div class="rob-bar"><span class="small">D' + (i + 1) + '</span><div class="bar" role="img" aria-label="' + esc(dn) + ': ' + t.levels.map(function (l) { return counts[l[0]] + ' ' + l[1].toLowerCase(); }).join(', ') + '">' + (n ? t.levels.map(function (l) { return counts[l[0]] ? '<span style="width:' + (100 * counts[l[0]] / n) + '%;background:' + COL[l[0]] + '"></span>' : ''; }).join('') : '') + '</div></div>';
+        return '<div class="rob-bar"><span class="small">D' + (i + 1) + '</span><div class="bar" role="img" aria-label="' + esc(dn) + ': ' + t.levels.map(function (l) { return counts[l[0]] + ' ' + l[1].toLowerCase(); }).join(', ') + '">' + (n ? t.levels.map(function (l) { return counts[l[0]] ? '<span data-w="' + (100 * counts[l[0]] / n) + '" data-c="' + l[0] + '"></span>' : ''; }).join('') : '') + '</div></div>';
       }).join('');
       out.innerHTML = '<div class="rob-svg">' + svgText + '</div><p class="k">Share of judged studies per domain</p><div class="rob-bars">' + sum + '</div>';
+      // set bar sizes through the style object, which a page's content policy cannot block
+      $$('[data-w]', out).forEach(function (el) { el.style.width = el.getAttribute('data-w') + '%'; el.style.background = COL[el.getAttribute('data-c')]; });
     }
     grid.addEventListener('change', function (e) {
       var el = e.target, r = +el.getAttribute('data-r'), k = el.getAttribute('data-k');
@@ -363,7 +448,11 @@
     toolSel.addEventListener('change', function () { st.tool = toolSel.value; st.studies.forEach(function (s) { s.j = []; s.o = ''; }); drawGrid(); render(); });
     $('[data-rob-add]', root).addEventListener('click', function () { st.studies.push({ name: 'Study ' + (st.studies.length + 1), j: [] }); drawGrid(); render(); });
     $('[data-tool-reset]', root).addEventListener('click', function () { st = { tool: toolSel.value, studies: [{ name: 'Study 1', j: [] }, { name: 'Study 2', j: [] }] }; drawGrid(); render(); });
-    $('[data-download]', root).addEventListener('click', function () { download('risk-of-bias-traffic-light.svg', svgText); });
+    svgActions(root, function () { return svgText; });
+    var ex = $('[data-tool-example]', root);
+    if (ex) ex.addEventListener('click', function () { st = example(); toolSel.value = st.tool; drawGrid(); render(); reveal(root); });
+    var go = $('[data-run]', root);
+    if (go) go.addEventListener('click', function () { render(); reveal(root); });
     drawGrid(); render();
   }
 
