@@ -1,6 +1,11 @@
 // Shared references. Only sources with well-established citations are listed.
 // Links use DOIs or PubMed records.
 export const R = {
+  cochranSampling: { t: 'Cochran WG. Sampling Techniques. 3rd ed. New York: John Wiley & Sons; 1977.' },
+  sealedEnvelope: { t: 'Sealed Envelope Ltd. sample_size_calculators.js: a library of JavaScript sample size calculators for clinical trials (MIT licence).', url: 'https://github.com/SealedEnvelope/sample_size_calculators.js' },
+  prisma2020app: { t: 'Haddaway NR, Page MJ, Pritchard CC, McGuinness LA. PRISMA2020: an R package and Shiny app for producing PRISMA 2020-compliant flow diagrams, with interactivity for optimised digital transparency and Open Synthesis. Campbell Syst Rev. 2022;18(2):e1230.', url: 'https://doi.org/10.1002/cl2.1230' },
+  robvis: { t: 'McGuinness LA, Higgins JPT. Risk-of-bias VISualization (robvis): an R package and Shiny web app for visualizing risk-of-bias assessments. Res Synth Methods. 2021;12(1):55-61.', url: 'https://doi.org/10.1002/jrsm.1411' },
+  inraPico: { t: 'INRA.AI. PICO Question Builder: an open-source PICO question builder for systematic review planning (MIT licence).', url: 'https://github.com/inra-ai/pico-question-builder' },
   prisma2020: { t: 'Page MJ, McKenzie JE, Bossuyt PM, et al. The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. BMJ. 2021;372:n71.', url: 'https://doi.org/10.1136/bmj.n71' },
   prismaP: { t: 'Moher D, Shamseer L, Clarke M, et al. Preferred reporting items for systematic review and meta-analysis protocols (PRISMA-P) 2015 statement. Syst Rev. 2015;4:1.', url: 'https://doi.org/10.1186/2046-4053-4-1' },
   prismaS: { t: 'Rethlefsen ML, Kirtley S, Waffenschmidt S, et al. PRISMA-S: an extension to the PRISMA statement for reporting literature searches in systematic reviews. Syst Rev. 2021;10:39.', url: 'https://doi.org/10.1186/s13643-020-01542-z' },

@@ -1,0 +1,372 @@
+/* researchsteps. tools: sample size, PRISMA 2020 flow diagram, PICO builder, risk-of-bias chart.
+   Runs in the browser only. Inputs are saved in this browser (localStorage) and never sent anywhere. */
+(function () {
+  'use strict';
+  var d = document;
+  var $ = function (s, r) { return (r || d).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var load = function (k, dflt) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? dflt : v; } catch (e) { return dflt; } };
+  var save = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage off */ } };
+  var num = function (v) { var n = parseFloat(v); return isFinite(n) ? n : NaN; };
+  var fmt = function (n) { return isFinite(n) ? Math.round(n).toLocaleString('en-US') : '–'; };
+
+  function bindForm(form, key, onChange) {
+    var state = load(key, {});
+    $$('[name]', form).forEach(function (el) {
+      if (state[el.name] != null) { if (el.type === 'checkbox') el.checked = !!state[el.name]; else el.value = state[el.name]; }
+    });
+    var read = function () {
+      var o = {};
+      $$('[name]', form).forEach(function (el) { o[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
+      return o;
+    };
+    var run = function () { var o = read(); save(key, o); onChange(o); };
+    form.addEventListener('input', run);
+    form.addEventListener('change', run);
+    form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
+    var reset = $('[data-tool-reset]', form);
+    if (reset) reset.addEventListener('click', function () { try { localStorage.removeItem(key); } catch (e) { /* */ } form.reset(); run(); });
+    run();
+  }
+
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type || 'image/svg+xml' });
+    var a = d.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    d.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  function copy(text, btn) {
+    var done = function () { var t = btn.textContent; btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = t; }, 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () {});
+    else { var ta = d.createElement('textarea'); ta.value = text; d.body.appendChild(ta); ta.select(); try { d.execCommand('copy'); done(); } catch (e) { /* */ } ta.remove(); }
+  }
+
+  // ------------------------------------------------------------------ sample size
+  function sampleSize(root) {
+    var form = $('form', root);
+    var out = $('[data-out]', root);
+    var showFields = function (o) {
+      $$('[data-show]', form).forEach(function (el) {
+        var ok = el.getAttribute('data-show').split(' ').indexOf(o.outcome + '-' + o.design) >= 0;
+        el.hidden = !ok;
+      });
+      $$('.mode-trial', form).forEach(function (el) { el.hidden = o.mode === 'prop'; });
+      $$('.mode-prop', form).forEach(function (el) { el.hidden = o.mode !== 'prop'; });
+      $$('[data-alpha-for]', form).forEach(function (el) { el.hidden = el.getAttribute('data-alpha-for') !== (o.design === 'sup' ? 'sup' : 'eq'); });
+    };
+    bindForm(form, 'rs.tool.ss', function (o) {
+      showFields(o);
+      if (o.mode === 'prop') return proportion(o);
+      var P = window.SE && window.SE.power;
+      if (!P) { out.innerHTML = '<p>The calculator could not load.</p>'; return; }
+      var alpha = num(o.design === 'sup' ? o.alphaSup : o.alphaEq);
+      var beta = 1 - num(o.power);
+      beta = Math.round(beta * 100) / 100;
+      var key = o.outcome + '_' + o.design;
+      var n, say, v = {};
+      ['p1', 'p2', 'p', 'd', 'ps', 'pe', 'm1', 'm2', 'sd'].forEach(function (k) { v[k] = num(o[key + '_' + k]); });
+      var bad = function (arr) { return arr.some(function (x) { return !isFinite(x); }); };
+      if (key === 'bin_sup') { if (bad([v.p1, v.p2])) return need(); n = P.n_bin_sup(alpha, beta, v.p1, v.p2); say = P.say_bin_sup(alpha, beta, v.p1, v.p2); }
+      if (key === 'bin_eqv') { if (bad([v.p, v.d])) return need(); n = P.n_bin_eqv(alpha, beta, v.p, v.d); say = P.say_bin_eqv(alpha, beta, v.p, v.d); }
+      if (key === 'bin_noninf') { if (bad([v.ps, v.pe, v.d])) return need(); n = P.n_bin_noninf(alpha, beta, v.ps, v.pe, v.d); say = P.say_bin_noninf(alpha, beta, v.ps, v.pe, v.d); }
+      if (key === 'cont_sup') { if (bad([v.m1, v.m2, v.sd])) return need(); n = P.n_cont_sup(alpha, beta, v.m1, v.m2, v.sd); say = P.say_cont_sup(alpha, beta, v.m1, v.m2, v.sd); }
+      if (key === 'cont_eqv') { if (bad([v.sd, v.d])) return need(); n = P.n_cont_eqv(alpha, beta, v.sd, v.d); say = P.say_cont_eqv(alpha, beta, v.sd, v.d); }
+      if (key === 'cont_noninf') { if (bad([v.sd, v.d])) return need(); n = P.n_cont_noninf(alpha, beta, v.sd, v.d); say = P.say_cont_noninf(alpha, beta, v.sd, v.d); }
+      if (n === 'infinite' || !isFinite(n)) { out.innerHTML = '<p class="tool-warn">These numbers give no finite sample size. Check that the two groups differ, or that the margin is larger than the expected difference.</p>'; return; }
+      var drop = Math.min(Math.max(num(o.dropout) || 0, 0), 90) / 100;
+      var perArm = drop ? Math.ceil(n / (1 - drop)) : n;
+      out.innerHTML =
+        '<div class="tool-figs"><div><span class="k">Per group</span><strong>' + fmt(perArm) + '</strong></div><div><span class="k">Total, 2 groups</span><strong>' + fmt(perArm * 2) + '</strong></div>' +
+        (drop ? '<div><span class="k">Before dropout</span><strong>' + fmt(n * 2) + '</strong></div>' : '') + '</div>' +
+        '<p>' + esc(say || '') + (drop ? ' Allowing for ' + Math.round(drop * 100) + '% dropout raises this to ' + fmt(perArm * 2) + ' in total.' : '') + '</p>';
+    });
+    function need() { out.innerHTML = '<p class="soft">Fill in the numbers to see the sample size.</p>'; }
+    function proportion(o) {
+      var z = num(o.conf), p = num(o.prop_p) / 100, e = num(o.prop_d) / 100, N = num(o.prop_N);
+      var drop = Math.min(Math.max(num(o.dropout) || 0, 0), 90) / 100;
+      if (!(p > 0 && p < 1) || !(e > 0)) { out.innerHTML = '<p class="soft">Fill in the expected proportion and the margin of error.</p>'; return; }
+      var n0 = z * z * p * (1 - p) / (e * e);
+      var n = N > 0 ? n0 / (1 + (n0 - 1) / N) : n0;
+      n = Math.ceil(n);
+      var adj = drop ? Math.ceil(n / (1 - drop)) : n;
+      out.innerHTML = '<div class="tool-figs"><div><span class="k">Sample size</span><strong>' + fmt(adj) + '</strong></div>' + (drop ? '<div><span class="k">Before non-response</span><strong>' + fmt(n) + '</strong></div>' : '') + '</div>' +
+        '<p>To estimate a proportion of about ' + esc(o.prop_p) + '% within ±' + esc(o.prop_d) + ' percentage points' + (N > 0 ? ', in a population of ' + fmt(N) : '') + ', you need ' + fmt(n) + ' people' + (drop ? ', or ' + fmt(adj) + ' if ' + Math.round(drop * 100) + '% do not respond' : '') + '.</p>';
+    }
+  }
+
+  // ------------------------------------------------------------------ PRISMA 2020 flow diagram
+  function wrap(text, max) {
+    var words = String(text).split(/[ \t\n]+/), lines = [], line = '';
+    words.forEach(function (w) { if ((line + ' ' + w).trim().length > max) { if (line) lines.push(line); line = w; } else line = (line + ' ' + w).trim(); });
+    if (line) lines.push(line);
+    return lines;
+  }
+  function prisma(root) {
+    var form = $('form', root);
+    var out = $('[data-out]', root);
+    var warn = $('[data-warn]', root);
+    var svgText = '';
+    var reasons = function (t) {
+      return String(t || '').split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+        var m = l.match(/^(.*?)[,:;\s]+(\d+)\s*$/);
+        return m ? { r: m[1].trim(), n: +m[2] } : { r: l, n: NaN };
+      });
+    };
+    bindForm(form, 'rs.tool.prisma', function (o) {
+      var other = !!o.other;
+      $$('[data-other]', form).forEach(function (el) { el.hidden = !other; });
+      var v = {}; Object.keys(o).forEach(function (k) { v[k] = num(o[k]); });
+      var z = function (x) { return isFinite(x) ? x : 0; };
+      var identified = z(v.db) + z(v.reg);
+      var removed = z(v.dup) + z(v.auto) + z(v.rem);
+      var screened = identified - removed;
+      var sought = screened - z(v.exc);
+      var assessed = sought - z(v.notret);
+      var rs = reasons(o.reasons);
+      var rsum = rs.reduce(function (s, x) { return s + z(x.n); }, 0);
+      var oIdent = z(v.web) + z(v.org) + z(v.cit);
+      var oAssessed = z(v.osought) - z(v.onotret);
+      var ors = reasons(o.oreasons);
+      var orsum = ors.reduce(function (s, x) { return s + z(x.n); }, 0);
+      var studies = z(v.studies), reps = z(v.reports);
+      var problems = [];
+      if (screened < 0) problems.push('More records were removed before screening than were identified.');
+      if (sought < 0) problems.push('More records were excluded than were screened.');
+      if (assessed < 0) problems.push('More reports were not retrieved than were sought.');
+      if (rs.length && rsum > assessed) problems.push('More reports were excluded with reasons (' + rsum + ') than were assessed (' + assessed + ').');
+      if (!other && rs.length && reps && rsum + reps !== assessed) problems.push('Reports excluded (' + rsum + ') plus reports of included studies (' + reps + ') should equal the reports assessed (' + assessed + ').');
+      if (other && ors.length && orsum > oAssessed) problems.push('Other methods: more reports were excluded than were assessed.');
+      if (other && oAssessed < 0) problems.push('Other methods: more reports were not retrieved than were sought.');
+      warn.innerHTML = problems.length ? '<ul>' + problems.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' : '';
+      warn.hidden = !problems.length;
+
+      // layout
+      var W = other ? 1180 : 700, colA = 70, colB = 400, colC = 740, colD = 960, bw = 290, bwS = 200;
+      var parts = [];
+      var box = function (x, y, w, lines, opts) {
+        opts = opts || {};
+        var h = 18 + lines.length * 18;
+        parts.push('<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="' + (opts.fill || '#ffffff') + '" stroke="#1c1c20" stroke-width="1.2"/>');
+        lines.forEach(function (l, i) { parts.push('<text x="' + (x + 12) + '" y="' + (y + 24 + i * 18) + '" font-size="13.5"' + (opts.boldFirst && i === 0 ? ' font-weight="700"' : '') + '>' + esc(l) + '</text>'); });
+        return { x: x, y: y, w: w, h: h, cx: x + w / 2, cy: y + h / 2 };
+      };
+      var arrow = function (x1, y1, x2, y2) { parts.push('<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" stroke="#1c1c20" stroke-width="1.4" fill="none" marker-end="url(#ah)"/>'); };
+      var elbow = function (x1, y1, x2, y2) { parts.push('<path d="M' + x1 + ' ' + y1 + ' L' + x1 + ' ' + (y2 - 30) + ' L' + x2 + ' ' + (y2 - 30) + ' L' + x2 + ' ' + y2 + '" stroke="#1c1c20" stroke-width="1.4" fill="none" marker-end="url(#ah)"/>'); };
+      var L = function (label, n) { return label + ' (n\u00a0=\u00a0' + fmt(n) + ')'; };
+      var linesOf = function (arr, max) { var o2 = []; arr.forEach(function (s) { o2 = o2.concat(wrap(s, max)); }); return o2; };
+      var MAX = 36, MAXS = 24;
+
+      var y = 70;
+      // headers
+      parts.push('<rect x="' + colA + '" y="20" width="' + (colB + bw - colA) + '" height="34" rx="6" fill="#fde68a" stroke="#1c1c20" stroke-width="1.2"/><text x="' + (colA + 12) + '" y="42" font-size="14" font-weight="700">Identification of studies via databases and registers</text>');
+      if (other) parts.push('<rect x="' + colC + '" y="20" width="' + (colD + bwS - colC) + '" height="34" rx="6" fill="#e4e4e7" stroke="#1c1c20" stroke-width="1.2"/><text x="' + (colC + 12) + '" y="42" font-size="14" font-weight="700">Identification of studies via other methods</text>');
+
+      var idLines = ['Records identified from:'].concat(linesOf(['Databases (n\u00a0=\u00a0' + fmt(z(v.db)) + ')', 'Registers (n\u00a0=\u00a0' + fmt(z(v.reg)) + ')'], MAX));
+      var remLines = ['Records removed before screening:'].concat(linesOf([L('Duplicate records removed', z(v.dup)), L('Records marked as ineligible by automation tools', z(v.auto)), L('Records removed for other reasons', z(v.rem))], MAX));
+      var bId = box(colA, y, bw, idLines);
+      var bRem = box(colB, y, bw, remLines);
+      arrow(bId.x + bw, bId.y + 30, bRem.x, bId.y + 30);
+      var oId, oSought, oNot, oAss, oExc;
+      if (other) {
+        oId = box(colC, y, bw - 60, ['Records identified from:'].concat(linesOf([L('Websites', z(v.web)), L('Organisations', z(v.org)), L('Citation searching', z(v.cit))], 28)));
+      }
+      var idBottom = Math.max(bId.y + bId.h, bRem.y + bRem.h, oId ? oId.y + oId.h : 0);
+      var screenTop = idBottom + 40;
+
+      y = screenTop;
+      var bScr = box(colA, y, bw, linesOf([L('Records screened', screened)], MAX));
+      var bExc = box(colB, y, bw, linesOf([L('Records excluded', z(v.exc))], MAX));
+      arrow(bId.cx, bId.y + bId.h, bScr.cx, bScr.y);
+      arrow(bScr.x + bw, bScr.cy, bExc.x, bScr.cy);
+      y = Math.max(bScr.y + bScr.h, bExc.y + bExc.h) + 34;
+      var bSo = box(colA, y, bw, linesOf([L('Reports sought for retrieval', sought)], MAX));
+      var bNot = box(colB, y, bw, linesOf([L('Reports not retrieved', z(v.notret))], MAX));
+      arrow(bScr.cx, bScr.y + bScr.h, bSo.cx, bSo.y);
+      arrow(bSo.x + bw, bSo.cy, bNot.x, bSo.cy);
+      if (other) {
+        oSought = box(colC, bSo.y, bw - 60, linesOf([L('Reports sought for retrieval', z(v.osought))], 28));
+        oNot = box(colD, bSo.y, bwS, linesOf([L('Reports not retrieved', z(v.onotret))], MAXS));
+        elbow(oId.cx, oId.y + oId.h, oSought.cx, oSought.y);
+        arrow(oSought.x + oSought.w, oSought.y + 24, oNot.x, oSought.y + 24);
+      }
+      y = Math.max(bSo.y + bSo.h, bNot.y + bNot.h, oSought ? oSought.y + oSought.h : 0, oNot ? oNot.y + oNot.h : 0) + 34;
+      var bAss = box(colA, y, bw, linesOf([L('Reports assessed for eligibility', assessed)], MAX));
+      var exLines = ['Reports excluded:'].concat(rs.length ? linesOf(rs.map(function (x) { return x.r + (isFinite(x.n) ? ' (n\u00a0=\u00a0' + fmt(x.n) + ')' : ''); }), MAX) : ['(add reasons and numbers)']);
+      var bRex = box(colB, y, bw, exLines);
+      arrow(bSo.cx, bSo.y + bSo.h, bAss.cx, bAss.y);
+      arrow(bAss.x + bw, bAss.y + 24, bRex.x, bAss.y + 24);
+      if (other) {
+        oAss = box(colC, y, bw - 60, linesOf([L('Reports assessed for eligibility', oAssessed)], 28));
+        oExc = box(colD, y, bwS, ['Reports excluded:'].concat(ors.length ? linesOf(ors.map(function (x) { return x.r + (isFinite(x.n) ? ' (n\u00a0=\u00a0' + fmt(x.n) + ')' : ''); }), MAXS) : ['(add reasons)']));
+        arrow(oSought.cx, oSought.y + oSought.h, oAss.cx, oAss.y);
+        arrow(oAss.x + oAss.w, oAss.y + 24, oExc.x, oAss.y + 24);
+      }
+      var screenBottom = Math.max(bAss.y + bAss.h, bRex.y + bRex.h, oAss ? oAss.y + oAss.h : 0, oExc ? oExc.y + oExc.h : 0);
+      var incTop = screenBottom + 50;
+      var bInc = box(colA, incTop, bw, linesOf([L('Studies included in review', studies), L('Reports of included studies', reps)], MAX));
+      arrow(bAss.cx, bAss.y + bAss.h, bInc.cx, bInc.y);
+      if (other) parts.push('<path d="M' + oAss.cx + ' ' + (oAss.y + oAss.h) + ' L' + oAss.cx + ' ' + (bInc.cy) + ' L' + (bInc.x + bw) + ' ' + bInc.cy + '" stroke="#1c1c20" stroke-width="1.4" fill="none" marker-end="url(#ah)"/>');
+      var H = bInc.y + bInc.h + 24;
+      // phase bars
+      var phase = function (y1, y2, label) {
+        parts.push('<rect x="14" y="' + y1 + '" width="34" height="' + (y2 - y1) + '" rx="6" fill="#bfdbfe" stroke="#1c1c20" stroke-width="1.2"/><text transform="translate(36 ' + ((y1 + y2) / 2) + ') rotate(-90)" text-anchor="middle" font-size="14" font-weight="700">' + label + '</text>');
+      };
+      phase(70, idBottom, 'Identification');
+      phase(screenTop, screenBottom, 'Screening');
+      phase(incTop, bInc.y + bInc.h, 'Included');
+      svgText = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family="Arial, Helvetica, sans-serif" fill="#18181b" role="img" aria-labelledby="pf-t">' +
+        '<title id="pf-t">PRISMA 2020 flow diagram: ' + fmt(identified + (other ? oIdent : 0)) + ' records identified, ' + fmt(studies) + ' studies included</title>' +
+        '<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1c1c20"/></marker></defs>' +
+        '<rect width="100%" height="100%" fill="#ffffff"/>' + parts.join('') + '</svg>';
+      out.innerHTML = svgText;
+    });
+    var dl = $('[data-download]', root);
+    if (dl) dl.addEventListener('click', function () { download('prisma-2020-flow-diagram.svg', svgText); });
+  }
+
+  // ------------------------------------------------------------------ PICO builder
+  var FRAMES = {
+    pico: { fields: ['p', 'i', 'c', 'o'], search: ['p', 'i'] },
+    peco: { fields: ['p', 'e', 'c', 'o'], search: ['p', 'e'] },
+    pcc: { fields: ['p', 'cn', 'ctx'], search: ['p', 'cn', 'ctx'] }
+  };
+  function pico(root) {
+    var form = $('form', root);
+    var out = $('[data-out]', root);
+    var text = '';
+    bindForm(form, 'rs.tool.pico', function (o) {
+      var f = FRAMES[o.frame] || FRAMES.pico;
+      $$('[data-field]', form).forEach(function (el) { el.hidden = f.fields.indexOf(el.getAttribute('data-field')) < 0; });
+      var first = function (k) { return String(o[k] || '').split(/[,;\n]/)[0].trim(); };
+      var q;
+      if (o.frame === 'pcc') q = 'What is known about ' + (first('cn') || '[concept]') + ' in ' + (first('p') || '[population]') + (first('ctx') ? ' in ' + first('ctx') : '') + '?';
+      else if (o.frame === 'peco') q = 'In ' + (first('p') || '[population]') + ', is ' + (first('e') || '[exposure]') + ', compared with ' + (first('c') || '[comparison]') + ', associated with ' + (first('o') || '[outcome]') + (o.time ? ' over ' + o.time : '') + '?';
+      else q = 'In ' + (first('p') || '[population]') + ', does ' + (first('i') || '[intervention]') + ', compared with ' + (first('c') || '[comparison]') + ', change ' + (first('o') || '[outcome]') + (o.time ? ' over ' + o.time : '') + '?';
+      var labels = { p: 'Population', i: 'Intervention', e: 'Exposure', c: 'Comparison', o: 'Outcome', cn: 'Concept', ctx: 'Context' };
+      var searchKeys = f.search.slice();
+      if (o.searchO && f.fields.indexOf('o') >= 0) searchKeys.push('o');
+      var block = function (k) {
+        var terms = String(o[k] || '').split(/[,;\n]/).map(function (t) { return t.trim(); }).filter(Boolean);
+        if (!terms.length) return '';
+        return '(' + terms.map(function (t) { return /\s/.test(t) ? '"' + t + '"' : t; }).join(' OR ') + ')';
+      };
+      var blocks = searchKeys.map(block).filter(Boolean);
+      var search = blocks.join('\nAND ');
+      text = 'Question: ' + q + '\n\n' + f.fields.map(function (k) { return labels[k] + ': ' + (o[k] || '').trim(); }).join('\n') + (search ? '\n\nSearch skeleton:\n' + search : '');
+      out.innerHTML = '<p class="tool-q">' + esc(q) + '</p>' +
+        '<table class="tool-table"><tbody>' + f.fields.map(function (k) { return '<tr><th scope="row">' + labels[k] + '</th><td>' + (esc(o[k] || '') || '<span class="soft">not filled in</span>') + '</td></tr>'; }).join('') + '</tbody></table>' +
+        (search ? '<p class="k">Search skeleton (free-text terms only)</p><pre class="tool-pre">' + esc(search) + '</pre>' : '<p class="soft">Add synonyms, separated by commas, to see a search skeleton.</p>');
+    });
+    var c = $('[data-copy]', root);
+    if (c) c.addEventListener('click', function () { copy(text, c); });
+  }
+
+  // ------------------------------------------------------------------ risk-of-bias traffic-light chart
+  var TOOLS = {
+    rob2: {
+      name: 'RoB 2',
+      domains: ['Randomisation process', 'Deviations from intended interventions', 'Missing outcome data', 'Measurement of the outcome', 'Selection of the reported result'],
+      levels: [['low', 'Low', '+'], ['some', 'Some concerns', '−'], ['high', 'High', '×'], ['ni', 'No information', '?']]
+    },
+    robinsi: {
+      name: 'ROBINS-I',
+      domains: ['Confounding', 'Selection of participants', 'Classification of interventions', 'Deviations from intended interventions', 'Missing data', 'Measurement of outcomes', 'Selection of the reported result'],
+      levels: [['low', 'Low', '+'], ['mod', 'Moderate', '−'], ['ser', 'Serious', '×'], ['crit', 'Critical', '!'], ['ni', 'No information', '?']]
+    }
+  };
+  var COL = { low: '#15803d', some: '#ca8a04', mod: '#ca8a04', high: '#b91c1c', ser: '#b91c1c', crit: '#7f1d1d', ni: '#52525b' };
+  var RANK = { low: 1, some: 2, mod: 2, ser: 3, high: 3, crit: 4, ni: 0 };
+  function rob(root) {
+    var key = 'rs.tool.rob';
+    var st = load(key, { tool: 'rob2', studies: [{ name: 'Study 1', j: [] }, { name: 'Study 2', j: [] }] });
+    var toolSel = $('[data-rob-tool]', root);
+    var grid = $('[data-rob-grid]', root);
+    var out = $('[data-out]', root);
+    var svgText = '';
+    toolSel.value = st.tool;
+    var levelOpts = function (t, cur, overall) {
+      return (overall ? '<option value="">Worst domain (auto)</option>' : '<option value="">Not judged</option>') + t.levels.map(function (l) { return '<option value="' + l[0] + '"' + (cur === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('');
+    };
+    function overallOf(t, s) {
+      if (s.o) return s.o;
+      var js = t.domains.map(function (_, i) { return s.j[i]; });
+      if (js.some(function (x) { return !x; })) return '';
+      var worst = js.reduce(function (a, b) { return RANK[b] > RANK[a] ? b : a; }, js[0]);
+      if (js.every(function (x) { return x === 'ni'; })) return 'ni';
+      return worst === 'ni' ? '' : worst;
+    }
+    function drawGrid() {
+      var t = TOOLS[st.tool];
+      grid.innerHTML = '<div class="rob-wrap"><table class="tool-table rob-edit"><thead><tr><th scope="col">Study</th>' + t.domains.map(function (dn, i) { return '<th scope="col" title="' + esc(dn) + '">D' + (i + 1) + '</th>'; }).join('') + '<th scope="col">Overall</th><th scope="col"><span class="sr">Remove</span></th></tr></thead><tbody>' +
+        st.studies.map(function (s, r) {
+          return '<tr><td><input type="text" data-r="' + r + '" data-k="name" value="' + esc(s.name) + '" aria-label="Study ' + (r + 1) + ' name"></td>' +
+            t.domains.map(function (dn, i) { return '<td><select data-r="' + r + '" data-k="' + i + '" aria-label="' + esc(s.name || 'Study ' + (r + 1)) + ', domain ' + (i + 1) + ': ' + esc(dn) + '">' + levelOpts(t, s.j[i]) + '</select></td>'; }).join('') +
+            '<td><select data-r="' + r + '" data-k="o" aria-label="' + esc(s.name || 'Study ' + (r + 1)) + ', overall judgement">' + levelOpts(t, s.o, true) + '</select></td>' +
+            '<td><button type="button" class="btn btn-line btn-sm" data-remove="' + r + '" aria-label="Remove ' + esc(s.name || 'study ' + (r + 1)) + '">×</button></td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<ol class="rob-domains small">' + t.domains.map(function (dn, i) { return '<li><strong>D' + (i + 1) + '</strong> ' + esc(dn) + '</li>'; }).join('') + '</ol>';
+    }
+    function render() {
+      save(key, st);
+      var t = TOOLS[st.tool];
+      var cell = 34, left = 190, top = 70, cols = t.domains.length + 1;
+      var W = left + cols * cell + 20, rows = st.studies.length;
+      var H = top + rows * cell + 40 + t.levels.length * 22 + 20;
+      var p = [];
+      t.domains.forEach(function (_, i) { p.push('<text x="' + (left + i * cell + cell / 2) + '" y="' + (top - 12) + '" text-anchor="middle" font-size="13" font-weight="700">D' + (i + 1) + '</text>'); });
+      p.push('<text x="' + (left + t.domains.length * cell + cell / 2) + '" y="' + (top - 12) + '" text-anchor="middle" font-size="12" font-weight="700">All</text>');
+      p.push('<text x="' + left + '" y="24" font-size="14" font-weight="700">Risk of bias (' + esc(t.name) + ')</text>');
+      st.studies.forEach(function (s, r) {
+        var cy = top + r * cell + cell / 2;
+        p.push('<text x="' + (left - 10) + '" y="' + (cy + 4) + '" text-anchor="end" font-size="13">' + esc((s.name || 'Study ' + (r + 1)).slice(0, 26)) + '</text>');
+        var js = t.domains.map(function (_, i) { return s.j[i] || ''; }).concat([overallOf(t, s)]);
+        js.forEach(function (j, i) {
+          var cx = left + i * cell + cell / 2;
+          if (!j) { p.push('<circle cx="' + cx + '" cy="' + cy + '" r="12" fill="#ffffff" stroke="#a1a1aa" stroke-dasharray="3 3"/>'); return; }
+          var lv = t.levels.filter(function (l) { return l[0] === j; })[0];
+          p.push('<circle cx="' + cx + '" cy="' + cy + '" r="13" fill="' + COL[j] + '"/><text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">' + lv[2] + '</text>');
+        });
+      });
+      var ly = top + rows * cell + 30;
+      t.levels.forEach(function (l, i) { p.push('<circle cx="' + (left + 8) + '" cy="' + (ly + i * 22) + '" r="8" fill="' + COL[l[0]] + '"/><text x="' + (left + 8) + '" y="' + (ly + i * 22 + 4) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">' + l[2] + '</text><text x="' + (left + 24) + '" y="' + (ly + i * 22 + 4) + '" font-size="12">' + l[1] + '</text>'); });
+      svgText = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" font-family="Arial, Helvetica, sans-serif" fill="#18181b" role="img" aria-label="Risk of bias traffic-light chart for ' + rows + ' studies">' +
+        '<rect width="100%" height="100%" fill="#ffffff"/>' + p.join('') + '</svg>';
+      // summary per domain
+      var sum = t.domains.map(function (dn, i) {
+        var counts = {}; t.levels.forEach(function (l) { counts[l[0]] = 0; });
+        var n = 0;
+        st.studies.forEach(function (s) { if (s.j[i]) { counts[s.j[i]]++; n++; } });
+        return '<div class="rob-bar"><span class="small">D' + (i + 1) + '</span><div class="bar" role="img" aria-label="' + esc(dn) + ': ' + t.levels.map(function (l) { return counts[l[0]] + ' ' + l[1].toLowerCase(); }).join(', ') + '">' + (n ? t.levels.map(function (l) { return counts[l[0]] ? '<span style="width:' + (100 * counts[l[0]] / n) + '%;background:' + COL[l[0]] + '"></span>' : ''; }).join('') : '') + '</div></div>';
+      }).join('');
+      out.innerHTML = '<div class="rob-svg">' + svgText + '</div><p class="k">Share of judged studies per domain</p><div class="rob-bars">' + sum + '</div>';
+    }
+    grid.addEventListener('change', function (e) {
+      var el = e.target, r = +el.getAttribute('data-r'), k = el.getAttribute('data-k');
+      if (isNaN(r) || !st.studies[r]) return;
+      if (k === 'name') st.studies[r].name = el.value;
+      else if (k === 'o') st.studies[r].o = el.value;
+      else st.studies[r].j[+k] = el.value;
+      render();
+    });
+    grid.addEventListener('input', function (e) { if (e.target.getAttribute('data-k') === 'name') { st.studies[+e.target.getAttribute('data-r')].name = e.target.value; render(); } });
+    grid.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-remove]');
+      if (!b) return;
+      st.studies.splice(+b.getAttribute('data-remove'), 1);
+      drawGrid(); render();
+    });
+    toolSel.addEventListener('change', function () { st.tool = toolSel.value; st.studies.forEach(function (s) { s.j = []; s.o = ''; }); drawGrid(); render(); });
+    $('[data-rob-add]', root).addEventListener('click', function () { st.studies.push({ name: 'Study ' + (st.studies.length + 1), j: [] }); drawGrid(); render(); });
+    $('[data-tool-reset]', root).addEventListener('click', function () { st = { tool: toolSel.value, studies: [{ name: 'Study 1', j: [] }, { name: 'Study 2', j: [] }] }; drawGrid(); render(); });
+    $('[data-download]', root).addEventListener('click', function () { download('risk-of-bias-traffic-light.svg', svgText); });
+    drawGrid(); render();
+  }
+
+  var map = { 'sample-size': sampleSize, prisma: prisma, pico: pico, rob: rob };
+  $$('[data-tool]').forEach(function (el) { var fn = map[el.getAttribute('data-tool')]; if (fn) fn(el); });
+})();

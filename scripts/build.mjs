@@ -1,6 +1,6 @@
 // Builds the static site into ./docs (served by GitHub Pages from main:/docs).
 // No dependencies: run with `node scripts/build.mjs`.
-import { mkdirSync, writeFileSync, rmSync, copyFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync, rmSync, copyFileSync, readdirSync, cpSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -10,6 +10,7 @@ import { systematicReview } from '../content/systematic-review.mjs';
 import { designs, designFamilies } from '../content/designs.mjs';
 import { guidelines } from '../content/guidelines.mjs';
 import { glossary, glossaryRefs } from '../content/glossary.mjs';
+import { tools, credits } from '../content/tools.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.env.OUT || join(root, 'docs');
@@ -89,7 +90,7 @@ function meterHtml(pathway, currentIndex, depth) {
 
 let lastLayout = null;
 const searchDocs = [];
-function layout({ title, description, depth, body, active = '', meter = '' }) {
+function layout({ title, description, depth, body, active = '', meter = '', scripts = [] }) {
   lastLayout = { title, description, body };
   const L = (t) => rel(t, depth);
   const cur = (k) => (active === k ? ' aria-current="page"' : '');
@@ -119,6 +120,7 @@ function layout({ title, description, depth, body, active = '', meter = '' }) {
       <a href="${L('designs/')}"${cur('designs')}>Study designs</a>
       <a href="${L('systematic-review/')}"${cur('sr')}>Systematic reviews</a>
       <a href="${L('reporting-guidelines/')}"${cur('guidelines')}>Reporting guidelines</a>
+      <a href="${L('tools/')}"${cur('tools')}>Tools</a>
       <a href="${L('search/')}"${cur('search')} class="nav-search" aria-label="Search the guide">${icon.search}<span>Search</span></a>
       <a class="pill-dark" href="${L('journey/' + journey.steps[0].slug + '/')}">Start step 01</a>
     </nav>
@@ -139,18 +141,20 @@ ${body}
         <a href="${L('journey/')}">Research journey</a>
         <a href="${L('systematic-review/')}">Systematic review pathway</a>
         <a href="${L('designs/')}">Study designs</a>
+        <a href="${L('tools/')}">Tools</a>
       </nav>
       <nav aria-label="Reference"><span class="k">Reference</span>
         <a href="${L('reporting-guidelines/')}">Reporting guidelines</a>
         <a href="${L('glossary/')}">Glossary</a>
         <a href="${L('search/')}">Search</a>
         <a href="${L('about/')}">About this guide</a>
+        <a href="${L('credits/')}">Credits</a>
       </nav>
     </div>
     <p class="small">${esc(site.disclaimer)}</p>
   </div>
 </footer>
-<script src="${L('assets/main.js')}" defer></script>
+<script src="${L('assets/main.js')}" defer></script>${scripts.map((x) => `\n<script src="${L(x)}" defer></script>`).join('')}
 </body>
 </html>
 `;
@@ -213,6 +217,7 @@ function stepPage(pw, i) {
     const output = (s.facts || []).find((f) => f.k === 'Output');
     sections.push(guidelineHtml({ heading: `Step ${n} at a glance`, items: s.actions, idPrefix: 'do', detailTitle: 'What to do', doneLabel: "You're done when you have", doneValue: output?.v, after: s.checklist?.length ? `Then tick the <a href="#checklist">checklist</a> to mark this step done.` : '', depth, where }));
   }
+  { const tc = toolCallout(`${pw.base}/${s.slug}`, depth); if (tc) sections.push(tc); }
   if (s.why?.length) sections.push(section('why', 'Why this step matters', `<div class="prose">${s.why.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`));
   if (s.actions?.length) sections.push(section('do', 'What to do', stepsListHtml(s.actions, 'do', depth, where)));
   if (s.insights?.length) sections.push(section('insights', 'Insights', `<div class="insights">${s.insights.map((a) => `<div class="insight"><strong>${inline(a.t, depth, where)}</strong><p>${inline(a.d, depth, where)}</p></div>`).join('')}</div>`));
@@ -288,6 +293,7 @@ function designPage(d) {
     const rep = (d.facts || []).find((f) => f.k === 'Reporting');
     sections.push(guidelineHtml({ heading: `${d.name} at a glance`, items: d.keySteps, idPrefix: 'key', detailTitle: 'Key steps for this design', doneLabel: 'Report it with', doneValue: rep?.v, after: `See <a href="${rel('reporting-guidelines/', depth)}">reporting guidelines</a> for the checklist and where to find it.`, depth, where }));
   }
+  { const tc = toolCallout(`designs/${d.slug}`, depth); if (tc) sections.push(tc); }
   if (d.how?.length) sections.push(section('how', 'How it works', `<div class="prose">${d.how.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`));
   if (d.keySteps?.length) sections.push(section('key-steps', 'Key steps for this design', stepsListHtml(d.keySteps, 'key', depth, where)));
   if (d.strengths?.length || d.limitations?.length) sections.push(section('strengths', 'Strengths and limitations', `<div class="grid two"><div><h3>Strengths</h3>${list(d.strengths || [], 'ticks prose', depth, where)}</div><div><h3>Limitations</h3>${list(d.limitations || [], 'ticks crosses prose', depth, where)}</div></div>`));
@@ -484,6 +490,152 @@ function aboutPage() {
   write('about', layout({ title: 'About', description: site.description, depth, body }));
 }
 
+// ---------- tools ----------
+const toolBySlug = Object.fromEntries(tools.map((t) => [t.slug, t]));
+const toolsForPage = {};
+for (const t of tools) for (const k of t.steps) (toolsForPage[k] ||= []).push(t);
+function toolCallout(key, depth) {
+  const list = toolsForPage[key];
+  if (!list) return null;
+  return { id: 'tool', title: 'Tool for this step', html: `<aside class="tool-callout" id="tool" aria-label="Tool for this page"><span class="k">Try the tool</span>${list.map((t) => `<a href="${rel(`tools/${t.slug}/`, depth)}"><strong>${esc(t.name)}</strong><span>${esc(t.short)}</span></a>`).join('')}</aside>` };
+}
+const field = (name, label, attrs = '', hint = '') => `<label class="f"><span>${label}</span><input name="${name}" ${attrs}>${hint ? `<small>${hint}</small>` : ''}</label>`;
+const sel = (name, label, opts, value = '') => `<label class="f"><span>${label}</span><select name="${name}">${opts.map(([v, t]) => `<option value="${v}"${v === value ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+const pct = 'type="number" inputmode="decimal" min="0" max="100" step="any"';
+const anyN = 'type="number" inputmode="decimal" step="any"';
+const cnt = 'type="number" inputmode="numeric" min="0" step="1"';
+const toolForms = {
+  'sample-size': () => `<div data-tool="sample-size" class="tool"><form class="tool-form card flat block" novalidate>
+    <fieldset><legend>What are you planning?</legend>
+      ${sel('mode', 'Calculation', [['trial', 'Compare two groups (trial)'], ['prop', 'Estimate one proportion (survey)']], 'trial')}
+    </fieldset>
+    <fieldset class="mode-trial">
+      <legend>Trial</legend>
+      <div class="f-row">${sel('outcome', 'Outcome', [['bin', 'Binary (yes or no, %)'], ['cont', 'Continuous (a mean)']], 'bin')}
+      ${sel('design', 'Trial type', [['sup', 'Superiority'], ['eqv', 'Equivalence'], ['noninf', 'Non-inferiority']], 'sup')}</div>
+      <div class="f-row"><span data-alpha-for="sup">${sel('alphaSup', 'Significance level (two-sided)', [['0.05', '5%'], ['0.01', '1%'], ['0.1', '10%']], '0.05')}</span>
+      <span data-alpha-for="eq">${sel('alphaEq', 'Significance level (one-sided)', [['0.025', '2.5%'], ['0.05', '5%'], ['0.1', '10%']], '0.025')}</span>
+      ${sel('power', 'Power', [['0.8', '80%'], ['0.9', '90%']], '0.8')}</div>
+      <div class="f-row" data-show="bin-sup">${field('bin_sup_p1', 'Control group (%)', pct + ' value="20"')}${field('bin_sup_p2', 'Experimental group (%)', pct + ' value="30"')}</div>
+      <div class="f-row" data-show="bin-eqv">${field('bin_eqv_p', 'Expected outcome in both groups (%)', pct + ' value="70"')}${field('bin_eqv_d', 'Equivalence limit (percentage points)', pct + ' value="10"')}</div>
+      <div class="f-row" data-show="bin-noninf">${field('bin_noninf_ps', 'Standard group (%)', pct + ' value="70"')}${field('bin_noninf_pe', 'Experimental group (%)', pct + ' value="70"')}${field('bin_noninf_d', 'Non-inferiority limit (percentage points)', pct + ' value="10"')}</div>
+      <div class="f-row" data-show="cont-sup">${field('cont_sup_m1', 'Control group mean', anyN + ' value="10"')}${field('cont_sup_m2', 'Experimental group mean', anyN + ' value="12"')}${field('cont_sup_sd', 'Standard deviation', anyN + ' min="0" value="5"')}</div>
+      <div class="f-row" data-show="cont-eqv">${field('cont_eqv_sd', 'Standard deviation', anyN + ' min="0" value="5"')}${field('cont_eqv_d', 'Equivalence limit', anyN + ' min="0" value="2"')}</div>
+      <div class="f-row" data-show="cont-noninf">${field('cont_noninf_sd', 'Standard deviation', anyN + ' min="0" value="5"')}${field('cont_noninf_d', 'Non-inferiority limit', anyN + ' min="0" value="2"')}</div>
+    </fieldset>
+    <fieldset class="mode-prop"><legend>Survey</legend>
+      <div class="f-row">${field('prop_p', 'Expected proportion (%)', pct + ' value="50"', 'Use 50% if you have no estimate. It gives the largest sample.')}${field('prop_d', 'Margin of error (± percentage points)', pct + ' value="5"')}</div>
+      <div class="f-row">${sel('conf', 'Confidence level', [['1.96', '95%'], ['2.576', '99%'], ['1.645', '90%']], '1.96')}${field('prop_N', 'Population size (optional)', cnt, 'Leave empty for a large population.')}</div>
+    </fieldset>
+    <fieldset><legend>Allow for losses</legend>${field('dropout', 'Expected dropout or non-response (%)', pct + ' value="10"')}</fieldset>
+    <div class="btns"><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset</button></div>
+  </form>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Result</h2><div data-out></div></section></div>`,
+  'prisma-flow': () => `<div data-tool="prisma" class="tool"><form class="tool-form card flat block" novalidate>
+    <fieldset><legend>Identification: databases and registers</legend>
+      <div class="f-row">${field('db', 'Records from databases', cnt)}${field('reg', 'Records from registers', cnt)}</div>
+      <div class="f-row">${field('dup', 'Duplicates removed', cnt)}${field('auto', 'Removed by automation tools', cnt)}${field('rem', 'Removed for other reasons', cnt)}</div>
+    </fieldset>
+    <fieldset><legend>Screening</legend>
+      <div class="f-row">${field('exc', 'Records excluded at title and abstract', cnt)}${field('notret', 'Reports not retrieved', cnt)}</div>
+      <label class="f"><span>Reports excluded at full text, one reason per line</span><textarea name="reasons" rows="4" placeholder="Wrong population, 12&#10;Wrong outcome, 8&#10;Conference abstract only, 5"></textarea><small>Write each reason, then a comma and the number.</small></label>
+    </fieldset>
+    <fieldset><legend>Included</legend><div class="f-row">${field('studies', 'Studies included in review', cnt)}${field('reports', 'Reports of included studies', cnt)}</div></fieldset>
+    <fieldset><legend>Other methods</legend>
+      <label class="f check"><input type="checkbox" name="other"><span>I also searched websites, organisations or citations</span></label>
+      <div data-other><div class="f-row">${field('web', 'Records from websites', cnt)}${field('org', 'Records from organisations', cnt)}${field('cit', 'Records from citation searching', cnt)}</div>
+      <div class="f-row">${field('osought', 'Reports sought for retrieval', cnt)}${field('onotret', 'Reports not retrieved', cnt)}</div>
+      <label class="f"><span>Reports excluded, one reason per line</span><textarea name="oreasons" rows="3"></textarea></label></div>
+    </fieldset>
+    <div class="btns"><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear all</button></div>
+  </form>
+  <section class="card flat block tool-result"><h2>Your flow diagram</h2><p class="soft small">Records screened, reports sought and reports assessed are worked out from your numbers.</p><div class="tool-warn" data-warn role="status" hidden></div><div class="tool-svg" data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-download>Download SVG</button><button type="button" class="btn btn-ghost btn-sm" data-print>Print</button></div></section></div>`,
+  pico: () => `<div data-tool="pico" class="tool"><form class="tool-form card flat block" novalidate>
+    <fieldset><legend>Framework</legend>${sel('frame', 'Question type', [['pico', 'PICO: does a treatment or intervention work?'], ['peco', 'PECO: is an exposure linked to an outcome?'], ['pcc', 'PCC: what is known about a topic? (scoping review)']], 'pico')}</fieldset>
+    <fieldset><legend>Your question</legend>
+      <div data-field="p">${field('p', 'Population', 'type="text"', 'Who? Add synonyms after commas, e.g. adults with type 2 diabetes, T2DM')}</div>
+      <div data-field="i">${field('i', 'Intervention', 'type="text"', 'e.g. metformin')}</div>
+      <div data-field="e">${field('e', 'Exposure', 'type="text"', 'e.g. night shift work, shift work')}</div>
+      <div data-field="cn">${field('cn', 'Concept', 'type="text"', 'e.g. telemedicine, telehealth')}</div>
+      <div data-field="c">${field('c', 'Comparison', 'type="text"', 'e.g. placebo, usual care, no exposure')}</div>
+      <div data-field="o">${field('o', 'Outcome', 'type="text"', 'e.g. HbA1c, glycaemic control')}</div>
+      <div data-field="ctx">${field('ctx', 'Context', 'type="text"', 'e.g. primary care, low- and middle-income countries')}</div>
+      <div data-field="o">${field('time', 'Time frame (optional)', 'type="text"', 'e.g. 12 months')}</div>
+      <label class="f check" data-field="o"><input type="checkbox" name="searchO"><span>Include the outcome in the search</span></label>
+    </fieldset>
+    <div class="btns"><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear</button></div>
+  </form>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Your question</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div></section></div>`,
+  'risk-of-bias': () => `<div data-tool="rob" class="tool tool-rob"><div class="card flat block tool-form">
+    <label class="f"><span>Tool</span><select data-rob-tool><option value="rob2">RoB 2 (randomised trials)</option><option value="robinsi">ROBINS-I (non-randomised studies of interventions)</option></select></label>
+    <p class="soft small">Changing the tool clears the judgements but keeps the study names.</p>
+    <div data-rob-grid></div>
+    <div class="btns"><button type="button" class="btn btn-ghost btn-sm" data-rob-add>Add a study</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Start over</button></div>
+  </div>
+  <section class="card flat block tool-result"><h2>Your chart</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-download>Download SVG</button><button type="button" class="btn btn-ghost btn-sm" data-print>Print</button></div></section></div>`,
+};
+
+function toolPage(t) {
+  const depth = 2;
+  const where = `tools/${t.slug}`;
+  const used = t.steps.map((k) => {
+    const [base, slug] = k.split('/');
+    const pw = pathways.find((p) => p.base === base);
+    if (pw) { const st = pw.steps.find((x) => x.slug === slug); if (!st) errors.push(`Unknown step ${k} in tool ${t.slug}`); return st ? `<a href="${rel(`${k}/`, depth)}">${esc(pw.name)}: ${esc(st.title)}</a>` : ''; }
+    const d = designBySlug[slug];
+    if (!d) errors.push(`Unknown page ${k} in tool ${t.slug}`);
+    return d ? `<a href="${rel(`${k}/`, depth)}">${esc(d.name)}</a>` : '';
+  }).filter(Boolean);
+  const body = `
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / <a href="${rel('tools/', depth)}">Tools</a> / ${esc(t.name)}</div>
+    <div class="eyebrow">Tool</div>
+    <h1>${esc(t.name)}</h1>
+    <p class="lede">${inline(t.lede, depth, where)}</p>
+    <p class="small soft">Everything you type stays in this browser. Nothing is sent anywhere.</p>
+  </div>
+  ${toolForms[t.slug]()}
+  <section class="card flat block"><h2>Before you rely on it</h2>${list(t.notes, 'ticks prose', depth, where)}<p class="small soft">Used on: ${used.join(' · ')}</p></section>
+  <section class="card flat block" id="references"><h2>References</h2>${refsHtml(t.refs, depth, where)}</section>
+</div>`;
+  const scripts = t.slug === 'sample-size' ? ['assets/vendor/sample_size_calculators.js', 'assets/tools.js'] : ['assets/tools.js'];
+  write(`tools/${t.slug}`, layout({ title: t.name, description: t.lede, depth, body, active: 'tools', scripts }));
+}
+
+function toolsHub() {
+  const depth = 1;
+  const tiles = tools.map((t) => `<a class="tile" href="${rel(`tools/${t.slug}/`, depth)}"><span class="n">${esc(t.abbr)}</span><span><strong>${esc(t.name)}</strong><span class="s">${esc(t.short)}</span></span></a>`).join('');
+  const body = `
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Tools</div>
+    <div class="eyebrow">Tools</div>
+    <h1>Small tools for the jobs every study has.</h1>
+    <p class="lede">Each tool runs in your browser, keeps your inputs on your device, and links back to the steps where you need it. Some are built on open-source projects. See the <a href="${rel('credits/', depth)}">credits</a>.</p>
+  </div>
+  <section class="section" style="padding-top:1rem"><div class="grid tiles">${tiles}</div></section>
+</div>`;
+  write('tools', layout({ title: 'Tools', description: 'Sample size, PRISMA 2020 flow diagram, PICO question builder and risk-of-bias chart, all in the browser.', depth, body, active: 'tools' }));
+}
+
+function creditsPage() {
+  const depth = 1;
+  const rows = credits.map((c) => `<tr><td><a href="${esc(c.url)}" rel="noopener">${esc(c.name)}</a><br><span class="small soft">${esc(c.by)}</span></td><td>${esc(c.license)}</td><td>${esc(c.use)}</td></tr>`).join('');
+  const body = `
+<div class="read">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Credits</div>
+    <div class="eyebrow">Credits</div>
+    <h1>Open-source projects behind the tools.</h1>
+    <p class="lede">We looked on GitHub for projects that do similar work. This page lists what we used, how, and under which licence.</p>
+  </div>
+  <section class="card flat block"><div class="table-scroll"><table class="data"><thead><tr><th scope="col">Project</th><th scope="col">Licence</th><th scope="col">How this site uses it</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+  <section class="card flat block prose"><h2>Licence notice</h2><p>The two-group sample size formulas are from sample_size_calculators.js, copyright © 2012 Sealed Envelope Ltd, used under the MIT licence. The full notice is kept at the top of <a href="${rel('assets/vendor/sample_size_calculators.js', depth)}">the copied file</a> and in <a href="${rel('assets/vendor/sample_size_calculators.LICENSE.txt', depth)}">its licence file</a>.</p><p>Where a project is marked "idea only", no code or text was copied. The tools on this site were written from scratch and follow the published guidance cited on each tool page.</p></section>
+</div>`;
+  write('credits', layout({ title: 'Credits', description: 'Open-source projects used or credited by researchsteps.', depth, body }));
+}
+
 // ---------- home ----------
 function homePage() {
   const depth = 0;
@@ -549,7 +701,7 @@ function notFound() {
 // ---------- run ----------
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'assets'), { recursive: true });
-for (const f of readdirSync(join(root, 'assets'))) copyFileSync(join(root, 'assets', f), join(out, 'assets', f));
+cpSync(join(root, 'assets'), join(out, 'assets'), { recursive: true });
 writeFileSync(join(out, '.nojekyll'), '');
 
 homePage();
@@ -561,6 +713,9 @@ designsHub();
 designs.forEach(designPage);
 guidelinesPage();
 aboutPage();
+toolsHub();
+for (const t of tools) toolPage(t);
+creditsPage();
 glossaryPage();
 notFound();
 searchPage();
@@ -569,5 +724,5 @@ if (errors.length) {
   console.error(`Build finished with ${errors.length} problem(s):\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4;
+const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length;
 console.log(`Built ${count} pages into docs/`);

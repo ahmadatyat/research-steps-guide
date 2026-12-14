@@ -206,5 +206,97 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
   console.log(`Guideline checked on ${n} pages.`);
 }
 
+// 11. tools
+{
+  const vendor = readFileSync(join(root, 'assets/vendor/sample_size_calculators.js'), 'utf8');
+  const toolsJs = readFileSync(join(root, 'assets/tools.js'), 'utf8');
+  const openTool = (path, withVendor) => {
+    const t = open(path);
+    try { if (withVendor) t.w.eval(vendor); t.w.eval(toolsJs); } catch (e) { t.errors.push('throw: ' + e.message); }
+    return t;
+  };
+  const setVal = (w, el, v) => { el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
+  storage = {};
+
+  // sample size
+  {
+    const { w, d, errors } = openTool('tools/sample-size/', true);
+    ok(!errors.length, 'sample size: script errors ' + errors.join(' | '));
+    ok(w.SE.power.n_bin_sup(0.05, 0.1, 20, 30) === 389, 'vendored formula matches its own published test value (389)');
+    ok(w.SE.power.n_bin_sup(0.05, 0.1, 90, 95) === 579, 'vendored formula matches Pocock example (579)');
+    const out = d.querySelector('[data-out]').textContent;
+    ok(/324/.test(out) && /648/.test(out), 'binary superiority default with 10% dropout gives 324 per group, 648 total: ' + out.slice(0, 120));
+    const f = d.querySelector('[data-tool] form');
+    const mode = f.querySelector('[name="mode"]');
+    mode.value = 'prop'; mode.dispatchEvent(new w.Event('change', { bubbles: true }));
+    const out2 = d.querySelector('[data-out]').textContent;
+    ok(/428/.test(out2) && /385/.test(out2), 'single proportion 50% ±5 at 95% gives 385, 428 with 10% non-response: ' + out2.slice(0, 120));
+    ok(f.querySelector('.mode-trial').hidden && !f.querySelector('.mode-prop').hidden, 'survey mode hides trial fields');
+    mode.value = 'trial'; mode.dispatchEvent(new w.Event('change', { bubbles: true }));
+    const o = f.querySelector('[name="outcome"]'); o.value = 'cont'; o.dispatchEvent(new w.Event('change', { bubbles: true }));
+    const out3 = d.querySelector('[data-out]').textContent;
+    ok(/Per group/.test(out3) && !f.querySelector('[data-show="cont-sup"]').hidden && f.querySelector('[data-show="bin-sup"]').hidden, 'continuous outcome shows its own fields');
+  }
+
+  // PRISMA flow
+  {
+    const { w, d, errors } = openTool('tools/prisma-flow/');
+    ok(!errors.length, 'prisma: script errors ' + errors.join(' | '));
+    const f = d.querySelector('[data-tool] form');
+    const set = (n, v) => setVal(w, f.querySelector(`[name="${n}"]`), v);
+    set('db', '500'); set('reg', '20'); set('dup', '100'); set('exc', '380'); set('notret', '5');
+    set('reasons', 'Wrong population, 20\nWrong outcome, 10'); set('studies', '5'); set('reports', '5');
+    const svg = d.querySelector('[data-out] svg');
+    const txt = svg ? [...svg.querySelectorAll('text')].map((t) => t.textContent).join(' ').replace(/\u00a0/g, ' ') : '';
+    ok(svg && /Records screened \(n = 420\)/.test(txt) && /Reports sought for retrieval \(n = 40\)/.test(txt) && /assessed for eligibility \(n = 35\)/.test(txt), 'prisma diagram works out screened 420, sought 40, assessed 35');
+    ok(/Wrong population \(n = 20\)/.test(txt), 'prisma shows exclusion reasons');
+    ok(d.querySelector('[data-warn]').hidden, 'consistent numbers give no warning');
+    set('reasons', 'Wrong population, 25\nWrong outcome, 10');
+    ok(!d.querySelector('[data-warn]').hidden, 'numbers that do not add up give a warning');
+    const cb = f.querySelector('[name="other"]'); cb.checked = true; cb.dispatchEvent(new w.Event('change', { bubbles: true }));
+    set('web', '10'); set('osought', '6'); set('onotret', '1');
+    ok(/other methods/.test(d.querySelector('[data-out] svg').textContent), 'other methods column appears');
+  }
+
+  // PICO
+  {
+    const { w, d, errors } = openTool('tools/pico/');
+    ok(!errors.length, 'pico: script errors ' + errors.join(' | '));
+    const f = d.querySelector('[data-tool] form');
+    const set = (n, v) => setVal(w, f.querySelector(`[name="${n}"]`), v);
+    set('p', 'adults with type 2 diabetes, T2DM'); set('i', 'metformin'); set('c', 'placebo'); set('o', 'HbA1c');
+    const out = d.querySelector('[data-out]').textContent;
+    ok(/In adults with type 2 diabetes, does metformin, compared with placebo, change HbA1c\?/.test(out), 'pico question sentence: ' + out.slice(0, 100));
+    ok(/\("adults with type 2 diabetes" OR T2DM\)\s*AND \(metformin\)/.test(out) && !/HbA1c\)/.test(out.split('Search skeleton')[1] || ''), 'pico search skeleton leaves the outcome out by default');
+    const fr = f.querySelector('[name="frame"]'); fr.value = 'pcc'; fr.dispatchEvent(new w.Event('change', { bubbles: true }));
+    ok(f.querySelector('[data-field="i"]').hidden && !f.querySelector('[data-field="cn"]').hidden, 'PCC shows concept and hides intervention');
+  }
+
+  // Risk of bias
+  {
+    const { w, d, errors } = openTool('tools/risk-of-bias/');
+    ok(!errors.length, 'rob: script errors ' + errors.join(' | '));
+    const sels = [...d.querySelectorAll('[data-rob-grid] select[data-r="0"]')];
+    ok(sels.length === 6, 'RoB 2 row has 5 domains plus overall');
+    ['low', 'low', 'some', 'low', 'high'].forEach((v, i) => { sels[i].value = v; sels[i].dispatchEvent(new w.Event('change', { bubbles: true })); });
+    const svg = d.querySelector('[data-out] svg');
+    const filled = [...svg.querySelectorAll('circle')].filter((c) => c.getAttribute('fill') === '#b91c1c').length;
+    ok(filled >= 2, 'overall is worked out as the worst domain (high)');
+    d.querySelector('[data-rob-add]').click();
+    ok(d.querySelectorAll('[data-rob-grid] tbody tr').length === 3, 'add a study');
+    const tool = d.querySelector('[data-rob-tool]'); tool.value = 'robinsi'; tool.dispatchEvent(new w.Event('change', { bubbles: true }));
+    ok(d.querySelectorAll('[data-rob-grid] select[data-r="0"]').length === 8, 'ROBINS-I row has 7 domains plus overall');
+  }
+
+  // callouts link to tools
+  {
+    const { d } = open('journey/sampling/');
+    ok(d.querySelector('#tool a[href*="tools/sample-size/"]'), 'sampling step links to the sample size tool');
+    const sr = open('systematic-review/risk-of-bias/').d;
+    ok(sr.querySelector('#tool a[href*="tools/risk-of-bias/"]'), 'risk of bias step links to the chart tool');
+  }
+  console.log('Tools checked: sample size, PRISMA flow, PICO, risk of bias.');
+}
+
 if (fails.length) { console.log(`\n${fails.length} FAILED:\n- ` + fails.join('\n- ')); process.exit(1); }
 console.log('\nAll behavior tests passed.');

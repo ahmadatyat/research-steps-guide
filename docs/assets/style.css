@@ -242,7 +242,7 @@ details.faq p { margin: .7rem 0 0; color: var(--ink-2); }
   .layout { grid-template-columns: 1fr; }
   .toc { display: none; }
 }
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .menu-btn { display: inline-flex; }
   .nav { display: none; position: absolute; top: 100%; right: 1.25rem; left: 1.25rem; flex-direction: column; align-items: stretch; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: .5rem; box-shadow: var(--shadow); z-index: 30; }
   .nav.open { display: flex; }
@@ -393,3 +393,51 @@ details.fold[open] > .fold-body { margin-top: 1rem; }
   .flow { grid-template-columns: repeat(2, 1fr); }
   .flow-text .more { display: none; }
 }
+
+/* ---------- Tools ---------- */
+.tool-callout { display: grid; gap: .6rem; margin: 0 0 1.2rem; padding: 1rem 1.1rem; border-radius: var(--radius-lg); border: 1px dashed var(--ink-3); background: var(--surface-2); }
+.tool-callout .k { font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.tool-callout a { display: block; text-decoration: none; padding: .65rem .8rem; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); }
+.tool-callout a:hover { border-color: var(--ink-3); }
+.tool-callout a strong { display: block; }
+.tool-callout a span { display: block; color: var(--ink-2); font-size: .92rem; }
+.tool { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.2rem; align-items: start; margin-bottom: 1.2rem; }
+.tool .block { margin: 0; }
+.tool-form fieldset { border: 0; padding: 0; margin: 0 0 1.1rem; min-width: 0; }
+.tool-form [hidden] { display: none !important; }
+.tool-form legend { font-weight: 650; font-size: 1.05rem; margin-bottom: .5rem; padding: 0; }
+.f { display: block; margin: 0 0 .7rem; }
+.f > span { display: block; font-size: .9rem; font-weight: 600; margin-bottom: .25rem; }
+.f input:not([type=checkbox]), .f select, .f textarea { width: 100%; font: inherit; padding: .55rem .7rem; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); }
+.f textarea { resize: vertical; }
+.f small { display: block; color: var(--ink-3); font-size: .82rem; margin-top: .2rem; }
+.f.check { display: flex; gap: .55rem; align-items: center; }
+.f.check > span { margin: 0; font-weight: 500; }
+.f-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 .8rem; }
+.f-row > span { display: block; }
+.tool-result { position: sticky; top: 150px; }
+.tool-figs { display: flex; flex-wrap: wrap; gap: .7rem; margin: 0 0 1rem; }
+.tool-figs > div { flex: 1 1 120px; padding: .8rem 1rem; border-radius: var(--radius-md); background: var(--dark); color: #fff; }
+.tool-figs .k { display: block; font-family: var(--mono); font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: #d4d4d8; }
+.tool-figs strong { font-size: 1.9rem; letter-spacing: -0.02em; }
+.tool-warn { padding: .7rem .9rem; border-radius: 10px; background: #fef3c7; color: #78350f; margin: 0 0 1rem; }
+.tool-warn ul { margin: 0; padding-left: 1.1rem; }
+.tool-svg, .rob-svg { overflow-x: auto; background: #fff; border: 1px solid var(--line-2); border-radius: var(--radius-md); padding: .5rem; margin-bottom: 1rem; }
+.tool-svg svg, .rob-svg svg { display: block; max-width: 100%; height: auto; }
+.tool-q { font-size: 1.15rem; font-weight: 620; line-height: 1.4; }
+.tool-table { width: 100%; border-collapse: collapse; margin: 0 0 1rem; font-size: .95rem; }
+.tool-table th, .tool-table td { text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line-2); vertical-align: top; }
+.tool-pre { white-space: pre-wrap; font-family: var(--mono); font-size: .85rem; background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 10px; padding: .8rem; }
+.tool-result .k { font-family: var(--mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-2); }
+.tool-rob { grid-template-columns: 1fr; }
+.tool-rob .tool-result { position: static; }
+.rob-wrap { overflow-x: auto; }
+.rob-edit select { padding: .3rem; min-width: 7.5rem; }
+.rob-edit input { min-width: 8rem; }
+.rob-domains { columns: 2; padding-left: 0; list-style: none; margin: .5rem 0 1rem; }
+.rob-bars { display: grid; gap: .35rem; }
+.rob-bar { display: grid; grid-template-columns: 2.2rem 1fr; align-items: center; gap: .5rem; }
+.rob-bar .bar { display: flex; height: 16px; border-radius: 999px; overflow: hidden; background: var(--line-2); }
+.rob-bar .bar span { display: block; height: 100%; }
+@media (max-width: 900px) { .tool { grid-template-columns: 1fr; } .tool-result { position: static; } .rob-domains { columns: 1; } }
+@media print { .tool-form { display: none; } .tool { display: block; } .tool-result .btns { display: none; } }
