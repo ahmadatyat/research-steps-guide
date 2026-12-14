@@ -178,4 +178,76 @@
       render('start', false);
     }
   }
+
+  // ---------- printing: open folded sections first ----------
+  var opened = [];
+  window.addEventListener('beforeprint', function () {
+    opened = $$('details:not([open])');
+    opened.forEach(function (d) { d.open = true; });
+  });
+  window.addEventListener('afterprint', function () { opened.forEach(function (d) { d.open = false; }); opened = []; });
+  $$('[data-print]').forEach(function (b) { b.addEventListener('click', function () { window.print(); }); });
+
+  // ---------- glossary filter ----------
+  var gf = $('[data-gloss-filter]');
+  if (gf) {
+    var filterGloss = function () {
+      var q = gf.value.trim().toLowerCase(), shown = 0;
+      $$('.gloss').forEach(function (g) {
+        var hit = !q || g.getAttribute('data-term').indexOf(q) !== -1 || g.textContent.toLowerCase().indexOf(q) !== -1;
+        g.hidden = !hit; if (hit) shown++;
+      });
+      $$('[data-letter]').forEach(function (sec) { sec.hidden = !$('.gloss:not([hidden])', sec); });
+      $('[data-gloss-empty]').hidden = shown > 0;
+    };
+    gf.addEventListener('input', filterGloss);
+  }
+
+  // ---------- site search ----------
+  var sInput = $('[data-search-input]'), sData = $('#search-data');
+  if (sInput && sData) {
+    var docs = []; try { docs = JSON.parse(sData.textContent); } catch (e) {}
+    var status = $('[data-search-status]'), list = $('[data-search-results]');
+    var norm = function (t) { return (t || '').toLowerCase(); };
+    var snippet = function (text, words) {
+      var low = norm(text), at = -1;
+      words.some(function (w) { at = low.indexOf(w); return at !== -1; });
+      if (at === -1) return text.slice(0, 180) + (text.length > 180 ? '…' : '');
+      var start = Math.max(0, at - 70);
+      return (start ? '…' : '') + text.slice(start, start + 200) + (start + 200 < text.length ? '…' : '');
+    };
+    var run = function () {
+      var q = sInput.value.trim();
+      list.innerHTML = '';
+      if (q.length < 2) { status.textContent = 'Type at least two letters.'; return; }
+      var words = norm(q).split(/\s+/).filter(function (w) { return w.length > 1; });
+      var phrase = norm(q);
+      var scored = docs.map(function (d) {
+        var t = norm(d.t), x = norm(d.x), dd = norm(d.d), score = 0;
+        for (var i = 0; i < words.length; i++) {
+          var w = words[i], hit = false;
+          if (t.indexOf(w) !== -1) { score += 8; hit = true; }
+          if (dd.indexOf(w) !== -1) { score += 3; hit = true; }
+          var n = x.split(w).length - 1;
+          if (n) { score += Math.min(n, 10); hit = true; }
+          if (!hit) return null;
+        }
+        if (words.length > 1 && x.indexOf(phrase) !== -1) score += 10;
+        return { d: d, s: score };
+      }).filter(Boolean).sort(function (a, b) { return b.s - a.s; }).slice(0, 25);
+      status.textContent = scored.length ? scored.length + (scored.length === 25 ? '+' : '') + ' pages match.' : 'No pages match. Try fewer or simpler words.';
+      scored.forEach(function (r) {
+        var li = document.createElement('li');
+        var a = document.createElement('a'); a.href = r.d.p; a.textContent = r.d.t;
+        var p = document.createElement('p'); p.textContent = snippet(r.d.x, words);
+        li.appendChild(a); li.appendChild(p); list.appendChild(li);
+      });
+    };
+    var timer;
+    sInput.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 120); });
+    var form = $('[data-search-form]');
+    if (form) form.addEventListener('submit', function (e) { e.preventDefault(); run(); });
+    var m = /[?&]q=([^&]*)/.exec(location.search);
+    if (m) { sInput.value = decodeURIComponent(m[1].replace(/\+/g, ' ')); run(); } else status.textContent = 'Type a word or phrase.';
+  }
 })();

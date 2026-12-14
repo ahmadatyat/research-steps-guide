@@ -1,4 +1,5 @@
 import { R } from './refs.mjs';
+import { extraFamilies, extraDesigns } from './designs-extra.mjs';
 
 export const designFamilies = [
   { id: 'secondary', name: 'Secondary research', title: 'Reviews of existing studies', blurb: 'You study published studies instead of patients. Often the best first project when you have no data access.' },
@@ -8,6 +9,7 @@ export const designFamilies = [
   { id: 'tests', name: 'Tests and prognosis', title: 'How good are tests and predictions?', blurb: 'Designs built to measure accuracy or to predict outcomes, with their own reporting rules.' },
   { id: 'qualitative', name: 'Qualitative', title: 'You explore experiences and meaning', blurb: 'Words, not numbers. They answer how and why questions that surveys cannot.' },
   { id: 'improvement', name: 'Improvement', title: 'You measure care against a standard', blurb: 'Projects that check and improve local practice. Some count as research, some as service evaluation.' },
+  ...extraFamilies,
 ];
 
 export const designs = [
@@ -495,4 +497,5 @@ export const designs = [
     pitfalls: ['Choosing a topic with no clear standard.', 'Stopping after the first data collection.', 'Collecting identifiable data that the audit does not need.'],
     refs: [R.squire],
   },
+  ...extraDesigns,
 ];

@@ -20,6 +20,10 @@ export const site = {
     { q: 'What happened in one unusual patient, or a small group?', a: '[Case report](@design:case-report) or [case series](@design:case-series)' },
     { q: 'How do patients or staff experience something, and why?', a: '[Qualitative study](@design:qualitative)' },
     { q: 'Is our department meeting a known standard of care?', a: '[Clinical audit or quality improvement project](@design:clinical-audit)' },
+    { q: 'Many systematic reviews already exist. What do they say together?', a: '[Umbrella review](@design:umbrella-review)' },
+    { q: 'Do countries, regions or years with more of an exposure have more of a disease?', a: '[Ecological study](@design:ecological)' },
+    { q: 'How much does something happen, and why?', a: '[Mixed methods study](@design:mixed-methods)' },
+    { q: 'Is a new treatment or program worth its extra cost?', a: '[Health economic evaluation](@design:economic-evaluation)' },
   ],
 
   guidelineTips: [
@@ -58,6 +62,7 @@ export const site = {
       'It is not a statistics course. It tells you which questions to ask and when to ask for help.',
       'It does not replace your ethics committee, local law or your journal\'s instructions, which always win.',
       'Guidelines are updated. Check the official site of each guideline for its latest version before you submit.',
+      'Your checklist ticks, your chosen study design and the last step you opened are saved only in your own browser. Nothing is sent anywhere, and clearing your browser data removes them.',
     ],
   },
 };

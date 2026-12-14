@@ -9,6 +9,7 @@ import { journey } from '../content/journey.mjs';
 import { systematicReview } from '../content/systematic-review.mjs';
 import { designs, designFamilies } from '../content/designs.mjs';
 import { guidelines } from '../content/guidelines.mjs';
+import { glossary, glossaryRefs } from '../content/glossary.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.env.OUT || join(root, 'docs');
@@ -64,6 +65,7 @@ function inline(text, depth, where) {
 }
 
 const icon = {
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
   arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>',
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   logo: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg>',
@@ -85,7 +87,10 @@ function meterHtml(pathway, currentIndex, depth) {
   return `<div class="meter-wrap"><div class="wrap"><div class="meter-head"><a href="${rel(`${pathway.base}/`, depth)}">${esc(pathway.name)}</a><span class="meter-pos" data-pw="${pathway.base}" data-total="${pathway.steps.length}">${pos}</span></div><nav class="meter" aria-label="${esc(pathway.name)} steps"><ol>${items}</ol></nav></div></div>`;
 }
 
+let lastLayout = null;
+const searchDocs = [];
 function layout({ title, description, depth, body, active = '', meter = '' }) {
+  lastLayout = { title, description, body };
   const L = (t) => rel(t, depth);
   const cur = (k) => (active === k ? ' aria-current="page"' : '');
   const fullTitle = title ? `${title} | ${site.name}` : `${site.name} ${site.tagline}`;
@@ -114,6 +119,7 @@ function layout({ title, description, depth, body, active = '', meter = '' }) {
       <a href="${L('designs/')}"${cur('designs')}>Study designs</a>
       <a href="${L('systematic-review/')}"${cur('sr')}>Systematic reviews</a>
       <a href="${L('reporting-guidelines/')}"${cur('guidelines')}>Reporting guidelines</a>
+      <a href="${L('search/')}"${cur('search')} class="nav-search" aria-label="Search the guide">${icon.search}<span>Search</span></a>
       <a class="pill-dark" href="${L('journey/' + journey.steps[0].slug + '/')}">Start step 01</a>
     </nav>
   </div>
@@ -136,6 +142,8 @@ ${body}
       </nav>
       <nav aria-label="Reference"><span class="k">Reference</span>
         <a href="${L('reporting-guidelines/')}">Reporting guidelines</a>
+        <a href="${L('glossary/')}">Glossary</a>
+        <a href="${L('search/')}">Search</a>
         <a href="${L('about/')}">About this guide</a>
       </nav>
     </div>
@@ -148,7 +156,10 @@ ${body}
 `;
 }
 
+const plain = (h) => h.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 function write(path, html) {
+  if (path && path !== 'search' && lastLayout) searchDocs.push({ p: path + '/', t: lastLayout.title || 'Home', d: lastLayout.description || '', x: plain(lastLayout.body).slice(0, 6000) });
+  lastLayout = null;
   const file = join(out, path, 'index.html');
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);
@@ -197,7 +208,7 @@ function stepPage(pw, i) {
   }
   if (s.checklist?.length) {
     const items = s.checklist.map((t, k) => `<li><label><input type="checkbox" data-i="${k}"><span>${inline(t, depth, where)}</span></label></li>`).join('');
-    sections.push(section('checklist', 'Before you move on', `<div class="checklist" data-key="${pw.base}/${s.slug}" data-total="${s.checklist.length}"><p class="soft small">Tick each item when it is true for your project. Your ticks are saved in this browser only, and the step meter marks a step done when every item is ticked.</p><ul class="checks prose">${items}</ul><div class="check-foot"><span class="check-count" aria-live="polite">${s.checklist.length} items</span><button type="button" class="btn btn-line btn-sm" data-check-clear>Clear ticks</button></div></div>`));
+    sections.push(section('checklist', 'Before you move on', `<div class="checklist" data-key="${pw.base}/${s.slug}" data-total="${s.checklist.length}"><p class="soft small">Tick each item when it is true for your project. Your ticks are saved in this browser only, and the step meter marks a step done when every item is ticked.</p><ul class="checks prose">${items}</ul><div class="check-foot"><span class="check-count" aria-live="polite">${s.checklist.length} items</span><span class="btns"><button type="button" class="btn btn-ghost btn-sm" data-print>Print this step</button><button type="button" class="btn btn-line btn-sm" data-check-clear>Clear ticks</button></span></div></div>`));
   }
   if (s.refs?.length) sections.push(section('references', 'References and further reading', refsHtml(s.refs, depth, where), '', 'closed'));
 
@@ -307,6 +318,7 @@ function designsHub() {
     secondary: { q: 'How wide is your question?', opts: [
       { l: 'Focused: one population, intervention or exposure, and outcome', result: 'systematic-review' },
       { l: 'Broad: I want to map what has been studied and where the gaps are', result: 'scoping-review' },
+      { l: 'Several systematic reviews already exist and I want to bring them together', result: 'umbrella-review' },
     ] },
     assign: { q: 'Will your team decide who receives an intervention?', opts: [
       { l: 'Yes, we give a treatment or program to some people', next: 'randomize' },
@@ -323,6 +335,9 @@ function designsHub() {
       { l: 'Who is likely to develop an outcome', result: 'prediction-model' },
       { l: 'What happened in an unusual patient or a small group', next: 'howmany' },
       { l: 'How people experience something, and why', result: 'qualitative' },
+      { l: 'Both how much something happens and why, using numbers and interviews', result: 'mixed-methods' },
+      { l: 'Whether places or years with more of an exposure have more of an outcome, using group data only', result: 'ecological' },
+      { l: 'Whether an option is worth its cost', result: 'economic-evaluation' },
     ] },
     rare: { q: 'Is the outcome rare, or does it take many years to appear?', opts: [
       { l: 'Yes, so start from people who already have it', result: 'case-control' },
@@ -374,6 +389,56 @@ function guidelinesPage() {
   <section class="card flat block"><h2>References</h2>${refsHtml(uniq, depth, where)}</section>
 </div>`;
   write('reporting-guidelines', layout({ title: 'Reporting guidelines', description: 'Which reporting guideline, protocol guideline and appraisal tool fits each medical study type.', depth, body, active: 'guidelines' }));
+}
+
+// ---------- glossary ----------
+function glossaryPage() {
+  const depth = 1;
+  const where = 'glossary';
+  const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const sorted = [...glossary].sort((a, b) => a.t.localeCompare(b.t));
+  const letters = [...new Set(sorted.map((g) => g.t[0].toUpperCase()))];
+  const groups = letters.map((L) => `<section class="gloss-group" id="letter-${L}" data-letter><h2>${L}</h2><dl>${sorted.filter((g) => g.t[0].toUpperCase() === L).map((g) => `<div class="gloss" id="${slug(g.t)}" data-term="${esc(g.t.toLowerCase())}"><dt>${esc(g.t)}</dt><dd>${inline(g.d, depth, where)}${g.see ? ` <a class="more" href="${rel(pathFor(g.see) ?? (errors.push(`Bad glossary link ${g.see}`), ''), depth)}">Read more ${icon.right}</a>` : ''}</dd></div>`).join('')}</dl></section>`).join('');
+  const body = `
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Glossary</div>
+    <div class="eyebrow">Reference</div>
+    <h1>Research words, in plain English.</h1>
+    <p class="lede">${sorted.length} terms you will meet in papers, protocols and peer review. Each one links to the page where the idea is used.</p>
+  </div>
+  <section class="card block">
+    <label class="filter"><span class="k">Filter terms</span><input type="search" placeholder="Type a word, such as bias or odds" data-gloss-filter autocomplete="off"></label>
+    <nav class="letters" aria-label="Jump to letter">${letters.map((L) => `<a href="#letter-${L}">${L}</a>`).join('')}</nav>
+    <p class="soft small" data-gloss-empty hidden>No terms match. Try the <a href="${rel('search/', depth)}">site search</a>.</p>
+    ${groups}
+  </section>
+  <section class="card flat block"><h2>References</h2>${refsHtml(glossaryRefs, depth, where)}</section>
+</div>`;
+  write('glossary', layout({ title: 'Glossary', description: 'Plain-English definitions of common medical research terms, each linked to the step where it matters.', depth, body, active: 'glossary' }));
+}
+
+// ---------- search ----------
+function searchPage() {
+  const depth = 1;
+  const docs = searchDocs.map((d) => ({ ...d, p: rel(d.p, depth) }));
+  const json = JSON.stringify(docs).replace(/</g, '\\u003c');
+  const body = `
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Search</div>
+    <div class="eyebrow">Search</div>
+    <h1>Search the guide.</h1>
+    <p class="lede">Search every step, study design and reference page. Search runs in your browser; nothing you type is sent anywhere.</p>
+  </div>
+  <section class="card block">
+    <form class="search-form" role="search" data-search-form><label class="filter"><span class="k">Search for</span><input type="search" name="q" placeholder="For example: sample size, PROSPERO, recall bias" data-search-input autocomplete="off"></label></form>
+    <p class="soft small" data-search-status aria-live="polite">This search needs JavaScript. You can also use the <a href="${rel('glossary/', depth)}">glossary</a> or the menu.</p>
+    <ol class="search-results" data-search-results></ol>
+  </section>
+</div>
+<script type="application/json" id="search-data">${json}</script>`;
+  write('search', layout({ title: 'Search', description: 'Search the researchsteps. guide.', depth, body, active: 'search' }));
 }
 
 // ---------- about ----------
@@ -471,11 +536,13 @@ designsHub();
 designs.forEach(designPage);
 guidelinesPage();
 aboutPage();
+glossaryPage();
 notFound();
+searchPage();
 
 if (errors.length) {
   console.error(`Build finished with ${errors.length} problem(s):\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 2;
+const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4;
 console.log(`Built ${count} pages into docs/`);

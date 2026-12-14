@@ -15,5 +15,8 @@ export const guidelines = [
   { design: '[Case series](@design:case-series)', reporting: 'No single standard; CARE items and the Murad et al. framework are often used', protocol: '–', appraisal: 'JBI checklist for case series; Murad et al. tool', refs: [R.muradCase] },
   { design: '[Qualitative study](@design:qualitative)', reporting: 'COREQ (interviews and focus groups) or SRQR', protocol: '–', appraisal: 'CASP qualitative checklist; JBI checklist', refs: [R.coreq, R.srqr, R.casp] },
   { design: '[Clinical audit or quality improvement](@design:clinical-audit)', reporting: 'SQUIRE 2.0', protocol: '–', appraisal: 'Local audit standards', refs: [R.squire] },
-  { design: 'Health economic evaluation', reporting: 'CHEERS 2022', protocol: '–', appraisal: 'CHEC list; Drummond checklist', refs: [R.cheers] },
+  { design: '[Health economic evaluation](@design:economic-evaluation)', reporting: 'CHEERS 2022', protocol: '–', appraisal: 'CHEC list; Drummond checklist', refs: [R.cheers, R.drummond] },
+  { design: '[Umbrella review](@design:umbrella-review)', reporting: 'PRIOR', protocol: 'Register on PROSPERO', appraisal: 'AMSTAR 2 or ROBIS for the included reviews', refs: [R.prior, R.robis] },
+  { design: '[Mixed methods study](@design:mixed-methods)', reporting: 'GRAMMS', protocol: '–', appraisal: 'Mixed Methods Appraisal Tool (MMAT)', refs: [R.gramms, R.mmat] },
+  { design: '[Ecological study](@design:ecological)', reporting: 'STROBE items, adapted to group-level data', protocol: '–', appraisal: 'No widely agreed tool; judge confounding and the ecological fallacy', refs: [R.morgenstern] },
 ];
