@@ -739,3 +739,44 @@ details.fold.qa:not([open]) > summary { margin-bottom: 0; }
   .flow-text .more { display: none; }
   .tool { display: block; }
 }
+
+/* ================= 19. Steps that fit your study design ================= */
+.fit-box { margin-top: var(--s4); background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-md); padding: var(--s3) var(--s4); display: grid; gap: var(--s3); }
+.fit-box.is-set { border-color: var(--line); }
+.fit-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
+.fit-row .fit-sum { margin: 0; flex: 1 1 220px; }
+.fit-pick { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); font-weight: 600; font-size: var(--t-sm); }
+.fit-pick select { font: inherit; font-weight: 400; padding: .45rem .7rem; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink); max-width: 100%; }
+.fit-pick select:focus { border-color: var(--accent); outline: none; box-shadow: var(--ring); }
+.fit-note { display: flex; gap: var(--s3); align-items: flex-start; padding: var(--s3); border-radius: var(--r-sm); background: var(--surface-2); }
+.fit-note p { margin: var(--s1) 0 0; }
+.fit-note .btns { margin-top: var(--s2); }
+.fit-chip { flex: none; display: inline-block; font-family: var(--mono); font-size: var(--t-xs); letter-spacing: .06em; text-transform: uppercase; padding: .2rem .55rem; border-radius: var(--r-pill); background: var(--line-2); color: var(--ink-2); font-weight: 600; }
+.k-change .fit-chip { background: var(--accent-soft); color: var(--accent-strong); }
+.fit-note.k-change { background: var(--accent-soft); }
+.k-skip .fit-chip, .k-optional .fit-chip { background: var(--warn-bg); color: var(--warn-ink); }
+.fit-note.k-skip, .fit-note.k-optional { background: var(--warn-bg); }
+.fit-ul { list-style: none; margin: var(--s3) 0 0; padding: 0; display: grid; gap: var(--s2); }
+.fit-li { display: grid; grid-template-columns: 34px auto 1fr; gap: var(--s3); align-items: start; padding: var(--s2) 0; border-bottom: 1px solid var(--line-2); }
+.fit-li .n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: var(--t-xs); border: 2px solid var(--line); }
+.fit-li .fit-chip { margin-top: .25rem; min-width: 5.6rem; text-align: center; }
+.fit-li .fit-t a { font-weight: 600; }
+.fit-li .fit-new, .fit-li .fit-why { display: block; font-size: var(--t-sm); color: var(--ink-3); }
+.fit-li .fit-new::before { content: "For this design: "; font-weight: 600; color: var(--ink-2); }
+.fit-li.k-skip .fit-t a, .fit-li.k-optional .fit-t a { color: var(--ink-3); }
+.fit-li.k-skip .n { border-style: dashed; color: var(--ink-3); }
+/* the step bar and the tiles */
+.meter li.fit-skip .circle, .meter li.fit-optional .circle { border-style: dashed; background: var(--surface-2); color: var(--ink-3); }
+.meter li.fit-skip .label { text-decoration: line-through; opacity: .7; }
+.meter li.fit-optional .label { opacity: .75; }
+.meter li.fit-change .circle::after { content: ""; position: absolute; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); transform: translate(13px, -13px); }
+.meter li.fit-change .circle { position: relative; }
+.tile.fit-skip, .tile.fit-optional { opacity: .6; border-style: dashed; }
+.tile.fit-skip strong { text-decoration: line-through; }
+.fit-tag { display: block; margin-top: .2rem; font-size: var(--t-xs); font-weight: 600; color: var(--accent-strong); }
+.tile.fit-skip .fit-tag, .tile.fit-optional .fit-tag { color: var(--warn-ink); }
+.where-item.where-off { opacity: .55; }
+.where-fit { margin: .1rem 0 .3rem; color: var(--accent-strong); font-weight: 600; }
+.where-off .where-fit { color: var(--warn-ink); }
+.prog-list li.fit-skip, .prog-list li.fit-optional { opacity: .6; }
+@media print { .fit-box { display: none; } }

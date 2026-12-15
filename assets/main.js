@@ -45,11 +45,42 @@
     return Math.max(0, Math.min(1, f));
   }
   function isDone(key) { return fraction(key) >= 1; }
+  // How a step fits the study design saved in this browser (window.RS_FIT comes from fit-data.js).
+  function fitFor(key) {
+    var m = store.get('design', null), F = window.RS_FIT;
+    if (!m || !F || !F.fit[m.slug]) return null;
+    var i = key.indexOf('/'), pw = key.slice(0, i), st = key.slice(i + 1);
+    return (F.fit[m.slug][pw] || {})[st] || null;
+  }
+  function notNeeded(key) { var e = fitFor(key); return !!e && (e[0] === 'skip' || e[0] === 'optional'); }
+  function designName() { var m = store.get('design', null); return m ? m.name : ''; }
   function stepKeys(pw) { return $$('.meter li[data-key], [data-pkey]').map(function (el) { return el.getAttribute('data-key') || el.getAttribute('data-pkey'); }).filter(function (k, i, a) { return k.indexOf(pw + '/') === 0 && a.indexOf(k) === i; }); }
   function doneCount(pw) {
     var keys = stepKeys(pw);
     if (!keys.length) keys = Object.keys(checks).filter(function (k) { return k.indexOf(pw + '/') === 0; });
-    return keys.filter(isDone).length;
+    return keys.filter(function (k) { return !notNeeded(k) && isDone(k); }).length;
+  }
+  function paintFitMarks() {
+    var name = designName();
+    $$('.meter li[data-key]').forEach(function (li) {
+      var e = fitFor(li.getAttribute('data-key')), a = $('a', li);
+      ['fit-change', 'fit-skip', 'fit-optional'].forEach(function (c) { li.classList.remove(c); });
+      if (!a.hasAttribute('data-title')) a.setAttribute('data-title', a.getAttribute('title'));
+      var t = a.getAttribute('data-title');
+      if (e) {
+        li.classList.add('fit-' + e[0]);
+        t += e[0] === 'change' ? ' (for your ' + name + ': ' + e[1] + ')' : e[0] === 'skip' ? ' (not needed for your ' + name + ')' : ' (optional for your ' + name + ')';
+      }
+      a.setAttribute('title', t);
+    });
+    $$('.tile[data-key]').forEach(function (tile) {
+      var e = fitFor(tile.getAttribute('data-key')), tag = $('.fit-tag', tile);
+      ['fit-change', 'fit-skip', 'fit-optional'].forEach(function (c) { tile.classList.remove(c); });
+      if (!e) { if (tag) tag.remove(); return; }
+      tile.classList.add('fit-' + e[0]);
+      if (!tag) { tag = document.createElement('span'); tag.className = 'fit-tag'; $('strong', tile).parentNode.appendChild(tag); }
+      tag.textContent = e[0] === 'change' ? 'For you: ' + e[1] : e[0] === 'skip' ? 'Skip for your ' + name : 'Optional for your ' + name;
+    });
   }
 
   function paintProgress() {
@@ -59,22 +90,25 @@
       li.classList.toggle('done', f >= 1);
       li.classList.toggle('partly', f > 0 && f < 1);
     });
+    paintFitMarks();
     $$('.meter-pos').forEach(function (el) {
       if (!el.hasAttribute('data-base')) el.setAttribute('data-base', el.textContent);
-      var n = doneCount(el.getAttribute('data-pw'));
-      el.textContent = el.getAttribute('data-base') + (n ? ' · ' + n + ' done' : '');
+      var pw = el.getAttribute('data-pw'), n = doneCount(pw);
+      var skip = stepKeys(pw).filter(notNeeded).length;
+      el.textContent = el.getAttribute('data-base') + (skip ? ' · ' + skip + ' not needed for you' : '') + (n ? ' · ' + n + ' done' : '');
     });
     $$('.tile[data-key]').forEach(function (t) { var f = fraction(t.getAttribute('data-key')); t.classList.toggle('is-done', f >= 1); t.classList.toggle('is-partly', f > 0 && f < 1); });
     $$('.progress[data-pw]').forEach(function (p) {
-      var pw = p.getAttribute('data-pw'), total = +p.getAttribute('data-total');
-      var keys = $$('.tile[data-key]').map(function (t) { return t.getAttribute('data-key'); }).filter(function (k) { return k.indexOf(pw + '/') === 0; });
+      var pw = p.getAttribute('data-pw');
+      var keys = $$('.tile[data-key]').map(function (t) { return t.getAttribute('data-key'); }).filter(function (k) { return k.indexOf(pw + '/') === 0 && !notNeeded(k); }).filter(function (k, i, a) { return a.indexOf(k) === i; });
+      var total = keys.length || +p.getAttribute('data-total');
       var n = keys.filter(isDone).length, any = keys.some(function (k) { return fraction(k) > 0; });
       $('.bar span', p).style.width = Math.round(100 * n / total) + '%';
       if (any) $('.progress-text', p).textContent = n + ' of ' + total + ' steps done' + (keys.some(function (k) { var f = fraction(k); return f > 0 && f < 1; }) ? ', some partly done' : '') + '. Saved in this browser only.';
       var r = $('[data-reset]', p); if (r) r.hidden = !any;
     });
   }
-  window.RS = { store: store, fraction: fraction, paint: paintProgress, armed: function (b) { return armed(b); } };
+  window.RS = { store: store, fraction: fraction, paint: paintProgress, fit: fitFor, notNeeded: notNeeded, armed: function (b) { return armed(b); } };
 
   $$('.checklist[data-key]').forEach(function (box) {
     var key = box.getAttribute('data-key'), total = +box.getAttribute('data-total');
@@ -160,7 +194,7 @@
       var has = mine && h.parentNode.querySelector('.design-note[data-design="' + mine.slug + '"]');
       h.textContent = mine
         ? (has ? 'Your design, ' + mine.name + ', is shown first.' : 'This step has no separate note for your design, ' + mine.name + '. The advice above applies.')
-        : 'Set your study design on its guide page, or with the design finder, and its note will show first here.';
+        : 'Pick your study design at the top of this page and its note will show first here.';
     });
     $$('[data-my-design]').forEach(function (b) {
       var on = !!mine && mine.slug === b.getAttribute('data-my-design');
@@ -172,14 +206,40 @@
       s.textContent = on ? 'Saved in this browser. Step pages now show the note for this design first. Press again to clear it.' : '';
     });
   }
-  function setDesign(slug, name) { mine = { slug: slug, name: name }; store.set('design', mine); paintDesign(); }
+  function paintFitBoxes() {
+    $$('[data-fit-box]').forEach(function (box) {
+      var sel = $('[data-fit-select]', box), sum = $('[data-fit-sum]', box);
+      if (sel) sel.value = mine ? mine.slug : '';
+      var shown = false;
+      $$('.fit-note', box).forEach(function (n) { var on = !!mine && n.getAttribute('data-fit-for') === mine.slug; n.hidden = !on; if (on) shown = true; });
+      box.classList.toggle('is-set', !!mine);
+      if (sum) {
+        if (!sum.hasAttribute('data-ask')) sum.setAttribute('data-ask', sum.textContent);
+        sum.textContent = mine ? (shown ? '' : 'Saved for every page. Steps that change or drop out for it are marked.') : sum.getAttribute('data-ask');
+        sum.hidden = !sum.textContent;
+      }
+    });
+  }
+  function designChanged() {
+    paintDesign(); paintFitBoxes(); paintProgress();
+    try { document.dispatchEvent(new CustomEvent('rs-design')); } catch (e) {}
+  }
+  function setDesign(slug, name) { mine = { slug: slug, name: name }; store.set('design', mine); designChanged(); }
+  $$('[data-fit-select]').forEach(function (sel) {
+    sel.addEventListener('change', function () {
+      var v = sel.value, F = window.RS_FIT;
+      if (!v) { mine = null; store.set('design', null); designChanged(); }
+      else setDesign(v, F && F.names[v] ? F.names[v] : sel.options[sel.selectedIndex].text);
+    });
+  });
   $$('[data-my-design]').forEach(function (b) {
     b.addEventListener('click', function () {
-      if (mine && mine.slug === b.getAttribute('data-my-design')) { mine = null; store.set('design', null); paintDesign(); }
+      if (mine && mine.slug === b.getAttribute('data-my-design')) { mine = null; store.set('design', null); designChanged(); }
       else setDesign(b.getAttribute('data-my-design'), b.getAttribute('data-my-design-name'));
     });
   });
   paintDesign();
+  paintFitBoxes();
 
   // ---------- design finder ----------
   var qbox = $('[data-quiz]'), qdata = $('#quiz-data');

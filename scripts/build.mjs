@@ -16,6 +16,7 @@ import { proSteps, proNotes } from '../content/pro.mjs';
 import { examples, exampleNotice } from '../content/examples.mjs';
 import { guides, guideNotice } from '../content/guides.mjs';
 import { guideOut } from '../content/guides-out.mjs';
+import { fit, fitKinds } from '../content/fit.mjs';
 import { R as Refs } from '../content/refs.mjs';
 import { kit } from '../content/workspace.mjs';
 import { pyramid, selfTests, pubmedFilters, phases, timelineWeights, templates, practice, similarSites } from '../content/borrowed.mjs';
@@ -28,6 +29,23 @@ const EXPLICIT = process.env.EXPLICIT_INDEX === '1';
 const pathways = [journey, systematicReview];
 const designBySlug = Object.fromEntries(designs.map((d) => [d.slug, d]));
 const errors = [];
+// ---------- how each step fits each design ----------
+const pwByBase = Object.fromEntries(pathways.map((p) => [p.base, p]));
+for (const d of designs) if (!fit[d.slug]) errors.push(`No step fit for design ${d.slug}`);
+for (const [slug, f] of Object.entries(fit)) {
+  if (!designBySlug[slug]) errors.push(`Step fit for unknown design ${slug}`);
+  if (f.home && !pwByBase[f.home]) errors.push(`Unknown home pathway ${f.home} for ${slug}`);
+  for (const [base, steps] of Object.entries(f)) {
+    if (base === 'home') continue;
+    if (!pwByBase[base]) { errors.push(`Unknown pathway ${base} in fit for ${slug}`); continue; }
+    for (const [st, e] of Object.entries(steps)) {
+      if (!pwByBase[base].steps.find((x) => x.slug === st)) errors.push(`Unknown step ${base}/${st} in fit for ${slug}`);
+      if (!fitKinds[e[0]] || (e[0] === 'change' ? e.length !== 3 : e.length !== 2)) errors.push(`Bad fit entry ${base}/${st} for ${slug}`);
+    }
+  }
+}
+const homeOf = (slug) => fit[slug]?.home || 'journey';
+const fitOf = (slug, base, st) => fit[slug]?.[base]?.[st] || null;
 // Two versions from one source: Beginner at the root, Pro under pro/. Pro pages share the root assets.
 let MODE = 'beginner';
 const PRO = () => MODE === 'pro';
@@ -175,6 +193,7 @@ ${body}
     <p class="small">${esc(site.disclaimer)}</p>
   </div>
 </footer>
+<script src="${L('assets/fit-data.js')}" defer></script>
 <script src="${L('assets/main.js')}" defer></script>${scripts.map((x) => `\n<script src="${L(x)}" defer></script>`).join('')}
 </body>
 </html>
@@ -213,6 +232,53 @@ function section(id, title, inner, tag = '', fold = '', hint = '') {
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const closed = (id, title, inner, hint) => section(id, title, inner, '', 'closed', hint);
 // A small question toggle that sits right next to the thing it explains.
+// ---------- step fit: the design picker, the note on each step page, the list on each design page ----------
+function fitSelect(label = 'My study design') {
+  const groups = designFamilies.map((f) => {
+    const ds = designs.filter((d) => d.family === f.id);
+    return ds.length ? `<optgroup label="${esc(f.name)}">${ds.map((d) => `<option value="${d.slug}">${esc(d.name)}</option>`).join('')}</optgroup>` : '';
+  }).join('');
+  return `<label class="fit-pick"><span>${esc(label)}</span><select data-fit-select><option value="">Not chosen yet</option>${groups}</select></label>`;
+}
+function nextApplying(slug, pw, i) {
+  for (let j = i + 1; j < pw.steps.length; j++) {
+    const e = fitOf(slug, pw.base, pw.steps[j].slug);
+    if (!e || e[0] === 'change') return j;
+  }
+  return null;
+}
+function fitNote(d, pw, i, depth, where) {
+  const st = pw.steps[i], e = fitOf(d.slug, pw.base, st.slug), home = homeOf(d.slug);
+  const away = home !== pw.base ? pwByBase[home] : null;
+  const awayLine = away ? `<p class="small">${esc(d.name)} has its own route: <a href="${rel(`${away.base}/`, depth)}">${esc(away.name)}</a>.</p>` : '';
+  if (!e) return `<div class="fit-note k-as" data-fit-for="${d.slug}" hidden><span class="fit-chip">Applies</span><div><strong>Do this step as written.</strong>${awayLine}</div></div>`;
+  if (e[0] === 'change') return `<div class="fit-note k-change" data-fit-for="${d.slug}" hidden><span class="fit-chip">Changes</span><div><strong>For you this step is: ${esc(e[1])}</strong><p>${inline(e[2], depth, where)}</p>${awayLine}</div></div>`;
+  const j = nextApplying(d.slug, pw, i);
+  const go = j === null ? '' : `<a class="btn btn-dark btn-sm" href="${rel(`${pw.base}/${pw.steps[j].slug}/`, depth)}">Go to step ${String(j + 1).padStart(2, '0')}, the next one you need ${icon.right}</a>`;
+  const head = e[0] === 'skip' ? 'You can skip this step.' : 'This step is optional for you.';
+  return `<div class="fit-note k-${e[0]}" data-fit-for="${d.slug}" hidden><span class="fit-chip">${fitKinds[e[0]].label}</span><div><strong>${head}</strong><p>${inline(e[1], depth, where)}</p>${go ? `<div class="btns">${go}</div>` : ''}${awayLine}</div></div>`;
+}
+function fitBox(pw, i, depth, where) {
+  return `<div class="fit-box" data-fit-box>
+  <div class="fit-row">${fitSelect('Does this step fit my study?')}<p class="fit-sum small soft" data-fit-sum>Pick your study design. Some steps change or drop out for some designs.</p></div>
+  ${designs.map((d) => fitNote(d, pw, i, depth, where)).join('')}
+</div>`;
+}
+function fitList(d, depth, where) {
+  const pw = pwByBase[homeOf(d.slug)];
+  let n = { as: 0, change: 0, skip: 0, optional: 0 };
+  const rows = pw.steps.map((st, i) => {
+    const e = fitOf(d.slug, pw.base, st.slug), k = e ? e[0] : 'as';
+    n[k]++;
+    const num = String(i + 1).padStart(2, '0');
+    const link = `<a href="${rel(`${pw.base}/${st.slug}/`, depth)}">${esc(st.title)}</a>`;
+    const what = !e ? '' : e[0] === 'change' ? `<span class="fit-new">${esc(e[1])}</span>` : `<span class="fit-why">${inline(e[1], depth, where)}</span>`;
+    return `<li class="fit-li k-${k}"><span class="n">${num}</span><span class="fit-chip">${k === 'as' ? 'Applies' : fitKinds[k].label}</span><span class="fit-t">${link}${what}</span></li>`;
+  }).join('');
+  const sum = [`${n.as} as written`, n.change && `${n.change} changed`, n.skip && `${n.skip} skipped`, n.optional && `${n.optional} optional`].filter(Boolean).join(', ');
+  const inner = `<p class="small soft">${esc(pw.name)}: ${sum}. Set this as your study design and the step bar marks them for you.</p><ol class="fit-ul" role="list">${rows}</ol>`;
+  return section('which-steps', 'Which steps do I follow?', inner, '', 'open', `${pw.steps.length - n.skip} of ${pw.steps.length} steps`);
+}
 const qhelp = (question, html, cls = '') => `<details class="qhelp${cls ? ' ' + cls : ''}"><summary>${esc(question)}</summary><div class="qhelp-body">${html}</div></details>`;
 
 // ---------- features taken from similar sites (content/borrowed.mjs) ----------
@@ -421,6 +487,7 @@ function stepPage(pw, i) {
     <h1>${esc(s.title)}</h1>
     <p class="lede">${inline(s.lede, depth, where)}</p>
     ${facts ? `<div class="facts">${facts}</div>` : ''}
+    ${fitBox(pw, i, depth, where)}
   </div>
   <div class="layout">
     <article data-step-key="${pw.base}/${s.slug}" data-step-title="${esc(pw.name)}, step ${n}: ${esc(s.title)}">${sections.map((x) => x.html).join('\n')}${pager}</article>
@@ -445,6 +512,7 @@ function pathwayOverview(pw) {
     <h1>${esc(pw.title)}</h1>
     <p class="lede">${inline(pw.lede, depth, where)}</p>
     <div class="btns"><a class="btn btn-dark" href="${rel(`${pw.base}/${pw.steps[0].slug}/`, depth)}">Start at step 01 ${icon.arrow}</a></div>
+    <div class="fit-box fit-box-sm" data-fit-box><div class="fit-row">${fitSelect()}<p class="fit-sum small soft" data-fit-sum>Pick your study design and the steps that change or drop out for it are marked below.</p></div></div>
     <div class="progress" data-pw="${pw.base}" data-total="${pw.steps.length}"><div class="bar"><span></span></div><p class="progress-text small soft">Tick the checklist at the end of each step and your progress shows here. It is saved in this browser only.</p><button type="button" class="btn btn-ghost btn-sm" data-reset="${pw.base}" hidden>Reset progress</button></div>
   </div>
   ${pw.base === 'journey' ? `<section class="section tight phases" id="phases"><h2 class="sr">The five phases</h2>${phases.map((ph, k) => `<div class="phase card flat"><div class="phase-head"><span class="k">Phase ${k + 1} · Steps ${String(ph.from).padStart(2, '0')}${ph.to > ph.from ? `–${String(ph.to).padStart(2, '0')}` : ''}</span><h3>${esc(ph.name)}</h3><p>${esc(ph.d)}</p><p class="small"><strong>Milestone:</strong> ${esc(ph.milestone)}</p></div><div class="grid tiles">${pw.steps.slice(ph.from - 1, ph.to).map((st, j) => tileFor(pw, st, ph.from - 1 + j, depth)).join('')}</div></div>`).join('')}</section>` : `<section class="section tight">
@@ -466,6 +534,7 @@ function designPage(d) {
     sections.push(guidelineHtml({ heading: `${d.name} at a glance`, items: d.keySteps, idPrefix: 'key', detailTitle: 'Key steps for this design', doneLabel: 'Report it with', doneValue: rep?.v, after: `See <a href="${rel('reporting-guidelines/', depth)}">reporting guidelines</a> for the checklist and where to find it.`, depth, where }));
   }
   if (d.keySteps?.length) sections.push(section('key-steps', 'How to do it, step by step', instructionsHtml(d.keySteps, 'key', null, depth, where)));
+  sections.push(fitList(d, depth, where));
   const designTools = toolEmbeds(`designs/${d.slug}`, depth);
   sections.push(...designTools.sections);
   if (d.how?.length) sections.push(closed('how', 'How does this design work?', `<div class="prose">${d.how.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`, plural(d.how.length, 'paragraph', 'paragraphs')));
@@ -492,12 +561,12 @@ function designPage(d) {
     <h1>${esc(d.name)}</h1>
     <p class="lede">${inline(d.lede, depth, where)}</p>
     ${facts ? `<div class="facts">${facts}</div>` : ''}
-    <div class="btns">${d.pathway ? `<a class="btn btn-dark" href="${rel(pathFor(d.pathway.href), depth)}">${esc(d.pathway.label)} ${icon.arrow}</a>` : ''}${guideFor(d.slug) ? `<a class="btn btn-line" href="${rel(`guides/${guideFor(d.slug).slug}/`, depth)}">See it done: ${esc(guideFor(d.slug).field)}</a>` : ''}<button type="button" class="btn btn-line" data-my-design="${d.slug}" data-my-design-name="${esc(d.name)}">Set as my study design</button></div>
+    <div class="btns">${d.pathway ? `<a class="btn btn-dark" href="${rel(pathFor(d.pathway.href), depth)}">${esc(d.pathway.label)} ${icon.arrow}</a>` : homeOf(d.slug) !== 'journey' ? `<a class="btn btn-dark" href="${rel(`${homeOf(d.slug)}/`, depth)}">Follow the ${esc(pwByBase[homeOf(d.slug)].name.toLowerCase())} ${icon.arrow}</a>` : ''}${guideFor(d.slug) ? `<a class="btn btn-line" href="${rel(`guides/${guideFor(d.slug).slug}/`, depth)}">See it done: ${esc(guideFor(d.slug).field)}</a>` : ''}<button type="button" class="btn btn-line" data-my-design="${d.slug}" data-my-design-name="${esc(d.name)}">Set as my study design</button></div>
     <p class="small soft my-design-status" data-my-design-status></p>
   </div>
   <div class="layout">
     <article>${sections.map((x) => x.html).join('\n')}
-      <div class="callout">Every design follows the same <a href="${rel('journey/', depth)}">research journey</a>. Each step has notes for this design.</div>
+      <div class="callout">${homeOf(d.slug) === 'journey' ? `This design follows the <a href="${rel('journey/', depth)}">research journey</a>. The list above shows which of its steps change for it.` : `This design follows the <a href="${rel(`${homeOf(d.slug)}/`, depth)}">${esc(pwByBase[homeOf(d.slug)].name.toLowerCase())}</a>. The list above shows which of its steps change for it.`}</div>
     </article>
     ${tocHtml(sections)}
   </div>
@@ -1152,6 +1221,7 @@ function whereAmIPage() {
   </div>
   <div data-where>
     <section class="card flat block">
+      <div class="fit-box fit-box-sm" data-fit-box><div class="fit-row">${fitSelect()}<p class="fit-sum small soft" data-fit-sum>Pick your study design and steps you do not need are left out of the count.</p></div></div>
       <label class="f"><span>Your project is</span><select data-where-select>${pathways.map((pw) => `<option value="${pw.base}">${pw.base === 'journey' ? 'An original study (survey, cohort, trial…)' : 'A systematic review'}</option>`).join('')}</select></label>
       ${pathways.map(group).join('')}
       <div class="btns"><button type="button" class="btn btn-line btn-sm" data-where-clear>Clear my answers</button></div>
@@ -1236,6 +1306,20 @@ const termNames = (t) => {
   return m ? [m[1], m[2]] : [t];
 };
 const termData = glossary.filter((g) => !SKIP_TERMS.has(g.t)).map((g) => ({ n: termNames(g.t), d: shortDef(g.d) }));
+{
+  const data = { names: {}, home: {}, fit: {} };
+  for (const d of designs) {
+    data.names[d.slug] = d.name;
+    data.home[d.slug] = homeOf(d.slug);
+    data.fit[d.slug] = {};
+    for (const pw of pathways) {
+      const m = {};
+      for (const st of pw.steps) { const e = fitOf(d.slug, pw.base, st.slug); if (e) m[st.slug] = e[0] === 'change' ? ['change', e[1]] : [e[0]]; }
+      data.fit[d.slug][pw.base] = m;
+    }
+  }
+  writeFileSync(join(out, 'assets', 'fit-data.js'), `window.RS_FIT = ${JSON.stringify(data).replace(/</g, '\\u003c')};\n`);
+}
 writeFileSync(join(out, 'assets', 'terms-data.js'), `window.RS_TERMS = ${JSON.stringify(termData).replace(/</g, '\\u003c')};\n`);
 
 function buildAll() {

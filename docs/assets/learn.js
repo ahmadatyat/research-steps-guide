@@ -104,6 +104,13 @@
     var works = get('work', {}) || {};
     $$('[data-pkey]', prog).forEach(function (li) {
       var k = li.getAttribute('data-pkey'), f = window.RS ? window.RS.fraction(k) : (isDone(k) ? 1 : 0), w = works[k];
+      var fe = window.RS && window.RS.fit ? window.RS.fit(k) : null;
+      if (fe && fe[0] !== 'change') {
+        var m = get('design', null);
+        li.classList.add('fit-' + fe[0]);
+        $('.st', li).textContent = (fe[0] === 'skip' ? 'Not needed for ' : 'Optional for ') + (m ? m.name : 'your design');
+        return;
+      }
       stepsAll++;
       var st = $('.st', li), score = w && w.scores && w.scores.some(function (x) { return x !== null && x !== undefined; }) ? ', work scored ' + Math.round(100 * w.scores.reduce(function (a, x) { return a + (+x || 0); }, 0) / (2 * w.scores.length)) + '%' : '';
       if (f >= 1) { stepsDone++; li.classList.add('done'); st.textContent = 'Done' + score; }

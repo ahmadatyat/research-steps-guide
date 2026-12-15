@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 const root = process.argv[2];
 const js = readFileSync(join(root, 'assets/main.js'), 'utf8');
+const fitJs = readFileSync(join(root, 'assets/fit-data.js'), 'utf8');
 const fails = [];
 const ok = (cond, msg) => { if (!cond) fails.push(msg); };
 
@@ -20,7 +21,7 @@ function pages(dir, base = '') {
 
 let storage = {};
 function open(path, search = '', hash = '') {
-  const html = readFileSync(join(root, path, 'index.html'), 'utf8').replace(/<script src="[^"]*main\.js" defer><\/script>/, '');
+  const html = readFileSync(join(root, path, 'index.html'), 'utf8').replace(/<script src="[^"]*main\.js" defer><\/script>/, '').replace(/<script src="[^"]*fit-data\.js" defer><\/script>/, '');
   const errors = [];
   const vc = new VirtualConsole();
   vc.on('jsdomError', (e) => errors.push(String(e.message || e)));
@@ -31,7 +32,7 @@ function open(path, search = '', hash = '') {
   w.print = () => { w.__printed = true; };
   w.confirm = () => { throw new Error('confirm() is blocked in preview frames and must not be used'); };
   w.alert = () => { throw new Error('alert() is blocked in preview frames and must not be used'); };
-  try { w.eval(js); } catch (e) { errors.push('throw: ' + e.message); }
+  try { w.eval(fitJs); w.eval(js); } catch (e) { errors.push('throw: ' + e.message); }
   const save = () => { storage = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); storage[k] = w.localStorage.getItem(k); } };
   return { w, d: w.document, errors, save };
 }
@@ -1010,6 +1011,82 @@ let exampleCount = 0;
     storage = {};
   }
   console.log(`Guides checked: ${guides.length} guides in both versions, steps match each design, ${runs} tool runs re-checked against the real tools; kappa, outcome direction, cost-effectiveness and review overlap checked.`);
+}
+
+// Steps that fit each study design
+{
+  const { fit } = await import(join(root, '..', 'content', 'fit.mjs'));
+  const { designs } = await import(join(root, '..', 'content', 'designs.mjs'));
+  const workJs = readFileSync(join(root, 'assets/work.js'), 'utf8');
+  const learnJs = readFileSync(join(root, 'assets/learn.js'), 'utf8');
+  const fire = (w, el, t = 'change') => el.dispatchEvent(new w.Event(t, { bubbles: true }));
+  ok(designs.every((d) => fit[d.slug]), 'fit: every design has a step fit entry');
+  for (const prefix of ['', 'pro/']) {
+    storage = {};
+    // no design chosen: the picker asks, no note shows
+    const a = open(prefix + 'journey/sampling/');
+    const box = a.d.querySelector('[data-fit-box]');
+    ok(box && box.querySelectorAll('.fit-note').length === designs.length, `${prefix}fit: the sampling page has a note for each of ${designs.length} designs`);
+    ok([...box.querySelectorAll('.fit-note')].every((n) => n.hidden) && /Pick your study design/.test(box.querySelector('[data-fit-sum]').textContent), `${prefix}fit: with no design chosen it asks and shows no note`);
+    // choose a systematic review on the sampling page
+    const sel = box.querySelector('[data-fit-select]'); sel.value = 'systematic-review'; fire(a.w, sel);
+    const shown = [...box.querySelectorAll('.fit-note')].filter((n) => !n.hidden);
+    ok(shown.length === 1 && shown[0].classList.contains('k-change') && /Set the eligibility criteria/.test(shown[0].textContent), `${prefix}fit: for a systematic review, sampling becomes "Set the eligibility criteria"`);
+    ok(shown[0].querySelector('a[href*="systematic-review/protocol"]'), `${prefix}fit: the review note links to the matching review step`);
+    a.save();
+    ok(JSON.parse(storage['rs.design']).slug === 'systematic-review', `${prefix}fit: the choice is saved for every page`);
+    const ethics = a.d.querySelector('.meter li[data-key="journey/ethics"]');
+    ok(ethics.classList.contains('fit-skip') && /not needed/.test(ethics.querySelector('a').title), `${prefix}fit: the step bar marks ethics as not needed for a review`);
+    ok(a.d.querySelector('.meter li[data-key="journey/sampling"]').classList.contains('fit-change'), `${prefix}fit: the step bar marks sampling as changed`);
+    ok(/1 not needed for you/.test(a.d.querySelector('.meter-pos').textContent), `${prefix}fit: the step bar counts steps not needed: ` + a.d.querySelector('.meter-pos').textContent);
+    // case report: sampling is skipped and points to the next step it needs
+    storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }) };
+    const c = open(prefix + 'journey/sampling/');
+    const cn = [...c.d.querySelectorAll('.fit-note')].filter((n) => !n.hidden)[0];
+    ok(cn && cn.classList.contains('k-skip') && /one patient/.test(cn.textContent), `${prefix}fit: for a case report, sampling is skipped with the reason`);
+    const go = cn && cn.querySelector('a.btn');
+    ok(go && /data-gathering/.test(go.getAttribute('href')) && /step 08/i.test(go.textContent), `${prefix}fit: the skip note jumps to the next step a case report needs (08): ` + (go && go.textContent));
+    ok(c.d.querySelector('[data-fit-select]').value === 'case-report', `${prefix}fit: the picker shows the saved design on other pages`);
+    // RCT: everything applies
+    storage = { 'rs.design': JSON.stringify({ slug: 'rct', name: 'Randomized controlled trial' }) };
+    const r = open(prefix + 'journey/sampling/');
+    ok([...r.d.querySelectorAll('.fit-note')].filter((n) => !n.hidden)[0]?.classList.contains('k-as') && !r.d.querySelector('.meter li[class*="fit-"]'), `${prefix}fit: for a trial every step applies and the bar shows no marks`);
+    // the journey overview: tiles marked, progress total drops skipped steps
+    storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }) };
+    const j = open(prefix + 'journey/');
+    const skipped = Object.values(fit['case-report'].journey).filter((e) => e[0] !== 'change').length;
+    ok(j.d.querySelectorAll('.tile.fit-skip').length >= skipped && /Skip for your Case report/.test(j.d.querySelector('.tile.fit-skip .fit-tag').textContent), `${prefix}fit: journey tiles mark the ${skipped} steps a case report skips`);
+    ok(/For you:/.test(j.d.querySelector('.tile.fit-change .fit-tag').textContent), `${prefix}fit: changed tiles say what the step becomes`);
+    // where am I leaves skipped steps out
+    storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }), 'rs.where': JSON.stringify({ 'journey/research-question': 1 }) };
+    const wa = open(prefix + 'where-am-i/'); try { wa.w.eval(workJs); } catch (e) { wa.errors.push('throw: ' + e.message); }
+    ok(!wa.errors.length, `${prefix}fit where: script errors ` + wa.errors.join(' | '));
+    const wo = wa.d.querySelector('[data-where-out]').textContent;
+    ok(new RegExp(`1 of ${14 - skipped} steps done`).test(wo) && new RegExp(`${skipped} steps are left out`).test(wo), `${prefix}fit: Where am I counts only the steps a case report needs: ` + wo.slice(0, 160));
+    ok(wa.d.querySelector('.where-item[data-key="journey/sampling"]').classList.contains('where-off'), `${prefix}fit: Where am I greys out a skipped step`);
+    // reviews: Where am I opens on the review pathway
+    storage = { 'rs.design': JSON.stringify({ slug: 'scoping-review', name: 'Scoping review' }) };
+    const ws = open(prefix + 'where-am-i/'); ws.w.eval(workJs);
+    ok(ws.d.querySelector('[data-where-select]').value === 'systematic-review', `${prefix}fit: Where am I opens on the review pathway for a scoping review`);
+    ok(ws.d.querySelector('.where-item[data-key="systematic-review/certainty"]').classList.contains('where-off'), `${prefix}fit: GRADE is left out for a scoping review`);
+    // progress page
+    storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }) };
+    const pg = open(prefix + 'progress/'); try { pg.w.eval(learnJs); } catch (e) { pg.errors.push('throw: ' + e.message); }
+    ok(/Not needed for Case report/.test(pg.d.querySelector('[data-pkey="journey/sampling"] .st').textContent), `${prefix}fit: My progress says a skipped step is not needed`);
+    // design pages list the steps
+    storage = {};
+    for (const d of designs) {
+      const dp = open(prefix + `designs/${d.slug}/`);
+      const lis = dp.d.querySelectorAll('#which-steps .fit-li');
+      const home = fit[d.slug].home || 'journey';
+      ok(lis.length === (home === 'journey' ? 14 : 9), `${prefix}fit: ${d.slug} lists ${lis.length} steps of its route`);
+    }
+    const sk = open(prefix + 'designs/case-report/').d.querySelector('#which-steps');
+    ok(/Skip/.test(sk.textContent) && /Collect the records and build a timeline/.test(sk.textContent), `${prefix}fit: the case report page shows skipped and changed steps`);
+    ok(open(prefix + 'designs/umbrella-review/').d.querySelector('.page-head a.btn-dark[href*="systematic-review/"]'), `${prefix}fit: umbrella review links to the review pathway`);
+  }
+  console.log('Step fit checked: pickers, notes, step bar, tiles, Where am I, My progress and design pages, in both versions.');
+  storage = {};
 }
 
 if (fails.length) { console.log(`\n${fails.length} FAILED:\n- ` + fails.join('\n- ')); process.exit(1); }

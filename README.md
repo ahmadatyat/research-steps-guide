@@ -18,6 +18,7 @@ No dependencies. Needs Node 18 or newer.
 - `pro.mjs` holds the Pro version's decisions and reporting-checklist items for each step; `examples.mjs` holds the two worked examples (made up, for teaching).
 - `guides.mjs` holds one made-up project for every study design, each in a different field (the Guides section). `guides-out.mjs` is generated: run `node scripts/gen-guides.mjs .` with jsdom installed after changing a guide's tool inputs, and `npm test` re-runs every tool to check it.
 - Every explanation sits behind a question toggle ("Why does this step matter?", "How do I use this tool?") next to what it explains; the working parts (plans, checklists, tools) stay open.
+- `fit.mjs` says how each step fits each study design: it applies as written, changes (for a review, sampling becomes "Set the eligibility criteria"), is skipped, or is optional. Reviews follow the systematic review pathway. Pick a design on any step page and the step bar, tiles, Where am I?, My progress and time estimates follow it.
 - `assets/` holds the styles, scripts and icon. `terms.js` adds hover definitions in the Beginner version.
 
 ## Two versions

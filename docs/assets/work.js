@@ -157,7 +157,20 @@
     data.forEach(function (pw) { pw.steps.forEach(function (s) { s.pw = pw; byKey[s.key] = s; }); });
     // Pick the pathway the user has worked on, or the one they chose last time.
     var last = get('where-pw', '');
+    var homeFor = function () { var m = get('design', null), F = window.RS_FIT; return m && F && F.home[m.slug] ? F.home[m.slug] : ''; };
     if (last && data.some(function (p) { return p.base === last; })) sel.value = last;
+    else if (homeFor()) sel.value = homeFor();
+    var fitOf = function (k) { return RS.fit ? RS.fit(k) : null; };
+    function markFit() {
+      $$('.where-item', where).forEach(function (li) {
+        var e = fitOf(li.getAttribute('data-key')), note = $('.where-fit', li), off = !!e && e[0] !== 'change';
+        li.classList.toggle('where-off', off);
+        $$('input', li).forEach(function (i) { i.disabled = off; });
+        if (!e) { if (note) note.remove(); return; }
+        if (!note) { note = document.createElement('p'); note.className = 'where-fit small'; $('.where-t', li).insertAdjacentElement('afterend', note); }
+        note.textContent = e[0] === 'change' ? 'For your design: ' + e[1] : e[0] === 'skip' ? 'Not needed for your design, so it is left out.' : 'Optional for your design, so it is left out of the count.';
+      });
+    }
     var answers = get('where', {}) || {};
     $$('.where-item', where).forEach(function (li) {
       var k = li.getAttribute('data-key'), a = answers[k], f = RS.fraction(k);
@@ -167,7 +180,9 @@
     });
     function show() {
       $$('[data-where-pw]', where).forEach(function (fs) { fs.hidden = fs.getAttribute('data-where-pw') !== sel.value; });
-      var pw = data.filter(function (p) { return p.base === sel.value; })[0];
+      var pw0 = data.filter(function (p) { return p.base === sel.value; })[0];
+      var pw = { base: pw0.base, timeline: pw0.timeline, steps: pw0.steps.filter(function (s) { var e = fitOf(s.key); return !(e && e[0] !== 'change'); }) };
+      var left = pw0.steps.length - pw.steps.length;
       var f = {}, answered = 0;
       pw.steps.forEach(function (s) {
         var c = $('input[name="w-' + s.key.replace('/', '-') + '"]:checked', where);
@@ -184,7 +199,7 @@
         if (!(f[s.key] > 0)) return;
         s.must.forEach(function (m) {
           var req = byKey[m[0]];
-          if (req && f[m[0]] < 1) warns.push('<li><strong>' + esc(s.title) + '</strong> is started, but <a href="' + esc(req.href) + '">step ' + req.n + ', ' + esc(req.title) + '</a> is not done: ' + esc(m[1]) + '.</li>');
+          if (req && f[m[0]] !== undefined && f[m[0]] < 1) warns.push('<li><strong>' + esc(s.title) + '</strong> is started, but <a href="' + esc(req.href) + '">step ' + req.n + ', ' + esc(req.title) + '</a> is not done: ' + esc(m[1]) + '.</li>');
         });
       });
       var lo = 0, hi = 0, lo0 = 0, hi0 = 0;
@@ -193,7 +208,7 @@
       out.innerHTML = (cur
         ? '<div class="where-now"><span class="n">' + cur.n + '</span><div><span class="k">You are at</span><strong>Step ' + cur.n + ': ' + esc(cur.title) + '</strong><a class="btn btn-dark btn-sm" href="' + esc(cur.href) + '">Open step ' + cur.n + ' →</a></div></div>'
         : '<div class="where-now"><span class="n">✓</span><div><strong>Every step is done.</strong></div></div>') +
-        '<p>' + done.length + ' of ' + pw.steps.length + ' steps done' + (partly.length ? ', ' + partly.length + ' partly done' : '') + '.</p>' +
+        '<p>' + done.length + ' of ' + pw.steps.length + ' steps done' + (partly.length ? ', ' + partly.length + ' partly done' : '') + '.' + (left ? ' ' + left + ' step' + (left === 1 ? ' is' : 's are') + ' left out because your design does not need ' + (left === 1 ? 'it' : 'them') + '.' : '') + '</p>' +
         (warns.length ? '<div class="tool-warn"><p><strong>Done out of order.</strong> Go back to these first:</p><ul>' + warns.join('') + '</ul></div>' : '') +
         (partly.length ? '<p class="small"><strong>Partly done:</strong> ' + partly.map(function (s) { return '<a href="' + esc(s.href) + '">' + s.n + ' ' + esc(s.title) + '</a>'; }).join(', ') + '. Finish these on the way; their plans show what is left.</p>' : '') +
         '<p class="where-time"><strong>Time left: about ' + weeksText(lo, hi) + '.</strong> From scratch it would be ' + weeksText(lo0, hi0) + (saved > 0 ? ', so your work so far saves about ' + saved + ' week' + (saved === 1 ? '' : 's') + '.' : '.') + '</p>' +
@@ -211,6 +226,11 @@
       }
       show();
     });
+    document.addEventListener('rs-design', function () {
+      if (homeFor() && !get('where-pw', '')) sel.value = homeFor();
+      markFit(); show();
+    });
+    markFit();
     var clr = $('[data-where-clear]', where);
     clr.addEventListener('click', function () {
       if (!RS.armed(clr)) return;
