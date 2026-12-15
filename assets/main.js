@@ -253,6 +253,21 @@
     gf.addEventListener('input', filterGloss);
   }
 
+  // ---------- card filter (guides hub) ----------
+  var cf = $('[data-filter-cards]');
+  if (cf) {
+    var filterCards = function () {
+      var q = cf.value.trim().toLowerCase(), shown = 0;
+      $$('[data-filter-item]').forEach(function (c) {
+        var hit = !q || q.split(/\s+/).every(function (w) { return c.textContent.toLowerCase().indexOf(w) !== -1; });
+        c.hidden = !hit; if (hit) shown++;
+      });
+      $$('[data-filter-group]').forEach(function (g) { g.hidden = !$('[data-filter-item]:not([hidden])', g); });
+      var empty = $('[data-filter-empty]'); if (empty) empty.hidden = shown > 0;
+    };
+    cf.addEventListener('input', filterCards);
+  }
+
   // ---------- site search ----------
   var sInput = $('[data-search-input]'), sData = $('#search-data');
   if (sInput && sData) {

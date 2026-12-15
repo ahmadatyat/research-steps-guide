@@ -1,0 +1,228 @@
+// Guides: one made-up project for every study design, each in a different field of medicine.
+// Every hospital, team, count and result is invented for teaching.
+// Tool runs are real: `out` is what the site's own tool gives for `in`, checked by scripts/test.mjs.
+// Each guide follows its design's key steps (content/designs*.mjs), one entry per key step, in order.
+
+export const guideNotice = 'Made-up project. The hospital, the team and every number are invented to show how the site is used. Nothing here is a real finding.';
+
+// in: [label shown, form field name, value typed, value shown if different]
+export const guides = [
+  {
+    slug: 'heart-failure-rehab-review', design: 'systematic-review', field: 'Cardiology',
+    title: 'Does cardiac rehabilitation keep people with heart failure out of hospital?',
+    team: 'Two residents and a cardiologist, with help from the hospital librarian.',
+    result: 'A registered review of 21 trials, pooled for hospital admission, with GRADE certainty for each outcome.',
+    steps: [
+      { did: 'Searched PROSPERO and the Cochrane Library first. The last review stopped searching five years ago, and new trials have been published since.', why: 'An update is a real gap. A duplicate is not, and journals reject it.', tool: { slug: 'pico', page: 'systematic-review/question', in: [['Question type', 'frame', 'pico', 'PICO'], ['Population', 'p', 'adults with heart failure, chronic heart failure'], ['Intervention', 'i', 'cardiac rehabilitation, exercise training'], ['Comparison', 'c', 'usual care'], ['Outcome', 'o', 'hospital admission']] } },
+      { did: 'Wrote the protocol with eligibility, outcomes and the analysis plan, and registered it on PROSPERO before screening one record.', why: 'Registering first shows the methods were not changed after seeing the results.' },
+      { did: 'Built the search with the librarian: MEDLINE, Embase, CENTRAL and two trial registers, with no language limit.', why: 'A librarian finds terms you miss. Registers catch trials that were never published.', tool: { slug: 'prisma-flow', page: 'systematic-review/screening', in: [['Records from databases', 'db', '2310'], ['Records from registers', 'reg', '140'], ['Duplicates removed', 'dup', '690'], ['Excluded at title and abstract', 'exc', '1650'], ['Reports not retrieved', 'notret', '6'], ['Full-text exclusion reasons', 'reasons', 'Not randomised, 31\nNo heart failure diagnosis, 22\nNo admission outcome, 18\nConference abstract only, 9', '4 reasons, 80 reports'], ['Studies included', 'studies', '21'], ['Reports of included studies', 'reports', '24']] } },
+      { did: 'Both residents screened the first 200 records on their own, then checked their agreement before going on.', why: 'Low agreement early means the rules are unclear. Fixing them after 200 records is cheap; after 2,000 it is not.', tool: { slug: 'two-by-two', page: 'systematic-review/screening', in: [['Study type', 'mode', 'agree', 'Two reviewers agreeing'], ['Both said include', 'a', '18'], ['Only reviewer 1 said include', 'b', '6'], ['Only reviewer 2 said include', 'c', '4'], ['Both said exclude', 'd', '172']] } },
+      { did: 'Pooled 17 trials that reported admissions at 12 months with a random-effects model. Four trials with other time points were described, not pooled.', why: 'Mixing 3-month and 3-year admissions in one estimate would answer no clear question.' },
+      { did: 'Rated certainty with GRADE: moderate for admissions, lowered once for risk of bias because most trials could not blind participants.', why: 'Readers need to know how far to trust the pooled number, not just its size.' },
+    ],
+  },
+  {
+    slug: 'rural-telepsychiatry-scoping', design: 'scoping-review', field: 'Psychiatry',
+    title: 'What is known about video mental health care for rural adults?',
+    team: 'A psychiatry trainee, a medical student and a supervisor in rural health.',
+    result: 'An evidence map of 68 studies by country, service type and outcome, with three clear gaps.',
+    steps: [
+      { did: 'Framed the question with PCC: rural adults, telemental health, rural and remote primary care.', why: 'A broad "what is known" question fits PCC. PICO would force a comparison the topic does not have.', tool: { slug: 'pico', page: 'tools/pico', in: [['Question type', 'frame', 'pcc', 'PCC'], ['Population', 'p', 'adults in rural areas, rural adults'], ['Concept', 'cn', 'telepsychiatry, telemental health, video consultation'], ['Context', 'ctx', 'primary care']] } },
+      { did: 'Wrote a protocol following the JBI method and registered it on OSF.', why: 'PROSPERO does not take scoping reviews. OSF gives the same time-stamped record.' },
+      { did: 'Searched four databases plus government and NGO reports, because many rural services are only described there.', why: 'Grey literature is part of the map. Leaving it out would hide the services that exist.', tool: { slug: 'prisma-flow', page: 'tools/prisma-flow', in: [['Records from databases', 'db', '1480'], ['Records from registers', 'reg', '0'], ['Duplicates removed', 'dup', '402'], ['Excluded at title and abstract', 'exc', '902'], ['Reports not retrieved', 'notret', '9'], ['Full-text exclusion reasons', 'reasons', 'Not rural, 41\nNot mental health, 33\nOpinion piece without data, 18', '3 reasons, 92 reports'], ['Studies included', 'studies', '68'], ['Reports of included studies', 'reports', '75']] } },
+      { did: 'Built a charting form, tried it on five studies, and added two columns the pilot showed were missing: who delivered care and internet access.', why: 'A form that has not been tried always misses something. Five studies were enough to find it.' },
+      { did: 'Presented a map: a table and a heat grid of service type against outcome, with the empty cells named as gaps.', why: 'A scoping review shows where evidence is, not what works. The gaps are the main result.' },
+    ],
+  },
+  {
+    slug: 'vaccine-sms-trial', design: 'rct', field: 'Paediatrics',
+    title: 'Do text-message reminders help infants finish their vaccines on time?',
+    team: 'A paediatric registrar, two nurses from the vaccination clinic and a statistician.',
+    result: 'A registered two-arm trial of 460 families. Reminders raised on-time completion from 72% to 84%.',
+    steps: [
+      { did: 'Registered the trial on ClinicalTrials.gov, with the primary outcome and its time point, before the first family was enrolled.', why: 'Journals that follow ICMJE will not publish a trial registered after enrolment started.' },
+      { did: 'Calculated the sample size from the clinic\'s last-year completion rate of 70%, hoping to reach 82%, and enrolled 460 families.', why: 'The control figure came from the clinic\'s own records. The 12-point gain was the smallest change the clinic said was worth the cost.', tool: { slug: 'sample-size', page: 'designs/rct', in: [['Calculation', 'mode', 'trial', 'Compare two groups'], ['Outcome', 'outcome', 'bin', 'Binary'], ['Trial type', 'design', 'sup', 'Superiority'], ['Significance level', 'alphaSup', '0.05', '5%'], ['Power', 'power', '0.8', '80%'], ['Control group (%)', 'bin_sup_p1', '70'], ['Experimental group (%)', 'bin_sup_p2', '82'], ['Expected dropout (%)', 'dropout', '15']] } },
+      { did: 'The statistician made the random list; the clinic receptionist got each allocation from a web system only after the family agreed to take part.', why: 'If the person enrolling can see the next allocation, they can steer families. Hiding it protects the comparison.' },
+      { did: 'Families and nurses knew who got texts, so the person who checked the vaccine records did not.', why: 'You cannot hide a text message, but you can blind the outcome assessor.' },
+      { did: 'Analysed all 460 families in the group they were randomised to, including the 9 whose phones stopped working.', why: 'Dropping them would break randomisation and flatter the reminders.', tool: { slug: 'two-by-two', page: 'designs/rct', in: [['Study type', 'mode', 'cohort', 'Cohort study or trial'], ['The outcome is', 'goal', 'good', 'Something wanted'], ['Reminders, completed on time', 'a', '193'], ['Reminders, not on time', 'b', '37'], ['Usual care, completed on time', 'c', '166'], ['Usual care, not on time', 'd', '64']] } },
+    ],
+  },
+  {
+    slug: 'icu-line-infection-campaign', design: 'quasi-experimental', field: 'Critical care',
+    title: 'Did a line-care campaign cut bloodstream infections in our ICU?',
+    team: 'An ICU nurse educator, an infection control doctor and two residents.',
+    result: 'A controlled interrupted time series over 24 months in two ICUs, analysed by segmented regression.',
+    steps: [
+      { did: 'Used the surgical ICU, which had no campaign, as a comparison for the medical ICU.', why: 'Infections were already falling across the hospital. Without a comparison, the campaign would take credit for that.', tool: { slug: 'pico', page: 'tools/pico', in: [['Question type', 'frame', 'pico', 'PICO'], ['Population', 'p', 'adults with central venous catheters in intensive care'], ['Intervention', 'i', 'a central line care bundle, line care campaign'], ['Comparison', 'c', 'usual line care'], ['Outcome', 'o', 'central line-associated bloodstream infection']] } },
+      { did: 'Counted infections per 1,000 line-days every month for 12 months before and 12 after.', why: 'Many time points show the trend before the change. Two numbers, before and after, cannot.' },
+      { did: 'Recorded case mix and staffing each month, because a sicker or busier month brings more infections.', why: 'Things that change at the same time as the campaign can fake its effect.' },
+      { did: 'Used the same infection definition (CDC NHSN) and the same two infection control nurses throughout.', why: 'A new definition halfway through would change the counts without any real change in infections.' },
+    ],
+    gap: 'The site has no rate or time-series tool. The team used R with the statistician for infections per line-day and segmented regression.',
+  },
+  {
+    slug: 'gdm-macrosomia-cohort', design: 'cohort', field: 'Obstetrics',
+    title: 'Are babies of mothers with gestational diabetes more often born large?',
+    team: 'Two obstetrics residents and a midwife researcher, using the hospital birth records.',
+    result: 'A retrospective cohort of 4,000 births. Macrosomia was about twice as common after gestational diabetes.',
+    steps: [
+      { did: 'Wrote the definitions first: gestational diabetes by the hospital\'s glucose test rule, macrosomia as birth weight of 4,000 g or more, follow-up until birth.', why: 'Two people reading the same record must reach the same answer. Loose definitions make that impossible.' },
+      { did: 'Included only women without diabetes before pregnancy, booked before 20 weeks.', why: 'Everyone must start free of the exposure being studied, or the groups are not comparable.' },
+      { did: 'Built an extraction form and both residents tried it on the same 10 records. They disagreed on 3, all about which glucose test counted, and fixed the rule.', why: 'The pilot found the problem in a day. Finding it after 4,000 records would mean starting again.' },
+      { did: 'Recorded how many records lacked birth weight (2%) and planned multiple imputation as a check.', why: 'Missing data are rarely random. Saying how much is missing, and why, is what reviewers ask first.' },
+      { did: 'Chose confounders in advance from the literature: maternal BMI, age, parity and smoking.', why: 'Picking adjustment variables after seeing results lets you choose the answer you like.', tool: { slug: 'two-by-two', page: 'designs/cohort', in: [['Study type', 'mode', 'cohort', 'Cohort study or trial'], ['The outcome is', 'goal', 'bad', 'An event to prevent'], ['Gestational diabetes, macrosomia', 'a', '63'], ['Gestational diabetes, no macrosomia', 'b', '357'], ['No diabetes, macrosomia', 'c', '286'], ['No diabetes, no macrosomia', 'd', '3294']] } },
+    ],
+  },
+  {
+    slug: 'gbs-campylobacter-case-control', design: 'case-control', field: 'Neurology',
+    title: 'Is a recent gut infection linked to Guillain-Barré syndrome in our region?',
+    team: 'A neurology registrar, a microbiologist and a public health trainee.',
+    result: 'A case-control study of 120 cases and 360 controls. Recent Campylobacter infection was much more common in cases.',
+    steps: [
+      { did: 'Defined cases with the Brighton criteria, level 1 or 2 only, confirmed by a neurologist.', why: 'A strict definition keeps people without the disease out of the case group.' },
+      { did: 'Took three controls per case from patients admitted to the same hospitals for fractures and elective surgery.', why: 'Controls must come from the same population that produced the cases, or the comparison means nothing.' },
+      { did: 'Matched only on age group and sex, and not on area, because area was linked to the exposure.', why: 'Matching on something tied to the exposure hides the very link you want to see.' },
+      { did: 'Tested stored blood for Campylobacter antibodies in both groups, in one lab, with staff blind to case status.', why: 'Asking cases to remember an old stomach upset would cause recall bias. A lab test does not.', tool: { slug: 'two-by-two', page: 'designs/case-control', in: [['Study type', 'mode', 'cc', 'Case-control study'], ['Recent infection, cases', 'a', '31'], ['Recent infection, controls', 'b', '18'], ['No recent infection, cases', 'c', '89'], ['No recent infection, controls', 'd', '342']] } },
+    ],
+  },
+  {
+    slug: 'myopia-screen-time-survey', design: 'cross-sectional', field: 'Ophthalmology',
+    title: 'How common is myopia in our schoolchildren, and is screen time linked to it?',
+    team: 'An ophthalmology resident, two optometrists and the school health team.',
+    result: 'Eye tests in 560 children from six schools. Myopia was found in 31%, and more often in heavy screen users.',
+    steps: [
+      { did: 'Defined the target population as children aged 10 to 12, and used the six schools\' class lists, 4,200 children, as the sampling frame.', why: 'Without a list of everyone eligible you cannot take a random sample or work out a response rate.' },
+      { did: 'Sized the study to estimate prevalence within ±4 points, using 30% from a nearby city study and allowing 15% absence.', why: 'The precision you need decides the sample. The source of the 30% goes into the protocol.', tool: { slug: 'sample-size', page: 'designs/cross-sectional', in: [['Calculation', 'mode', 'prop', 'Estimate one proportion'], ['Expected proportion (%)', 'prop_p', '30'], ['Margin of error (±)', 'prop_d', '4'], ['Confidence level', 'conf', '1.96', '95%'], ['Population size', 'prop_N', '4200'], ['Expected non-response (%)', 'dropout', '15']] } },
+      { did: 'Measured myopia with cycloplegic refraction, not a questionnaire, and asked about screen time with a published, tested questionnaire.', why: 'Asking parents whether a child is short-sighted misses many cases. The eye test is the standard.' },
+      { did: 'Sampled 620 children, more than the 531 needed, and tracked consent each day; 560 were tested (90%).', why: 'A low response rate can make a prevalence wrong in either direction. Reporting it lets readers judge.', tool: { slug: 'two-by-two', page: 'designs/cohort', in: [['Study type', 'mode', 'cohort', 'Cohort study or trial'], ['The outcome is', 'goal', 'bad', 'An event to prevent'], ['3 hours or more of screens, myopia', 'a', '98'], ['3 hours or more, no myopia', 'b', '142'], ['Under 3 hours, myopia', 'c', '76'], ['Under 3 hours, no myopia', 'd', '244']] } },
+    ],
+    gap: 'For a cross-sectional study the 2×2 tool says "risk" and "risk ratio". Read them as prevalence and prevalence ratio.',
+  },
+  {
+    slug: 'dress-case-report', design: 'case-report', field: 'Dermatology',
+    title: 'A severe drug rash that started eight weeks after a new medicine',
+    team: 'A dermatology resident and the consultant who looked after the patient.',
+    result: 'A CARE-compliant case report with a timeline figure, written consent and no identifying details.',
+    steps: [
+      { did: 'Searched PubMed for the drug and DRESS. Fewer than ten reports described a start this late, so the timing was the useful point.', why: 'A case report must teach something. Reporting a well-known reaction adds little.' },
+      { did: 'Got written consent for publication from the patient on the journal\'s own form before writing.', why: 'Journals require it. Removing the name is not enough, because a patient can recognise their own story.' },
+      { did: 'Followed the CARE checklist and drew a timeline: start of the drug, first symptoms, tests, treatment and follow-up.', why: 'The timeline shows the late start at a glance, which is the reason the case matters.' },
+      { did: 'Removed dates, the hospital name and the patient\'s job, and cropped the skin photos.', why: 'Rare cases are easy to recognise. Small details together can identify a person.' },
+    ],
+  },
+  {
+    slug: 'scooter-injury-series', design: 'case-series', field: 'Emergency medicine',
+    title: 'What injuries do e-scooter riders bring to our emergency department?',
+    team: 'Two emergency medicine residents and a trauma surgeon.',
+    result: 'A series of 214 consecutive patients over one year, with injury pattern, helmet use and 30-day outcome for each.',
+    steps: [
+      { did: 'Included every e-scooter injury seen in 12 months, found by searching triage notes, not only the cases the team remembered.', why: 'Remembered cases are the dramatic ones. Taking all of them in a row avoids a picture that is worse than reality.' },
+      { did: 'Used one extraction form for all 214 records: age, mechanism, helmet, alcohol, injuries, operation and admission.', why: 'The same fields for every patient make the numbers comparable and the table possible.' },
+      { did: 'Recorded what happened at 30 days for every patient, including the 19 who were sent home and called back by phone.', why: 'A series that only reports the patients who stayed hides the outcome of the rest.' },
+    ],
+  },
+  {
+    slug: 'pocus-forearm-fracture', design: 'diagnostic-accuracy', field: 'Paediatric emergency',
+    title: 'How accurate is bedside ultrasound for forearm fractures in children?',
+    team: 'A paediatric emergency fellow, two trained ultrasound users and a radiologist.',
+    result: 'A STARD study of 180 children. Ultrasound missed 5 of 81 fractures.',
+    steps: [
+      { did: 'Recruited consecutive children with a painful, swollen forearm, the group that would get the scan in real life.', why: 'Testing on clear fractures and healthy children makes any test look better than it is.' },
+      { did: 'Every child had an X-ray, whatever the ultrasound showed.', why: 'If only positive scans get the reference test, missed fractures are never found.' },
+      { did: 'The person doing the ultrasound did not see the X-ray, and the radiologist did not see the scan result.', why: 'Knowing one result changes how you read the other.' },
+      { did: 'Set "a break in the cortex on any view" as positive before the first scan.', why: 'Choosing the cut-off after seeing the data makes accuracy look higher than it will be.', tool: { slug: 'two-by-two', page: 'designs/diagnostic-accuracy', in: [['Study type', 'mode', 'diag', 'Diagnostic test'], ['Scan positive, fracture', 'a', '76'], ['Scan positive, no fracture', 'b', '6'], ['Scan negative, fracture', 'c', '5'], ['Scan negative, no fracture', 'd', '93']] } },
+    ],
+  },
+  {
+    slug: 'aki-cardiac-surgery-model', design: 'prediction-model', field: 'Nephrology',
+    title: 'Can we predict who gets kidney injury after heart surgery?',
+    team: 'A nephrology fellow, an anaesthetist and a statistician.',
+    result: 'An external validation of an existing model in 1,450 patients, with calibration, not a new model.',
+    steps: [
+      { did: 'Searched for existing models first and found several. The plan changed from building a new one to testing the best one on local patients.', why: 'Most new models are never used. Checking one that exists on your patients is often more useful.' },
+      { did: 'Counted the outcome events with the statistician: 162 cases of kidney injury, enough for a validation study.', why: 'Too few events make any accuracy figure unreliable.' },
+      { did: 'Kept to predictors known before the operation, as the original model did.', why: 'A model that needs information from after surgery cannot help decide anything before it.' },
+      { did: 'Reported the C-statistic with a calibration plot, and found the model over-predicted risk in low-risk patients.', why: 'A model can rank patients well and still give wrong risks. Calibration shows that.' },
+    ],
+    gap: 'The site has no sample size tool for prediction models. The statistician used the published criteria by Riley and colleagues.',
+  },
+  {
+    slug: 'home-dying-carers-interviews', design: 'qualitative', field: 'Palliative care',
+    title: 'How do family carers experience looking after a dying person at home?',
+    team: 'A palliative care doctor, a nurse researcher and a medical student.',
+    result: 'Interviews with 16 carers, analysed by reflexive thematic analysis, giving four themes.',
+    steps: [
+      { did: 'Chose reflexive thematic analysis, because the question was about shared experience, not building a theory.', why: 'The approach has to fit the question. Grounded theory would have been more work for a question it was not built for.' },
+      { did: 'Wrote an interview guide with six open questions and tried it with two carers. One question about money upset people and was reworded.', why: 'A pilot shows which questions work. Here it also protected later participants.' },
+      { did: 'Recorded each interview with written consent, transcribed it word for word and removed names.', why: 'You analyse what people said, not your memory of it.' },
+      { did: 'Two researchers coded the first four transcripts each on their own, then met to agree on a codebook.', why: 'In this approach the second coder is there to question your reading, not to agree on a number.' },
+    ],
+  },
+  {
+    slug: 'vte-prophylaxis-audit', design: 'clinical-audit', field: 'Surgery',
+    title: 'Do our surgical patients get blood-clot prevention as the guideline says?',
+    team: 'Two surgical residents and the ward pharmacist.',
+    result: 'Prophylaxis rose from 74% to 92% after two changes, shown by a re-audit.',
+    steps: [
+      { did: 'Took the standard from the national guideline: a risk assessment and, if needed, prophylaxis within 14 hours of admission, target 95%.', why: 'An audit measures care against a standard someone else set. Without one, it is just a count.' },
+      { did: 'Asked the hospital research office. They classed it as audit, so it needed audit registration but not ethics review.', why: 'Only the hospital can decide. Writing down their answer protects you later.' },
+      { did: 'Sized the baseline sample to estimate compliance within ±8 points, then checked 96 consecutive admissions.', why: 'Consecutive notes avoid picking the easy ones. The calculation shows the sample is big enough to be useful.', tool: { slug: 'sample-size', page: 'tools/sample-size', in: [['Calculation', 'mode', 'prop', 'Estimate one proportion'], ['Expected proportion (%)', 'prop_p', '80'], ['Margin of error (±)', 'prop_d', '8'], ['Confidence level', 'conf', '1.96', '95%'], ['Population size', 'prop_N', '600'], ['Expected non-response (%)', 'dropout', '0']] } },
+      { did: 'Presented 74% at the surgical meeting. The team agreed two changes: a prompt in the admission form and a pharmacist check.', why: 'Changes the team chose itself are the ones that last.' },
+      { did: 'Re-audited 96 admissions three months later.', why: 'Without a re-audit you do not know whether the change worked. That is the "closing the loop" in an audit cycle.', tool: { slug: 'two-by-two', page: 'tools/two-by-two', in: [['Study type', 'mode', 'cohort', 'Cohort study or trial'], ['The outcome is', 'goal', 'good', 'Something wanted'], ['Re-audit, prophylaxis given', 'a', '88'], ['Re-audit, not given', 'b', '8'], ['Baseline, prophylaxis given', 'c', '71'], ['Baseline, not given', 'd', '25']] } },
+    ],
+  },
+  {
+    slug: 'exercise-depression-umbrella', design: 'umbrella-review', field: 'Mental health',
+    title: 'What do systematic reviews, taken together, say about exercise for depression?',
+    team: 'A psychiatry resident, a sports medicine doctor and a librarian.',
+    result: 'An umbrella review of 19 systematic reviews, with an overlap map and AMSTAR 2 ratings.',
+    steps: [
+      { did: 'Checked that enough reviews existed: more than a dozen, with conflicting conclusions.', why: 'An umbrella review needs many reviews to bring together. Conflict between them is the reason to do one.', tool: { slug: 'pico', page: 'tools/pico', in: [['Question type', 'frame', 'pico', 'PICO'], ['Population', 'p', 'adults with depression'], ['Intervention', 'i', 'exercise, physical activity'], ['Comparison', 'c', 'usual care, no exercise'], ['Outcome', 'o', 'depressive symptoms']] } },
+      { did: 'Registered the protocol on PROSPERO, which accepts umbrella reviews.', why: 'Registration makes the choice of reviews and outcomes public before the work starts.' },
+      { did: 'Searched for systematic reviews only, with a review filter, in four databases.', why: 'The unit of an umbrella review is the review, not the trial.', tool: { slug: 'prisma-flow', page: 'tools/prisma-flow', in: [['Records from databases', 'db', '640'], ['Records from registers', 'reg', '0'], ['Duplicates removed', 'dup', '188'], ['Excluded at title and abstract', 'exc', '391'], ['Reports not retrieved', 'notret', '2'], ['Full-text exclusion reasons', 'reasons', 'Not a systematic review, 21\nNo depression outcome, 12\nReplaced by an update, 7', '3 reasons, 40 reports'], ['Studies included', 'studies', '19'], ['Reports of included studies', 'reports', '19']] } },
+      { did: 'Listed every trial in every review in one matrix: 19 reviews, 112 different trials, 200 inclusions in all. Overlap was slight overall, but high among the six reviews of aerobic exercise.', why: 'The same trials appear in many reviews. Counting them twice makes the evidence look bigger than it is.', tool: { slug: 'overlap', page: 'designs/umbrella-review', in: [['Reviews (c)', 'c', '19'], ['Different primary studies (r)', 'r', '112'], ['Total inclusions (N)', 'n', '200']] } },
+      { did: 'Rated each review with AMSTAR 2, in pairs.', why: 'A low-quality review should not weigh the same as a careful one.' },
+      { did: 'Summarised by population and said plainly where reviews disagreed and why: mostly different control groups.', why: 'Explaining disagreement is the main value an umbrella review adds.' },
+    ],
+  },
+  {
+    slug: 'pm25-asthma-ecological', design: 'ecological', field: 'Environmental health',
+    title: 'Do districts with dirtier air have more child asthma admissions?',
+    team: 'A public health resident, an environmental scientist and a paediatrician.',
+    result: 'An ecological study of 40 districts over five years, with conclusions kept at the district level.',
+    steps: [
+      { did: 'Chose the district as the unit, because air monitors and admission counts are both kept by district.', why: 'The unit should match where the data really exist, not where you wish they did.' },
+      { did: 'Used the same five years and the same admission codes for all 40 districts, with yearly mean PM2.5 from the national monitoring network.', why: 'Districts must be measured the same way, or differences come from the data, not the air.' },
+      { did: 'Collected district smoking rates, income and the share of children, because these differ between districts and affect asthma.', why: 'Group-level confounders are the main threat in this design.' },
+      { did: 'Used Poisson regression with the number of children as the offset, with the statistician.', why: 'Counts of admissions in groups of different sizes need a model built for rates.' },
+      { did: 'Wrote "districts with higher PM2.5 had higher admission rates", not "children exposed to PM2.5 are more likely to be admitted".', why: 'A link between groups may not hold for individuals. That is the ecological fallacy.' },
+    ],
+    gap: 'The site has no regression tool. The team ran the model in R.',
+  },
+  {
+    slug: 'hypertension-adherence-mixed', design: 'mixed-methods', field: 'Primary care',
+    title: 'How many patients skip their blood pressure tablets, and why?',
+    team: 'A family medicine resident, a pharmacist and a qualitative researcher.',
+    result: 'A survey of 300 patients, then interviews with 14, joined in a table that explains the numbers.',
+    steps: [
+      { did: 'Wrote down why both were needed: the survey says how many skip doses; it cannot say why.', why: 'Mixed methods must answer something neither part answers alone. Otherwise it is two studies stapled together.' },
+      { did: 'Chose an explanatory sequential design: survey first, then interviews with people chosen from the survey results.', why: 'The order follows the question. The numbers came first, then the reasons behind them.' },
+      { did: 'Sized the survey on its own terms. With no good local estimate they used 50%, which gives the largest sample.', why: 'Each part is judged by its own standards. A weak survey cannot be saved by good interviews.', tool: { slug: 'sample-size', page: 'tools/sample-size', in: [['Calculation', 'mode', 'prop', 'Estimate one proportion'], ['Expected proportion (%)', 'prop_p', '50'], ['Margin of error (±)', 'prop_d', '6'], ['Confidence level', 'conf', '1.96', '95%'], ['Population size', 'prop_N', '1900'], ['Expected non-response (%)', 'dropout', '20']] } },
+      { did: 'Planned the meeting point: interviewees picked from people who scored low on adherence, and a joint display linking each survey finding to the themes.', why: 'If you do not plan where the parts meet, they never do.' },
+      { did: 'Reported the joint display and what each part added, not just the survey and the interviews one after the other.', why: 'Reviewers look for the integration. It is the reason the design exists.' },
+    ],
+  },
+  {
+    slug: 'knee-physio-cost-effectiveness', design: 'economic-evaluation', field: 'Orthopaedics',
+    title: 'Is extra home physiotherapy after knee replacement worth its cost?',
+    team: 'An orthopaedic resident, a physiotherapist and a health economist.',
+    result: 'A cost-utility analysis alongside a trial. About 15,800 per QALY, but the decision is sensitive to costs.',
+    steps: [
+      { did: 'Took the health system\'s perspective: costs to the hospital and community services, not patients\' travel.', why: 'The perspective decides which costs count. Say it first, because readers judge everything after it.' },
+      { did: 'Compared enhanced home physiotherapy with standard outpatient physiotherapy, over 12 months.', why: 'The comparator is what happens now. A year covers recovery from the operation.' },
+      { did: 'Measured costs from service records and quality of life with the EQ-5D-5L at four time points, turned into QALYs.', why: 'QALYs let a payer compare this with other uses of the same money.' },
+      { did: 'Calculated the incremental cost, effect, ICER and net benefit at the payer\'s threshold.', why: 'The ICER is the cost of each extra unit of health. The net benefit says directly whether it is worth it.', tool: { slug: 'cost-effect', page: 'designs/economic-evaluation', in: [['New option', 'newName', 'Enhanced home physio'], ['Comparator', 'oldName', 'Standard physio'], ['Mean cost, new', 'newCost', '2140'], ['Mean cost, comparator', 'oldCost', '1760'], ['Mean effect, new', 'newEff', '0.736'], ['Mean effect, comparator', 'oldEff', '0.712'], ['Effect unit', 'unit', 'QALYs'], ['Currency', 'cur', 'GBP'], ['Threshold', 'wtp', '20000'], ['Cost change to test (±%)', 'swing', '30']] } },
+      { did: 'Tested uncertainty: a 30% change in the cost difference turned "worth it" into "not worth it", so they ran a probabilistic analysis too.', why: 'A single ICER hides how fragile the answer is. The sensitivity check showed this one was close to the line.' },
+    ],
+  },
+];

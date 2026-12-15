@@ -25,6 +25,7 @@
       <a href="../../systematic-review/">Systematic reviews</a>
       <a href="../../reporting-guidelines/">Reporting guidelines</a>
       <a href="../../tools/" aria-current="page">Tools</a>
+      <a href="../../guides/">Guides</a>
       <a href="../../search/" class="nav-search" aria-label="Search the guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span></a>
       <a class="pill-dark" href="../../journey/research-question/">Start step 01</a>
     </nav>
@@ -41,7 +42,7 @@
     <p class="lede">Get a first estimate of how many participants you need. Use it to plan and to talk to your statistician, not to replace them.</p>
     <p class="small soft">Runs in your browser. Nothing you type is sent anywhere.</p>
   </div>
-  <div class="tool-host"><ol class="tool-guide" aria-label="How to use this tool"><li>Pick what you are planning: comparing two groups, or estimating one proportion.</li><li>Type the numbers from your literature review, such as the expected rates.</li><li>Press Calculate, then copy the result and every input into your protocol.</li></ol><div data-tool="sample-size" class="tool"><form class="tool-form card flat block" novalidate>
+  <div class="tool-host"><details class="qhelp tool-help"><summary>How do I use this tool?</summary><div class="qhelp-body"><ol class="tool-guide" aria-label="How to use this tool"><li>Pick what you are planning: comparing two groups, or estimating one proportion.</li><li>Type the numbers from your literature review, such as the expected rates.</li><li>Press Calculate, then copy the result and every input into your protocol.</li></ol></div></details><div data-tool="sample-size" class="tool"><form class="tool-form card flat block" novalidate>
     <div class="tool-example"><span>Filled with an example: 20% vs 30% event rate. Change any number.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <fieldset><legend>What are you planning?</legend>
       <label class="f"><span>Calculation</span><select name="mode"><option value="trial" selected>Compare two groups (trial)</option><option value="prop">Estimate one proportion (survey)</option></select></label>
@@ -70,8 +71,8 @@
   </form>
   <section class="card flat block tool-result" aria-live="polite"><h2>Result</h2><div data-out></div></section></div></div>
   <p class="small soft">Also on: <a href="../../journey/sampling/">Research journey: Plan sampling and sample size</a> · <a href="../../designs/rct/">Randomized controlled trial</a> · <a href="../../designs/cross-sectional/">Cross-sectional study</a> · <a href="../../designs/quasi-experimental/">Quasi-experimental study</a></p>
-  <details class="block card flat fold" id="notes"><summary><h2>Before you rely on it</h2><span class="hint">4 points</span></summary><div class="fold-body"><ul class="ticks prose"><li>The two-group calculators use the open-source formulas from Sealed Envelope (MIT licence), copied unchanged into this site. They give the number per group for a 1:1 trial with a normal approximation.</li><li>The single proportion calculator uses the standard formula n = z²·p(1 − p) / d², with an optional finite population correction (Cochran, 1977).</li><li>Base your expected values on published studies or a pilot, and write down where each number came from. Reviewers and ethics committees ask.</li><li>These formulas do not cover cluster designs, more than two groups, survival outcomes, or regression models. For those, ask a statistician or use dedicated software.</li></ul></div></details>
-  <details class="block card flat fold" id="references"><summary><h2>References</h2><span class="hint">3 sources</span></summary><div class="fold-body"><ol class="refs"><li>Sealed Envelope Ltd. sample_size_calculators.js: a library of JavaScript sample size calculators for clinical trials (MIT licence). <a href="https://github.com/SealedEnvelope/sample_size_calculators.js" rel="noopener" target="_blank">Link</a></li><li>Cochran WG. Sampling Techniques. 3rd ed. New York: John Wiley &amp; Sons; 1977.</li><li>Hulley SB, Cummings SR, Browner WS, Grady DG, Newman TB. Designing Clinical Research. Lippincott Williams &amp; Wilkins (latest edition). Source of the FINER criteria.</li></ol></div></details>
+  <details class="block card flat fold qa" id="notes"><summary><h2>What should I know before relying on it?</h2><span class="hint">4 points</span></summary><div class="fold-body"><ul class="ticks prose"><li>The two-group calculators use the open-source formulas from Sealed Envelope (MIT licence), copied unchanged into this site. They give the number per group for a 1:1 trial with a normal approximation.</li><li>The single proportion calculator uses the standard formula n = z²·p(1 − p) / d², with an optional finite population correction (Cochran, 1977).</li><li>Base your expected values on published studies or a pilot, and write down where each number came from. Reviewers and ethics committees ask.</li><li>These formulas do not cover cluster designs, more than two groups, survival outcomes, or regression models. For those, ask a statistician or use dedicated software.</li></ul></div></details>
+  <details class="block card flat fold qa" id="references"><summary><h2>Where does this come from?</h2><span class="hint">3 sources</span></summary><div class="fold-body"><ol class="refs"><li>Sealed Envelope Ltd. sample_size_calculators.js: a library of JavaScript sample size calculators for clinical trials (MIT licence). <a href="https://github.com/SealedEnvelope/sample_size_calculators.js" rel="noopener" target="_blank">Link</a></li><li>Cochran WG. Sampling Techniques. 3rd ed. New York: John Wiley &amp; Sons; 1977.</li><li>Hulley SB, Cummings SR, Browner WS, Grady DG, Newman TB. Designing Clinical Research. Lippincott Williams &amp; Wilkins (latest edition). Source of the FINER criteria.</li></ol></div></details>
 </div>
 </main>
 <footer class="footer">
@@ -86,6 +87,7 @@
         <a href="../../systematic-review/">Systematic review pathway</a>
         <a href="../../designs/">Study designs</a>
         <a href="../../tools/">Tools</a>
+        <a href="../../guides/">Guides by study design</a>
         <a href="../../examples/">Worked examples</a>
         <a href="../../practice/">Practice: read a paper</a>
       </nav>

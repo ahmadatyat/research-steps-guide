@@ -463,8 +463,10 @@ let exampleCount = 0;
     ok(order(p)[0] === 'fast' && order(p)[1] === 'guide' && order(p)[2] === 'plan' && order(p)[3] === 'do', 'Pro opens with the fast track, the guideline, the plan, then the instructions: ' + order(p).join(','));
     ok(order(b)[0] === 'guide' && order(b)[1] === 'plan' && order(b)[2] === 'do' && order(b)[3] === 'example', 'Beginner opens with the guideline, the plan, the instructions, then the example: ' + order(b).join(','));
     ok(order(b).indexOf('mistakes') > order(b).indexOf('do') && order(b).indexOf('tips') > order(b).indexOf('do'), 'tips and mistakes stay below the instructions');
-    ok(b.querySelector('#why').open && !p.querySelector('#why').open, 'why is open for beginners and folded for Pro');
-    ok(!b.querySelector('#references').open && p.querySelector('#references').open, 'references are open in Pro');
+    for (const [v, x] of [['Beginner', b], ['Pro', p]]) {
+      ok(['why', 'insights', 'tips', 'mistakes', 'by-design', 'references', 'example'].every((id) => !x.getElementById(id) || (x.getElementById(id).matches('details.qa') && !x.getElementById(id).open && x.getElementById(id).querySelector('summary h2').textContent.trim().endsWith('?'))), `${v}: every explanation is a closed question toggle`);
+      ok(x.getElementById('plan').open && x.getElementById('checklist') && x.querySelector('#do .do-list'), `${v}: the plan, the steps and the checklist stay visible`);
+    }
     ok(b.querySelector('.tool-guide') && !p.querySelector('.tool-guide'), 'beginners get the three-step tool guide');
     ok(!b.querySelector('[name="ratio"]') && p.querySelector('[name="ratio"]') && p.querySelector('[name="icc"]'), 'only Pro has allocation ratio and cluster options');
     ok(b.querySelector('#example a[href$="examples/survey/#sampling"]') || b.querySelector('#example a[href*="examples/survey/"][href$="#sampling"]'), 'the step links to its part of the worked example');
@@ -569,7 +571,7 @@ let exampleCount = 0;
     }
     // links from home and the examples hub
     const home = open('').d, proHome = open('pro/').d;
-    ok(home.querySelectorAll('a.ex-card').length === 2 && proHome.querySelectorAll('a.ex-card[href^="./examples/"]').length === 2, 'home links to both walkthroughs in each version');
+    ok(home.querySelectorAll('a.ex-card[href*="examples/"]').length === 2 && proHome.querySelectorAll('a.ex-card[href^="./examples/"]').length === 2, 'home links to both walkthroughs in each version');
     console.log('Worked examples checked: 2 walkthroughs, 23 steps, tool numbers match the tools, in both versions.');
   }
 }
@@ -919,6 +921,95 @@ let exampleCount = 0;
     storage = {};
   }
   console.log('Work features checked: ' + checks.join('; ') + '.');
+}
+
+// Guides: one made-up project per design; tool numbers re-run through the real tools
+{
+  const repo = join(root, '..');
+  const { guides } = await import(join(repo, 'content/guides.mjs'));
+  const { guideOut } = await import(join(repo, 'content/guides-out.mjs'));
+  const { designs } = await import(join(repo, 'content/designs.mjs'));
+  const { runGuideTool } = await import(join(repo, 'scripts/guide-run.mjs'));
+  const toolsJs = readFileSync(join(root, 'assets/tools.js'), 'utf8'), vendor = readFileSync(join(root, 'assets/vendor/sample_size_calculators.js'), 'utf8');
+  const fire = (w, el, t = 'input') => el.dispatchEvent(new w.Event(t, { bubbles: true }));
+  ok(guides.length === designs.length && designs.every((d) => guides.some((g) => g.design === d.slug)), `one guide for every design (${guides.length} guides, ${designs.length} designs)`);
+  ok(new Set(guides.map((g) => g.field)).size === guides.length, 'every guide is in a different field');
+  let runs = 0;
+  for (const v of ['', 'pro/']) {
+    const hub = open(`${v}guides/`).d;
+    ok(hub.querySelectorAll('a.gd-card').length === guides.length, `${v}guides hub lists every guide`);
+    ok(hub.querySelector('#site-nav a[aria-current="page"]')?.textContent === 'Guides', `${v}guides hub is marked in the top bar`);
+    for (const g of guides) {
+      const d = designs.find((x) => x.slug === g.design);
+      const { d: doc, errors } = open(`${v}guides/${g.slug}/`);
+      ok(!errors.length, `${v}guide ${g.slug}: ${errors.join(' | ')}`);
+      const steps = [...doc.querySelectorAll('.gd-step')];
+      ok(steps.length === d.keySteps.length && doc.querySelectorAll('.gd-strip a').length === d.keySteps.length, `${v}guide ${g.slug}: ${steps.length} steps for ${d.keySteps.length} key steps`);
+      ok(steps.every((s, k) => s.querySelector('.gd-did').textContent.trim() && s.querySelector(`a[href*="designs/${d.slug}/"][href$="#key-${k + 1}"]`) && [...s.querySelectorAll('details.qhelp:not([open]) > summary')].some((x) => x.textContent === 'Why this way?')), `${v}guide ${g.slug}: every step says what was done, links its key step and hides the why`);
+      ok(/Made-up project/.test(doc.querySelector('.gd-notice')?.textContent || ''), `${v}guide ${g.slug} says it is made up`);
+      ok(!!g.gap === !!doc.querySelector('details#gap.qa'), `${v}guide ${g.slug}: the gap note is shown when there is one`);
+      g.steps.forEach((st, k) => {
+        if (!st.tool) return;
+        const shown = [...steps[k].querySelectorAll('.gd-out li')].map((l) => l.textContent);
+        ok(JSON.stringify(shown) === JSON.stringify(guideOut[`${g.slug}#${k}`]), `${v}guide ${g.slug} step ${k + 1}: the page shows the stored tool result`);
+        ok(steps[k].querySelector(`a[href*="tools/${st.tool.slug}/"]`), `${v}guide ${g.slug} step ${k + 1}: links to the tool`);
+      });
+    }
+    const dp = open(`${v}designs/rct/`).d;
+    ok(dp.querySelector('.page-head a[href*="guides/vaccine-sms-trial/"]'), `${v}design page links to its guide`);
+  }
+  for (const g of guides) g.steps.forEach((st, k) => {
+    if (!st.tool) return;
+    const t = open(`tools/${st.tool.slug}/`);
+    try { if (st.tool.slug === 'sample-size') t.w.eval(vendor); t.w.eval(toolsJs); } catch (e) { t.errors.push('throw: ' + e.message); }
+    const got = runGuideTool(t.w, t.d, st.tool);
+    ok(JSON.stringify(got) === JSON.stringify(guideOut[`${g.slug}#${k}`]), `guide ${g.slug} step ${k + 1}: the real tool gives the stored result. Got ${got.join(' / ')}`);
+    ok(!/Warning/.test(got.join(' ')), `guide ${g.slug} step ${k + 1}: the tool raised a warning: ${got.join(' / ')}`);
+    runs++; storage = {};
+  });
+  // hub filter
+  {
+    const t = open('guides/');
+    const inp = t.d.querySelector('[data-filter-cards]');
+    inp.value = 'neurology'; fire(t.w, inp);
+    const vis = [...t.d.querySelectorAll('a.gd-card')].filter((c) => !c.hidden);
+    ok(vis.length === 1 && /Guillain/.test(vis[0].textContent), 'guides filter finds the neurology guide');
+    ok([...t.d.querySelectorAll('[data-filter-group]')].filter((s) => !s.hidden).length === 1, 'guides filter hides empty groups');
+    inp.value = 'zzzz'; fire(t.w, inp);
+    ok(!t.d.querySelector('[data-filter-empty]').hidden, 'guides filter says when nothing matches');
+  }
+  // new tool behaviour: kappa, outcome direction, cost-effectiveness
+  {
+    const t = open('tools/two-by-two/'); t.w.eval(toolsJs);
+    const k = runGuideTool(t.w, t.d, { slug: 'two-by-two', in: [['', 'mode', 'agree'], ['', 'a', '40'], ['', 'b', '10'], ['', 'c', '5'], ['', 'd', '145']] });
+    ok(k[0].startsWith("Cohen's kappa: 0.79") && /Observed agreement: 92.5%/.test(k[1]) && /Disagreements to resolve: 15/.test(k[3]), 'kappa: 0.79 with 92.5% agreement and 15 disagreements: ' + k.join(' / '));
+    storage = {};
+    const g = open('tools/two-by-two/'); g.w.eval(toolsJs);
+    const good = runGuideTool(g.w, g.d, { slug: 'two-by-two', in: [['', 'mode', 'cohort'], ['', 'goal', 'good'], ['', 'a', '80'], ['', 'b', '20'], ['', 'c', '60'], ['', 'd', '40']] });
+    ok(good.some((l) => l.startsWith('Number needed to treat (NNT): 5')), 'a wanted outcome that rises gives an NNT, not an NNH: ' + good.join(' / '));
+    storage = {};
+    const b = open('tools/two-by-two/'); b.w.eval(toolsJs);
+    const bad = runGuideTool(b.w, b.d, { slug: 'two-by-two', in: [['', 'mode', 'cohort'], ['', 'goal', 'bad'], ['', 'a', '80'], ['', 'b', '20'], ['', 'c', '60'], ['', 'd', '40']] });
+    ok(bad.some((l) => l.startsWith('Number needed to harm (NNH): 5')), 'an event to prevent that rises gives an NNH');
+    storage = {};
+    const c = open('tools/cost-effect/'); c.w.eval(toolsJs);
+    const ce = runGuideTool(c.w, c.d, { slug: 'cost-effect', in: [['', 'newName', 'Nurse-led clinic'], ['', 'oldName', 'Usual care'], ['', 'newCost', '1450'], ['', 'oldCost', '1200'], ['', 'newEff', '0.82'], ['', 'oldEff', '0.78'], ['', 'unit', 'QALYs'], ['', 'cur', 'USD'], ['', 'wtp', '20000'], ['', 'swing', '25']] });
+    ok(ce.includes('ICER: 6,250 USD per QALY') && ce.includes('Net monetary benefit: 550 USD') && ce.includes('Cost difference ±25%: 488 USD to 613 USD') && ce.includes('Quadrant: north-east'), 'cost-effectiveness: ICER 6,250, net benefit 550, range 488 to 613: ' + ce.join(' / '));
+    const dom = runGuideTool(c.w, c.d, { slug: 'cost-effect', in: [['', 'newCost', '1000'], ['', 'oldCost', '1200'], ['', 'swing', '']] });
+    ok(dom.includes('Quadrant: south-east') && dom.includes('ICER: not reported'), 'cost-effectiveness: a cheaper, better option dominates and gets no ratio');
+    ok(open('designs/economic-evaluation/').d.querySelector('[data-tool="cost-effect"]'), 'the cost-effectiveness calculator is on the economic evaluation page');
+    storage = {};
+    const o = open('tools/overlap/'); o.w.eval(toolsJs);
+    const ov = runGuideTool(o.w, o.d, { slug: 'overlap', in: [['', 'c', '8'], ['', 'r', '40'], ['', 'n', '88']] });
+    ok(ov[0] === 'Corrected covered area (CCA): 17.1%' && /Very high/.test(o.d.querySelector('[data-out] .tt-plain').textContent), 'overlap: 8 reviews, 40 studies, 88 inclusions gives 17.1%, very high: ' + ov.join(' / '));
+    const ov2 = runGuideTool(o.w, o.d, { slug: 'overlap', in: [['', 'counts', '10\n12\n8'], ['', 'r', '20']] });
+    ok(ov2[0] === 'Corrected covered area (CCA): 25.0%' && /c = 3, r = 20, N = 30/.test(ov2[3]), 'overlap: pasted counts fill in reviews and inclusions: ' + ov2.join(' / '));
+    runGuideTool(o.w, o.d, { slug: 'overlap', in: [['', 'counts', ''], ['', 'c', '3'], ['', 'r', '20'], ['', 'n', '90']] });
+    ok(/cannot all be right/.test(o.d.querySelector('[data-out]').textContent), 'overlap: impossible numbers are caught');
+    ok(open('designs/umbrella-review/').d.querySelector('[data-tool="overlap"]'), 'the overlap calculator is on the umbrella review page');
+    storage = {};
+  }
+  console.log(`Guides checked: ${guides.length} guides in both versions, steps match each design, ${runs} tool runs re-checked against the real tools; kappa, outcome direction, cost-effectiveness and review overlap checked.`);
 }
 
 if (fails.length) { console.log(`\n${fails.length} FAILED:\n- ` + fails.join('\n- ')); process.exit(1); }

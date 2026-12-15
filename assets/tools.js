@@ -501,11 +501,14 @@
   var LAB = {
     diag: { col: ['Disease present', 'Disease absent'], row: ['Test positive', 'Test negative'] },
     cohort: { col: ['Outcome yes', 'Outcome no'], row: ['Exposed or treated', 'Unexposed or control'] },
-    cc: { col: ['Cases', 'Controls'], row: ['Exposed', 'Unexposed'] }
+    cc: { col: ['Cases', 'Controls'], row: ['Exposed', 'Unexposed'] },
+    agree: { col: ['Reviewer 2: yes', 'Reviewer 2: no'], row: ['Reviewer 1: yes', 'Reviewer 1: no'] }
   };
+  // Landis and Koch (1977) labels for kappa.
+  var kappaWord = function (k) { return k < 0 ? 'poor (worse than chance)' : k <= 0.2 ? 'slight' : k <= 0.4 ? 'fair' : k <= 0.6 ? 'moderate' : k <= 0.8 ? 'substantial' : 'almost perfect'; };
   function twoByTwo(root) {
     var form = $('form', root), out = $('[data-out]', root), text = '';
-    var EXAMPLE = { mode: 'diag', a: '90', b: '30', c: '10', d: '270', prev: '' };
+    var EXAMPLE = { mode: 'diag', goal: 'bad', a: '90', b: '30', c: '10', d: '270', prev: '' };
     bindForm(form, 'rs.tool.twobytwo', function (o) {
       var L = LAB[o.mode] || LAB.diag;
       $$('[data-col]', form).forEach(function (el) { el.textContent = L.col[+el.getAttribute('data-col') - 1]; });
@@ -517,7 +520,7 @@
       if ([a, b, c, dd].some(function (v) { return !isFinite(v) || v < 0 || Math.floor(v) !== v; })) {
         out.innerHTML = '<p class="soft">Type a whole number of 0 or more in all four cells.</p>'; text = ''; return;
       }
-      var rows = [], lines = [], zero = !(a && b && c && dd), note = '';
+      var rows = [], lines = [], zero = o.mode !== 'agree' && !(a && b && c && dd), note = '';
       var aa = a, bb = b, cc = c, d2 = dd;
       if (zero) { aa += 0.5; bb += 0.5; cc += 0.5; d2 += 0.5; note = 'One cell is zero, so 0.5 was added to every cell for the ratios.'; }
       var add = function (name, val, ci, fmtFn, plainTxt) { rows.push({ name: name, val: fmtFn(val), ci: ci ? fmtFn(ci[0]) + ' to ' + fmtFn(ci[1]) : '', plain: plainTxt }); };
@@ -552,10 +555,18 @@
         var or1 = (aa * d2) / (bb * cc);
         add('Odds ratio (OR)', or1, logCi(or1, Math.sqrt(1 / aa + 1 / bb + 1 / cc + 1 / d2)), rt, 'When the outcome is common, the OR is further from 1 than the RR. Prefer the RR here.');
         if (rd !== 0 && isFinite(rd)) {
-          var nnt = 1 / Math.abs(rd), harm = rd > 0, crosses = rdci[0] <= 0 && rdci[1] >= 0;
+          var good = o.goal === 'good', nnt = 1 / Math.abs(rd), harm = good ? rd < 0 : rd > 0, crosses = rdci[0] <= 0 && rdci[1] >= 0;
           var ci2 = crosses ? null : [1 / Math.abs(rdci[1]), 1 / Math.abs(rdci[0])].sort(function (x, y) { return x - y; });
-          rows.push({ name: harm ? 'Number needed to harm (NNH)' : 'Number needed to treat (NNT)', val: Math.ceil(nnt).toString(), ci: ci2 ? Math.ceil(ci2[0]) + ' to ' + Math.ceil(ci2[1]) : 'not shown: the risk difference CI includes 0', plain: 'If the first row is a treatment: about ' + Math.ceil(nnt) + ' people for one more person ' + (harm ? 'with' : 'without') + ' the outcome. Name the outcome and the time frame when you report it.' });
+          rows.push({ name: harm ? 'Number needed to harm (NNH)' : 'Number needed to treat (NNT)', val: Math.ceil(nnt).toString(), ci: ci2 ? Math.ceil(ci2[0]) + ' to ' + Math.ceil(ci2[1]) : 'not shown: the risk difference CI includes 0', plain: 'If the first row is a treatment: about ' + Math.ceil(nnt) + ' people for one more person ' + ((harm !== good) ? 'with' : 'without') + ' the outcome. Name the outcome and the time frame when you report it.' });
         }
+      } else if (o.mode === 'agree') {
+        var n = a + b + c + dd, po = (a + dd) / n, pe = ((a + b) * (a + c) + (c + dd) * (b + dd)) / (n * n);
+        var kap = pe < 1 ? (po - pe) / (1 - pe) : NaN, kse = pe < 1 ? Math.sqrt(po * (1 - po) / (n * (1 - pe) * (1 - pe))) : NaN;
+        var k2 = function (v) { return isFinite(v) ? v.toFixed(2) : '–'; };
+        rows.push({ name: 'Cohen\'s kappa', val: k2(kap), ci: isFinite(kse) ? k2(Math.max(-1, kap - Z * kse)) + ' to ' + k2(Math.min(1, kap + Z * kse)) : '', plain: isFinite(kap) ? 'Agreement beyond chance is ' + kappaWord(kap) + '. ' + (kap < 0.6 ? 'Meet, agree on the rules that caused the differences, and pilot again before screening the rest.' : 'Good enough to go on; keep resolving each disagreement by discussion.') : 'Kappa cannot be worked out when both reviewers always give the same answer.' });
+        add('Observed agreement', po, wilson(a + dd, n), pc, 'The reviewers agreed on ' + (a + dd) + ' of ' + n + ' decisions.');
+        add('Agreement expected by chance', pe, null, pc, 'What two reviewers would agree on by luck alone, given how often each said yes.');
+        rows.push({ name: 'Disagreements to resolve', val: String(b + c), ci: '', plain: b + ' said yes by reviewer 1 only, ' + c + ' by reviewer 2 only.' });
       } else {
         var orc = (aa * d2) / (bb * cc);
         add('Odds ratio (OR)', orc, logCi(orc, Math.sqrt(1 / aa + 1 / bb + 1 / cc + 1 / d2)), rt, 'The odds of exposure were ' + rt(orc) + ' times as high in cases as in controls. Risks and RR cannot be worked out from a case-control study.');
@@ -570,6 +581,74 @@
     }, EXAMPLE, true);
     var cb = $('[data-copy]', root);
     if (cb) cb.addEventListener('click', function () { if (text) copy(text, cb, root); else status(root, 'Fill in the four cells first.'); });
+  }
+
+  // ------------------------------------------------------------------ cost-effectiveness calculator
+  function costEffect(root) {
+    var form = $('form', root), out = $('[data-out]', root), text = '';
+    var EXAMPLE = { newName: 'Nurse-led clinic', oldName: 'Usual care', newCost: '1450', oldCost: '1200', newEff: '0.82', oldEff: '0.78', unit: 'QALYs', cur: 'USD', wtp: '20000', swing: '25' };
+    var money = function (v, cur) { if (!isFinite(v)) return '–'; var r = Math.round(Math.round(v * 1e6) / 1e6); return (r < 0 ? '−' : '') + Math.abs(r).toLocaleString('en-US') + (cur ? ' ' + cur : ''); };
+    var eff = function (v) { return !isFinite(v) ? '–' : (v < 0 ? '−' : '') + Math.abs(v).toFixed(Math.abs(v) < 1 ? 3 : 2).replace(/0+$/, '').replace(/\.$/, ''); };
+    bindForm(form, 'rs.tool.costeffect', function (o) {
+      var c1 = num(o.newCost), c0 = num(o.oldCost), e1 = num(o.newEff), e0 = num(o.oldEff), wtp = num(o.wtp), sw = num(o.swing);
+      var nn = (o.newName || '').trim() || 'The new option', on = (o.oldName || '').trim() || 'the comparator', unit = (o.unit || '').trim() || 'units of effect', cur = (o.cur || '').trim();
+      if (![c1, c0, e1, e0].every(isFinite)) { out.innerHTML = '<p class="soft">Type the mean cost and mean effect for both options.</p>'; text = ''; return; }
+      var dC = c1 - c0, dE = e1 - e0, icer = dE !== 0 ? dC / dE : NaN, verdict, quad, rows = [];
+      if (dC <= 0 && dE > 0) { quad = 'south-east'; verdict = nn + ' dominates: it costs less (or the same) and does more. No ratio is needed.'; }
+      else if (dC >= 0 && dE < 0) { quad = 'north-west'; verdict = nn + ' is dominated: it costs more (or the same) and does less.'; }
+      else if (dE === 0) { quad = 'on the axis'; verdict = 'The effects are the same, so compare costs only: ' + (dC > 0 ? nn + ' costs more.' : dC < 0 ? nn + ' costs less.' : 'the costs are the same too.'); }
+      else if (dC > 0) { quad = 'north-east'; verdict = nn + ' costs more and does more. Each extra ' + unit.replace(/s$/, '') + ' costs ' + money(icer, cur) + '.'; }
+      else { quad = 'south-west'; verdict = nn + ' costs less and does less. Each ' + unit.replace(/s$/, '') + ' given up saves ' + money(icer, cur) + '.'; }
+      rows.push(['Incremental cost', money(dC, cur), nn + ' minus ' + on + '.']);
+      rows.push(['Incremental effect', eff(dE) + ' ' + unit, 'Per patient.']);
+      rows.push(['ICER', (quad === 'north-east' || quad === 'south-west') ? money(icer, cur) + ' per ' + unit.replace(/s$/, '') : 'not reported', (quad === 'north-east' || quad === 'south-west') ? 'Incremental cost divided by incremental effect.' : 'A ratio is misleading here; see the quadrant.']);
+      rows.push(['Quadrant', quad, verdict]);
+      var nmb = NaN, worth = '';
+      if (isFinite(wtp) && wtp >= 0) {
+        nmb = wtp * dE - dC;
+        worth = nmb > 0 ? 'Worth it at this threshold' : nmb < 0 ? 'Not worth it at this threshold' : 'Exactly at the threshold';
+        rows.push(['Net monetary benefit', money(nmb, cur), worth + ' (' + money(wtp, cur) + ' per ' + unit.replace(/s$/, '') + ').']);
+        if (isFinite(sw) && sw > 0 && dE !== 0) {
+          var lo = wtp * dE - dC * (1 - sw / 100), hi = wtp * dE - dC * (1 + sw / 100), flips = (lo > 0) !== (hi > 0);
+          rows.push(['Cost difference ±' + sw + '%', money(Math.min(lo, hi), cur) + ' to ' + money(Math.max(lo, hi), cur), flips ? 'The decision changes inside this range, so the result is sensitive to costs.' : 'The decision stays the same across this range.']);
+        }
+      }
+      out.innerHTML = '<div class="table-scroll"><table class="tool-table tt-results"><thead><tr><th scope="col">Result</th><th scope="col">Value</th></tr></thead><tbody>' +
+        rows.map(function (r) { return '<tr><th scope="row">' + esc(r[0]) + '<span class="tt-plain">' + esc(r[2]) + '</span></th><td data-measure="' + esc(r[0]) + '">' + esc(r[1]) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      text = nn + ' vs ' + on + '\n' + rows.map(function (r) { return r[0] + ': ' + r[1]; }).join('\n');
+    }, EXAMPLE, true);
+    var cb = $('[data-copy]', root);
+    if (cb) cb.addEventListener('click', function () { if (text) copy(text, cb, root); else status(root, 'Fill in the costs and effects first.'); });
+  }
+
+  // ------------------------------------------------------------------ overlap between reviews (corrected covered area)
+  // Pieper et al. 2014: CCA = (N - r) / (r * c - r). Bands: 0-5% slight, 6-10% moderate, 11-15% high, over 15% very high.
+  function overlap(root) {
+    var form = $('form', root), out = $('[data-out]', root), text = '';
+    var EXAMPLE = { c: '8', r: '40', n: '88', counts: '' };
+    var band = function (v) { return v <= 5 ? 'Slight' : v <= 10 ? 'Moderate' : v <= 15 ? 'High' : 'Very high'; };
+    bindForm(form, 'rs.tool.overlap', function (o) {
+      var lines = (o.counts || '').split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+      var nums = lines.map(function (l) { return parseFloat(l.replace(/^.*?[,:;\t]\s*(?=\d+\s*$)/, '')); });
+      var c = num(o.c), r = num(o.r), n = num(o.n), from = '';
+      if (lines.length) {
+        if (nums.some(function (v) { return !isFinite(v) || v < 0; })) { out.innerHTML = '<p class="soft">Each pasted line needs a number of studies.</p>'; text = ''; return; }
+        c = lines.length; n = nums.reduce(function (x, y) { return x + y; }, 0); from = ' (from the ' + c + ' numbers you pasted)';
+      }
+      if (![c, r, n].every(function (v) { return isFinite(v) && v > 0; })) { out.innerHTML = '<p class="soft">Type the number of reviews, different studies and total inclusions.</p>'; text = ''; return; }
+      if (c < 2) { out.innerHTML = '<p class="soft">Overlap needs at least two reviews.</p>'; text = ''; return; }
+      if (n < r || n > r * c) { out.innerHTML = '<p class="callout warn">These numbers cannot all be right: total inclusions must be between the number of different studies (' + r + ') and studies × reviews (' + (r * c) + ').</p>'; text = ''; return; }
+      var cca = (n - r) / (r * c - r) * 100, b = band(cca), rows = [];
+      rows.push(['Corrected covered area (CCA)', cca.toFixed(1) + '%', b + ' overlap. ' + (cca > 10 ? 'The reviews mostly repeat the same studies: do not count their results as separate evidence, and say which review you rely on for each outcome.' : 'The reviews mostly draw on different studies.')]);
+      rows.push(['Repeat inclusions', String(n - r), 'Times a study appears again after its first review.']);
+      rows.push(['Average reviews per study', (n / r).toFixed(1), 'How many of the ' + c + ' reviews include a typical study.']);
+      rows.push(['Numbers used', 'c = ' + c + ', r = ' + r + ', N = ' + n + from, 'CCA = (N − r) / (r × c − r).']);
+      out.innerHTML = '<div class="table-scroll"><table class="tool-table tt-results"><thead><tr><th scope="col">Result</th><th scope="col">Value</th></tr></thead><tbody>' +
+        rows.map(function (x) { return '<tr><th scope="row">' + esc(x[0]) + '<span class="tt-plain">' + esc(x[2]) + '</span></th><td data-measure="' + esc(x[0]) + '">' + esc(x[1]) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="small soft">Bands from Pieper and colleagues (2014): up to 5% slight, up to 10% moderate, up to 15% high, above 15% very high. They are a guide, not a rule.</p>';
+      text = rows.map(function (x) { return x[0] + ': ' + x[1]; }).join('\n');
+    }, EXAMPLE, true);
+    var cb = $('[data-copy]', root);
+    if (cb) cb.addEventListener('click', function () { if (text) copy(text, cb, root); else status(root, 'Fill in the numbers first.'); });
   }
 
   // ------------------------------------------------------------------ research timeline planner
@@ -652,6 +731,6 @@
     syncForm(); render();
   }
 
-  var map = { 'sample-size': sampleSize, prisma: prisma, pico: pico, rob: rob, 'two-by-two': twoByTwo, timeline: timeline };
+  var map = { 'sample-size': sampleSize, prisma: prisma, pico: pico, rob: rob, 'two-by-two': twoByTwo, 'cost-effect': costEffect, overlap: overlap, timeline: timeline };
   $$('[data-tool]').forEach(function (el) { var fn = map[el.getAttribute('data-tool')]; if (fn) fn(el); });
 })();

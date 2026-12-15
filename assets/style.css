@@ -412,7 +412,7 @@ details.fold[open] > summary { margin-bottom: var(--s3); }
 .item-chip { display: inline-flex; align-items: center; gap: var(--s2); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 2px var(--s3) 2px 2px; font-size: var(--t-xs); background: var(--surface); }
 .item-chip .g { font-family: var(--mono); font-weight: 600; background: var(--dark); color: #fff; border-radius: var(--r-pill); padding: 2px var(--s2); }
 .compact li { margin-bottom: var(--s1); font-size: var(--t-sm); }
-.example-link { border-left: 4px solid var(--accent); }
+.example-link { border-left: 4px solid var(--accent); padding-left: var(--s4); }
 .example-link p { margin: var(--s2) 0; }
 .tool-guide { list-style: none; counter-reset: tg; margin: 0 0 var(--s3); padding: var(--s3) var(--s4); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: var(--s3); background: var(--accent-soft); border: 1px solid var(--accent-line); border-radius: var(--r-md); }
 .tool-guide li { counter-increment: tg; position: relative; padding-left: 2rem; font-size: var(--t-sm); line-height: 1.45; }
@@ -454,7 +454,15 @@ html[data-mode="pro"] .brand .dot { color: var(--ink); }
 
 /* 14. Numbered instructions ("What to do, step by step"): one action per number, bold title, how, example */
 .do-list { list-style: none; margin: var(--s4) 0 0; padding: 0; display: grid; gap: var(--s3); counter-reset: none; }
-.do-item { display: flex; gap: var(--s4); align-items: flex-start; padding: var(--s4); border: 1px solid var(--line-2); border-radius: var(--r-md, 14px); background: var(--surface); scroll-margin-top: 140px; }
+.do-item { padding: 0; border: 1px solid var(--line-2); border-radius: var(--r-md, 14px); background: var(--surface); scroll-margin-top: 140px; }
+.do-fold > summary { list-style: none; cursor: pointer; display: flex; gap: var(--s4); align-items: center; padding: var(--s3) var(--s4); min-height: 52px; }
+.do-fold > summary::-webkit-details-marker { display: none; }
+.do-fold > summary h3 { margin: 0; flex: 1; font-size: var(--t-md); font-weight: 700; line-height: 1.35; color: var(--ink); }
+.do-q { flex: none; font-size: var(--t-sm); font-weight: 600; color: var(--accent-strong); padding: .2rem .7rem; border-radius: var(--r-pill); background: var(--accent-soft); }
+.do-q::after { content: " +"; }
+.do-fold[open] .do-q::after { content: " –"; }
+.do-fold > summary:hover .do-q { background: var(--accent-line); }
+.do-fold > .do-body { padding: 0 var(--s4) var(--s4) calc(var(--s4) * 2 + 2.25rem); }
 .do-item:target { border-color: var(--accent-line); box-shadow: var(--ring); }
 .do-item .num { flex: none; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--accent); color: #fff; font-family: var(--sans); font-weight: 700; font-size: var(--t-md); }
 .do-body { min-width: 0; }
@@ -462,7 +470,7 @@ html[data-mode="pro"] .brand .dot { color: var(--ink); }
 .do-body p { margin: 0; color: var(--ink-2); }
 .do-ex { display: flex; gap: var(--s3); align-items: baseline; margin-top: var(--s3) !important; padding: var(--s2) var(--s3); background: var(--accent-soft); border-radius: var(--r-sm, 8px); color: var(--ink) !important; font-size: var(--t-sm); }
 .do-ex .k { flex: none; color: var(--accent-strong); }
-html[data-mode="pro"] .do-item { padding: var(--s3) var(--s4); }
+html[data-mode="pro"] .do-fold > summary { padding: var(--s2) var(--s4); min-height: 44px; }
 html[data-mode="pro"] .do-list { gap: var(--s2); }
 
 /* ================= 15. Features from similar sites: 2×2 table, timeline, pyramid, self-tests, PubMed, templates, phases, progress ================= */
@@ -666,7 +674,8 @@ html[data-mode="pro"] .tt-plain { display: none; }
   .tt-grid input { width: 5.5rem; }
   .tt-grid { border-spacing: var(--s1); }
 
-  .do-item { gap: var(--s3); padding: var(--s3); }
+  .do-fold > summary { gap: var(--s3); padding: var(--s3); }
+  .do-fold > .do-body { padding: 0 var(--s3) var(--s3); }
   .do-ex { flex-direction: column; gap: var(--s1); }
   .fast-grid { grid-template-columns: 1fr; gap: var(--s4); }
   .ex-filled > div, .ex-in > div { grid-template-columns: 1fr; gap: var(--s1); }
@@ -681,12 +690,50 @@ html[data-mode="pro"] .tt-plain { display: none; }
   .plan-q { padding-left: var(--s4); }
   .plan-row { padding: var(--s3); gap: var(--s2); }
 }
+/* 17. Question toggles: every explanation sits behind a question, next to what it explains */
+details.fold.qa > summary h2 { font-size: var(--t-lg); font-weight: 600; }
+details.fold.qa > summary h2::before { content: "?"; flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); font-size: var(--t-sm); font-weight: 700; }
+details.fold.qa { padding-top: var(--s3); padding-bottom: var(--s3); }
+details.fold.qa:not([open]) > summary { margin-bottom: 0; }
+.qhelp { margin: 0 0 var(--s3); }
+.qhelp > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: var(--s2); font-size: var(--t-sm); font-weight: 600; color: var(--accent-strong); min-height: 32px; }
+.qhelp > summary::-webkit-details-marker { display: none; }
+.qhelp > summary::before { content: "?"; width: 1.25rem; height: 1.25rem; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); font-size: var(--t-xs); font-weight: 700; }
+.qhelp > summary:hover { text-decoration: underline; }
+.qhelp-body { margin-top: var(--s2); padding: var(--s3) var(--s4); background: var(--surface-2); border-radius: var(--r-sm); font-size: var(--t-sm); color: var(--ink-2); }
+.qhelp-body > :last-child { margin-bottom: 0; }
+.qhelp.tool-help .tool-guide { margin: 0; }
+.example-link .k { display: block; margin-bottom: var(--s2); }
+
+/* 18. Guides: one made-up project per study design */
+.gd-page { max-width: 880px; }
+.gd-strip { list-style: none; margin: 0 0 var(--s5); padding: 0; display: grid; gap: var(--s2); }
+.gd-strip a { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); text-decoration: none; font-weight: 600; font-size: var(--t-sm); }
+.gd-strip a:hover { border-color: var(--accent-line); }
+.gd-strip .num, .gd-head .num { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: var(--t-xs); }
+.gd-done { display: flex; align-items: center; gap: var(--s3); padding: var(--s3); border-radius: var(--r-md); background: var(--dark); color: #fff; font-size: var(--t-sm); font-weight: 600; }
+.gd-done .tick { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--accent); }
+.gd-done .tick svg { width: 16px; height: 16px; }
+.gd-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s4); }
+.gd-step { padding: var(--s4); scroll-margin-top: 6rem; }
+.gd-head { display: flex; align-items: center; gap: var(--s3); }
+.gd-head .k { color: var(--ink-3); text-decoration: none; }
+.gd-head .k:hover { color: var(--accent); }
+.gd-did { margin: var(--s3) 0; font-size: var(--t-md, 1.05rem); font-weight: 600; color: var(--ink); }
+.gd-tool { margin: var(--s3) 0; }
+.gd-out { margin: 0 0 var(--s2); }
+.gd-notice { margin-top: var(--s3); }
+.gd-group + .gd-group { margin-top: var(--s5); }
+.gd-group h2 { margin-bottom: var(--s3); }
+.gd-card h3 { font-size: var(--t-md, 1.05rem); }
+@media print { .gd-strip { display: none; } }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 @media print {
   .topbar, .footer, .toc, .pager, .mode-choice, .check-foot, .progress [data-reset], .quiz, .resume, .letters, .filter, .nav-search, .tool-form, .tool-result .btns { display: none !important; }
   body { background: #fff; }
   .card, .guide { box-shadow: none; border-color: var(--line); break-inside: avoid; }
-  details.fold > summary::after { display: none; }
+  details.fold > summary::after, .do-q { display: none; }
   .guide, .guide *, .checks input { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .flow { grid-template-columns: repeat(2, 1fr); }
   .flow-text .more { display: none; }
