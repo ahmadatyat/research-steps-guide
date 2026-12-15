@@ -28,29 +28,53 @@
   }
 
   // ---------- progress ----------
+  // A step's progress (0 to 1) is the best of: its checklist ticks, its plan ticks, its "Where am I?" answer and its work score.
   var checks = store.get('checks', {}) || {};
-  function isDone(key) { var c = checks[key]; return !!(c && c.total && c.done && c.done.length >= c.total); }
-  function doneCount(pw) { return Object.keys(checks).filter(function (k) { return k.indexOf(pw + '/') === 0 && isDone(k); }).length; }
+  function fraction(key) {
+    var f = 0, c = checks[key];
+    if (c && c.total && c.done) f = Math.max(f, c.done.length / c.total);
+    var p = (store.get('plan', {}) || {})[key];
+    if (p && p.total && p.done) f = Math.max(f, p.done.length / p.total);
+    var w = (store.get('where', {}) || {})[key];
+    if (typeof w === 'number') f = Math.max(f, w);
+    var wk = (store.get('work', {}) || {})[key];
+    if (wk && wk.scores && wk.scores.length) {
+      var sum = 0; wk.scores.forEach(function (x) { sum += (+x || 0); });
+      f = Math.max(f, sum / (2 * wk.scores.length));
+    }
+    return Math.max(0, Math.min(1, f));
+  }
+  function isDone(key) { return fraction(key) >= 1; }
+  function stepKeys(pw) { return $$('.meter li[data-key], [data-pkey]').map(function (el) { return el.getAttribute('data-key') || el.getAttribute('data-pkey'); }).filter(function (k, i, a) { return k.indexOf(pw + '/') === 0 && a.indexOf(k) === i; }); }
+  function doneCount(pw) {
+    var keys = stepKeys(pw);
+    if (!keys.length) keys = Object.keys(checks).filter(function (k) { return k.indexOf(pw + '/') === 0; });
+    return keys.filter(isDone).length;
+  }
 
   function paintProgress() {
+    checks = store.get('checks', {}) || {};
     $$('.meter li[data-key]').forEach(function (li) {
-      var d = isDone(li.getAttribute('data-key'));
-      li.classList.toggle('done', d);
+      var f = fraction(li.getAttribute('data-key'));
+      li.classList.toggle('done', f >= 1);
+      li.classList.toggle('partly', f > 0 && f < 1);
     });
     $$('.meter-pos').forEach(function (el) {
       if (!el.hasAttribute('data-base')) el.setAttribute('data-base', el.textContent);
       var n = doneCount(el.getAttribute('data-pw'));
       el.textContent = el.getAttribute('data-base') + (n ? ' · ' + n + ' done' : '');
     });
-    $$('.tile[data-key]').forEach(function (t) { t.classList.toggle('is-done', isDone(t.getAttribute('data-key'))); });
+    $$('.tile[data-key]').forEach(function (t) { var f = fraction(t.getAttribute('data-key')); t.classList.toggle('is-done', f >= 1); t.classList.toggle('is-partly', f > 0 && f < 1); });
     $$('.progress[data-pw]').forEach(function (p) {
-      var pw = p.getAttribute('data-pw'), total = +p.getAttribute('data-total'), n = doneCount(pw);
+      var pw = p.getAttribute('data-pw'), total = +p.getAttribute('data-total');
+      var keys = $$('.tile[data-key]').map(function (t) { return t.getAttribute('data-key'); }).filter(function (k) { return k.indexOf(pw + '/') === 0; });
+      var n = keys.filter(isDone).length, any = keys.some(function (k) { return fraction(k) > 0; });
       $('.bar span', p).style.width = Math.round(100 * n / total) + '%';
-      var any = Object.keys(checks).some(function (k) { return k.indexOf(pw + '/') === 0 && checks[k].done && checks[k].done.length; });
-      if (any) $('.progress-text', p).textContent = n + ' of ' + total + ' steps done. Saved in this browser only.';
+      if (any) $('.progress-text', p).textContent = n + ' of ' + total + ' steps done' + (keys.some(function (k) { var f = fraction(k); return f > 0 && f < 1; }) ? ', some partly done' : '') + '. Saved in this browser only.';
       var r = $('[data-reset]', p); if (r) r.hidden = !any;
     });
   }
+  window.RS = { store: store, fraction: fraction, paint: paintProgress, armed: function (b) { return armed(b); } };
 
   $$('.checklist[data-key]').forEach(function (box) {
     var key = box.getAttribute('data-key'), total = +box.getAttribute('data-total');
@@ -86,9 +110,10 @@
       if (!armed(b)) return;
       Object.keys(checks).forEach(function (k) { if (k.indexOf(pw + '/') === 0) delete checks[k]; });
       store.set('checks', checks);
+      ['plan', 'where'].forEach(function (name) { var o = store.get(name, {}) || {}; Object.keys(o).forEach(function (k) { if (k.indexOf(pw + '/') === 0) delete o[k]; }); store.set(name, o); });
       paintProgress();
       var t = $('.progress[data-pw="' + pw + '"] .progress-text');
-      if (t) t.textContent = 'Progress cleared.';
+      if (t) t.textContent = 'Progress cleared. Your written work and scores are kept on each step.';
     });
   });
   paintProgress();

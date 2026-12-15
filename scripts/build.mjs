@@ -15,6 +15,7 @@ import { tools, credits } from '../content/tools.mjs';
 import { proSteps, proNotes } from '../content/pro.mjs';
 import { examples, exampleNotice } from '../content/examples.mjs';
 import { R as Refs } from '../content/refs.mjs';
+import { kit } from '../content/workspace.mjs';
 import { pyramid, selfTests, pubmedFilters, phases, timelineWeights, templates, practice, similarSites } from '../content/borrowed.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,7 +37,7 @@ const esc = (s) => String(s ?? '')
 
 function pathFor(token) {
   // token forms: @journey:slug, @sr:slug, @design:slug, @page:name, @home
-  const m = /^@(journey|sr|design|page|home)(?::([a-z0-9-]+))?$/.exec(token);
+  const m = /^@(journey|sr|design|page|home)(?::([a-z0-9/-]+))?$/.exec(token);
   if (!m) return null;
   const [, kind, slug] = m;
   if (kind === 'home') return '';
@@ -160,6 +161,7 @@ ${body}
         <a href="${L('reporting-guidelines/')}">Reporting guidelines</a>
         <a href="${L('templates/')}">Templates</a>
         <a href="${L('progress/')}">My progress</a>
+        <a href="${L('where-am-i/')}">Where am I?</a>
         <a href="${L('glossary/')}">Glossary</a>
         <a href="${L('search/')}">Search</a>
         <a href="${L('about/')}">About this guide</a>
@@ -293,6 +295,59 @@ function exampleLinkSection(pw, s, depth) {
 }
 
 // ---------- step page ----------
+
+// ---------- your plan, your work, where am I ----------
+const SEARCH_BASE = { pubmed: 'https://pubmed.ncbi.nlm.nih.gov/', scholar: 'https://scholar.google.com/' };
+const SEARCH_NAME = { pubmed: 'PubMed', scholar: 'Google Scholar' };
+const fmtWeeks = ([lo, hi]) => {
+  const one = (w) => (w < 1 ? 'half a week' : w === 1 ? '1 week' : `${w} weeks`);
+  if (lo === hi) return one(lo);
+  return lo < 1 ? `half a week to ${one(hi)}` : `${lo} to ${hi} weeks`;
+};
+function planSection(pw, i, depth, where) {
+  const s = pw.steps[i], key = `${pw.base}/${s.slug}`, k = kit[key];
+  if (!k) { errors.push(`No plan for ${key}`); return null; }
+  if (!k.rubric?.length || !k.ask || !k.weeks) errors.push(`Incomplete plan kit for ${key}`);
+  for (const [m] of k.must || []) if (!kit[m]) errors.push(`Unknown prerequisite ${m} in ${key}`);
+  const hasQ = k.plan.some((p) => p.q);
+  const items = k.plan.map((p, j) => {
+    if (p.q && !SEARCH_BASE[p.in]) errors.push(`Unknown search target ${p.in} in ${key}`);
+    if (p.url && !/^https:\/\//.test(p.url)) errors.push(`Non-https plan link in ${key}`);
+    const extra = p.q
+      ? `<span class="plan-q"><code data-q="${esc(p.q)}">${esc(p.q.replaceAll('{topic}', 'your topic'))}</code><a class="btn btn-ghost btn-sm" data-q-link="${p.in}" href="${SEARCH_BASE[p.in]}" target="_blank" rel="noopener">Search ${SEARCH_NAME[p.in]} ${icon.arrow}</a></span>`
+      : p.url ? `<span class="plan-q"><a class="btn btn-ghost btn-sm" href="${p.url}" target="_blank" rel="noopener">Open ${esc(p.label)} ${icon.arrow}</a></span>` : '';
+    return `<li class="plan-item"><label class="plan-row"><input type="checkbox" data-plan-i="${j}"><span class="num" aria-hidden="true">${j + 1}</span><span class="plan-k k-${p.k.toLowerCase()}">${esc(p.k)}</span><span class="plan-t">${inline(p.t, depth, where)}</span></label>${extra}</li>`;
+  }).join('');
+  const output = (s.facts || []).find((f) => f.k === 'Output');
+  const next = pw.steps[i + 1];
+  const nextHtml = next ? ` Next: <a href="${rel(`${pw.base}/${next.slug}/`, depth)}">Step ${String(i + 2).padStart(2, '0')}, ${esc(next.title)}</a>.` : '';
+  const inner = `<div class="plan" data-plan-box="${key}" data-total="${k.plan.length}">
+<p class="soft small">Do these in order and tick each one when it is done. Your ticks count toward this step on the meter and shorten the time left.${PRO() ? '' : ' Lost? Use <a href="' + rel('where-am-i/', depth) + '">Where am I?</a> to find your step.'}</p>
+${hasQ ? `<label class="f plan-topic"><span>Your topic, used in the searches below</span><input type="text" data-topic placeholder="e.g. asthma in children" autocomplete="off"></label>` : ''}
+<ol class="plan-list" role="list">${items}</ol>
+<div class="plan-foot"><span class="plan-count" data-plan-count>0 of ${k.plan.length} done</span><span class="plan-time" data-time-left data-weeks="${k.weeks.join(',')}">Typical time: ${esc(fmtWeeks(k.weeks))}</span></div>
+${output ? `<p class="small plan-done"><strong>Done when you have:</strong> ${inline(output.v, depth, where)}.${nextHtml}</p>` : ''}
+</div>`;
+  return section('plan', 'Your plan for this step', inner, '', 'open', `${k.plan.length} actions`);
+}
+function workSection(pw, i, depth, where) {
+  const s = pw.steps[i], key = `${pw.base}/${s.slug}`, k = kit[key];
+  if (!k) return null;
+  const n = String(i + 1).padStart(2, '0');
+  const crit = k.rubric.map((r, j) => `<div class="crit" data-crit="${j}"><p class="crit-c"><span class="n">${j + 1}</span>${esc(r.c)}</p><div class="seg" role="radiogroup" aria-label="Criterion ${j + 1}">${[['0', 'Not yet'], ['1', 'Partly'], ['2', 'Yes']].map(([v, l]) => `<label><input type="radio" name="wr${j}" value="${v}"><span>${l}</span></label>`).join('')}</div></div>`).join('');
+  const inner = `<div class="work" data-work="${key}" data-step="${esc(pw.name)}, step ${n}: ${esc(s.title)}">
+<p class="soft small">Already worked on this step? Add what you did, then score it against the ${k.rubric.length} criteria. You get a score, the specific fixes and the time it takes off your plan. It is saved in this browser; save it to Google Drive from <a href="${rel('progress/', depth)}#project-file">My progress</a>.</p>
+<label class="f"><span>What you have done</span><textarea name="text" rows="5" placeholder="Paste your draft, or describe what you did and what is left."></textarea></label>
+<label class="f"><span>Link to your file (optional)</span><input type="url" name="link" placeholder="https://docs.google.com/…" autocomplete="off"></label>
+<fieldset class="rubric"><legend>Score your work</legend>${crit}</fieldset>
+<div class="work-out" data-work-out aria-live="polite"></div>
+<div class="btns"><button type="button" class="btn btn-dark btn-sm" data-work-ai>Copy a review request for Claude</button><button type="button" class="btn btn-line btn-sm" data-work-clear>Clear this step</button></div>
+<p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div>
+<script type="application/json" data-rubric>${JSON.stringify(k.rubric).replace(/</g, '\\u003c')}</script>
+</div>`;
+  return section('your-work', 'Your work and score', inner, '', PRO() ? 'closed' : 'open', `${k.rubric.length} criteria`);
+}
+
 function stepPage(pw, i) {
   const s = pw.steps[i];
   const depth = 2;
@@ -331,13 +386,15 @@ function stepPage(pw, i) {
   }
   if (s.refs?.length) S.refs = section('references', 'References', refsHtml(s.refs, depth, where), '', PRO() ? 'open' : 'closed', plural(s.refs.length, 'source', 'sources'));
   S.example = exampleLinkSection(pw, s, depth);
+  S.plan = planSection(pw, i, depth, where);
+  S.work = workSection(pw, i, depth, where);
   if (templatesFor[key]) S.templates = closed('templates', templatesFor[key].length > 1 ? 'Templates for this step' : 'Template for this step', templatesFor[key].map((t) => tplHtml(t, where, depth)).join('') + `<p class="small soft">All templates are on the <a href="${rel('templates/', depth)}">templates page</a>.</p>`, plural(templatesFor[key].length, 'template', 'templates'));
   if (PRO()) {
     const fast = proFastTrack(key, depth);
     if (fast) sections.unshift(fast);
-    sections.push(S.do, ...stepTools.sections, S.templates, S.checklist, S.mistakes, S.refs, S.example, S.why, S.insights, S.tips, S.byDesign);
+    sections.push(S.plan, S.do, ...stepTools.sections, S.templates, S.work, S.checklist, S.mistakes, S.refs, S.example, S.why, S.insights, S.tips, S.byDesign);
   } else {
-    sections.push(S.do, S.example, ...stepTools.sections, S.templates, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.checklist, S.refs);
+    sections.push(S.plan, S.do, S.example, ...stepTools.sections, S.templates, S.work, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.checklist, S.refs);
   }
   for (let k = sections.length - 1; k >= 0; k--) if (!sections[k]) sections.splice(k, 1);
 
@@ -362,7 +419,7 @@ function stepPage(pw, i) {
     ${tocHtml(sections)}
   </div>
 </div>`;
-  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, i, depth), scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), ...termScripts()] }));
+  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, i, depth), scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', ...termScripts()] }));
 }
 
 // ---------- pathway overview ----------
@@ -385,7 +442,7 @@ function pathwayOverview(pw) {
   ${pw.base === 'journey' ? `<section class="section tight phases" id="phases"><h2 class="sr">The five phases</h2>${phases.map((ph, k) => `<div class="phase card flat"><div class="phase-head"><span class="k">Phase ${k + 1} · Steps ${String(ph.from).padStart(2, '0')}${ph.to > ph.from ? `–${String(ph.to).padStart(2, '0')}` : ''}</span><h3>${esc(ph.name)}</h3><p>${esc(ph.d)}</p><p class="small"><strong>Milestone:</strong> ${esc(ph.milestone)}</p></div><div class="grid tiles">${pw.steps.slice(ph.from - 1, ph.to).map((st, j) => tileFor(pw, st, ph.from - 1 + j, depth)).join('')}</div></div>`).join('')}</section>` : `<section class="section tight">
     <div class="grid tiles">${tiles}</div>
   </section>`}
-  ${pw.base === 'journey' ? `<p class="small soft">Plan your dates with the <a href="${rel('tools/timeline/', depth)}">timeline planner</a>.</p>` : ''}
+  <p class="small soft">Already started, or worked out of order? <a href="${rel('where-am-i/', depth)}">Find where you are</a>, then plan your dates with the <a href="${rel('tools/timeline/', depth)}">timeline planner</a>. Both count the work you have done.</p>
   ${pw.notes?.length ? `<section class="card flat block"><h2>How to use this pathway</h2>${list(pw.notes, 'ticks prose', depth, where)}</section>` : ''}
 </div>`;
   write(pw.base, layout({ title: pw.name, description: pw.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, null, depth) }));
@@ -720,17 +777,18 @@ const toolForms = {
   </form>
   <section class="card flat block tool-result" aria-live="polite"><h2>Results</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div>`,
   timeline: () => {
-    const plan = Object.fromEntries(pathways.map((pw) => [pw.base, { name: pw.name, steps: pw.steps.map((st) => { const w = timelineWeights[pw.base]?.[st.slug]; if (!w) errors.push(`No timeline weight for ${pw.base}/${st.slug}`); return { t: st.title, w: w || 1 }; }) }]));
+    const plan = Object.fromEntries(pathways.map((pw) => [pw.base, { name: pw.name, steps: pw.steps.map((st) => { const w = timelineWeights[pw.base]?.[st.slug]; if (!w) errors.push(`No timeline weight for ${pw.base}/${st.slug}`); return { k: `${pw.base}/${st.slug}`, t: st.title, w: w || 1 }; }) }]));
     return `<div data-tool="timeline" class="tool"><form class="tool-form card flat block" novalidate>
     <div class="tool-example"><span>Filled with an example: a one-year project starting in January. Change the dates to yours.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <fieldset><legend>Your project</legend>
       ${sel('pw', 'Pathway', pathways.map((pw) => [pw.base, pw.name]), 'journey')}
       <div class="f-row">${field('start', 'Start date', 'type="date"')}${field('end', 'Deadline', 'type="date"')}</div>
+      <label class="f-check"><input type="checkbox" name="credit" checked><span>Count the work I have already done. Steps you finished get no time and partly done steps get less, using your plan ticks, checklists, scores and the <a href="${rel('where-am-i/', 2)}">Where am I?</a> answers.</span></label>
     </fieldset>
     <fieldset><legend>Weeks for each step</legend><p class="small soft">Change any number. The dates follow.</p><div class="tl-weeks" data-weeks></div></fieldset>
     <div class="btns"><button type="submit" class="btn btn-accent">Make the plan</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset weeks</button></div>
   </form>
-  <section class="card flat block tool-result" aria-live="polite"><h2>Your plan</h2><div class="tool-warn" data-warn role="status" hidden></div><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Your plan</h2><div class="tool-note" data-note hidden><span>Your progress changed since this plan was made.</span> <button type="button" class="btn btn-ghost btn-sm" data-tl-refresh>Update the plan</button></div><div class="tool-warn" data-warn role="status" hidden></div><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section>
   <script type="application/json" data-plan>${JSON.stringify(plan).replace(/</g, '\\u003c')}</script></div>`;
   },
   'risk-of-bias': () => `<div data-tool="rob" class="tool tool-rob"><div class="card flat block tool-form">
@@ -844,7 +902,7 @@ function homePage() {
 </div></section>
 <section class="section tight"><div class="wrap">
   <div class="section-head"><div><div class="eyebrow">Learn by doing</div><h2>Practise, plan and check yourself.</h2></div><p>Short self-tests on every design page, two abstracts to read like a reviewer, copy-ready templates and a planner for your dates.</p></div>
-  <div class="grid tiles">${[['practice/', 'Q', 'Practice: read a paper', 'Find the question, outcome, hypothesis and design in two abstracts.'], ['templates/', 'T', 'Templates', `${templates.length} fill-in templates, from the first email to a supervisor to the reply to reviewers.`], ['tools/timeline/', 'TL', 'Timeline planner', 'Spread the steps between your start date and deadline.'], ['tools/two-by-two/', '2×2', '2×2 table calculator', 'Sensitivity, predictive values, RR, OR and NNT with confidence intervals.'], ['progress/', '✓', 'My progress', 'Steps done and self-tests passed, in one place.']].map(([h, n, t, x]) => `<a class="tile" href="${L(h)}"><span class="n">${esc(n)}</span><span><strong>${esc(t)}</strong><span class="s">${esc(x)}</span></span></a>`).join('')}</div>
+  <div class="grid tiles">${[['practice/', 'Q', 'Practice: read a paper', 'Find the question, outcome, hypothesis and design in two abstracts.'], ['templates/', 'T', 'Templates', `${templates.length} fill-in templates, from the first email to a supervisor to the reply to reviewers.`], ['tools/timeline/', 'TL', 'Timeline planner', 'Spread the steps between your start date and deadline.'], ['tools/two-by-two/', '2×2', '2×2 table calculator', 'Sensitivity, predictive values, RR, OR and NNT with confidence intervals.'], ['where-am-i/', '?', 'Where am I?', 'Done some steps already, or out of order? Find your step and the time left.'], ['progress/', '✓', 'My progress', 'Your steps, scores and saved work, with Google Drive.']].map(([h, n, t, x]) => `<a class="tile" href="${L(h)}"><span class="n">${esc(n)}</span><span><strong>${esc(t)}</strong><span class="s">${esc(x)}</span></span></a>`).join('')}</div>
 </div></section>
 <section class="section"><div class="wrap">
   <div class="section-head"><div><div class="eyebrow">The research journey</div><h2>From a question to a published paper.</h2></div><p>Every step has insights, tips, common mistakes, notes for each study design and a short checklist before you move on.</p></div>
@@ -976,6 +1034,35 @@ function practicePage() {
   write('practice', layout({ title: 'Practice: read a paper', description: 'Two made-up abstracts with questions on the research question, primary outcome, hypothesis and study design.', depth, body, scripts: ['assets/learn.js'] }));
 }
 
+
+function whereAmIPage() {
+  const depth = 1;
+  const data = pathways.map((pw) => ({ base: pw.base, name: pw.name, timeline: rel('tools/timeline/', depth), steps: pw.steps.map((st, i) => { const key = `${pw.base}/${st.slug}`; const k = kit[key] || {}; return { key, n: String(i + 1).padStart(2, '0'), title: st.title, href: rel(`${pw.base}/${st.slug}/`, depth), weeks: k.weeks || [1, 2], must: (k.must || []).map(([m, why]) => [m, why]) }; }) }));
+  const group = (pw) => `<fieldset class="where-pw" data-where-pw="${pw.base}"${pw.base === 'journey' ? '' : ' hidden'}><legend class="sr">${esc(pw.name)}</legend><ol class="where-list" role="list">${pw.steps.map((st, i) => {
+    const key = `${pw.base}/${st.slug}`;
+    return `<li class="where-item" data-key="${key}"><span class="n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><div class="where-body"><p class="where-t"><a href="${rel(`${pw.base}/${st.slug}/`, depth)}">${esc(st.title)}</a></p><p class="where-ask" id="ask-${pw.base}-${st.slug}">${esc(kit[key]?.ask || '')}</p><div class="seg" role="radiogroup" aria-labelledby="ask-${pw.base}-${st.slug}">${[['1', 'Yes'], ['0.5', 'Partly'], ['0', 'No']].map(([v, l]) => `<label><input type="radio" name="w-${pw.base}-${st.slug}" value="${v}"><span>${l}</span></label>`).join('')}</div></div></li>`;
+  }).join('')}</ol></fieldset>`;
+  const body = `
+<div class="read">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Where am I?</div>
+    <div class="eyebrow">Where am I?</div>
+    <h1>Find your step, even if you worked out of order.</h1>
+    <p class="lede">Answer one question for each step. You will see the step you are on, what you skipped that matters, and how much time is left once your work so far is counted.</p>
+  </div>
+  <div data-where>
+    <section class="card flat block">
+      <label class="f"><span>Your project is</span><select data-where-select>${pathways.map((pw) => `<option value="${pw.base}">${pw.base === 'journey' ? 'An original study (survey, cohort, trial…)' : 'A systematic review'}</option>`).join('')}</select></label>
+      ${pathways.map(group).join('')}
+      <div class="btns"><button type="button" class="btn btn-line btn-sm" data-where-clear>Clear my answers</button></div>
+    </section>
+    <section class="card flat block where-result" aria-live="polite"><h2>Where you are</h2><div data-where-out><p class="soft">Answer the questions above.</p></div></section>
+  </div>
+  <script type="application/json" data-where-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+</div>`;
+  write('where-am-i', layout({ title: 'Where am I?', description: 'Answer one question per research step to find the step you are on, what you skipped and how much time is left.', depth, body, scripts: ['assets/work.js'] }));
+}
+
 function progressPage() {
   const depth = 1;
   const stepList = (pw) => `<h3>${esc(pw.name)}</h3><ol class="prog-list">${pw.steps.map((st, i) => `<li data-pkey="${pw.base}/${st.slug}"><a href="${rel(`${pw.base}/${st.slug}/`, depth)}"><span class="n">${String(i + 1).padStart(2, '0')}</span>${esc(st.title)}</a><span class="st">Not started</span></li>`).join('')}</ol>`;
@@ -986,16 +1073,41 @@ function progressPage() {
     <div class="crumbs"><a href="${rel('', depth)}">Home</a> / My progress</div>
     <div class="eyebrow">My progress</div>
     <h1>Everything you have done, in one place.</h1>
-    <p class="lede">Steps count as done when you tick their whole checklist. Self-tests count as passed at three in four. It is all kept in this browser only, so it will not follow you to another device.</p>
+    <p class="lede">A step counts as done when its plan or checklist is all ticked, its work scores full marks, or you answered Yes in <a href="${rel('where-am-i/', depth)}">Where am I?</a>. Self-tests count as passed at three in four. It is kept in this browser until you save it to Google Drive or a backup file.</p>
   </div>
   <div data-progress>
     <section class="card flat block"><p class="prog-sum" data-progress-sum role="status">Turn on JavaScript to see your progress.</p>
       <div class="prog-bars"><div><span class="k">Steps</span><div class="bar"><span data-progress-bar="steps"></span></div></div><div><span class="k">Self-tests</span><div class="bar"><span data-progress-bar="tests"></span></div></div></div></section>
     <section class="card flat block"><h2>Steps</h2>${pathways.map(stepList).join('')}</section>
+    <section class="card flat block" id="project-file"><h2>Your project file</h2>
+      <p>Your plans, scores, written work, answers and self-tests live in this browser. Save them to keep them safe, to carry on from another device, or to share with your supervisor.</p>
+      <div class="drive" data-drive>
+        <h3>Google Drive</h3>
+        <p class="small soft">Saves two files in a <strong>researchsteps</strong> folder in your Drive: a document anyone can read, and a data file to load back. The site can only see files it made, nothing else in your Drive.</p>
+        <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-drive-save>Save to Google Drive</button><button type="button" class="btn btn-line btn-sm" data-drive-load>Load from Google Drive</button></div>
+        <p class="small tool-warn" data-drive-off hidden>Google Drive is not switched on for this copy of the site yet. The site owner adds a Google sign-in key once. Until then, use a backup file below.</p>
+        <p class="tool-status" data-drive-status role="status"></p>
+      </div>
+      <h3>Without Google</h3>
+      <div class="btns"><button type="button" class="btn btn-line btn-sm" data-download data-export>Download a backup file</button><label class="btn btn-line btn-sm file-btn">Restore from a backup file<input type="file" accept="application/json,.json" data-import></label><button type="button" class="btn btn-line btn-sm" data-copy-all>Copy everything as text</button></div>
+      <p class="tool-status" data-file-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div>
+    </section>
+    <section class="card flat block" id="use-claude"><h2>Use your Claude subscription</h2>
+      <p>No API key needed. Two ways work today with any Claude plan:</p>
+      <ol class="prose">
+        <li><strong>One step at a time.</strong> On any step, fill in <em>Your work and score</em> and press <em>Copy a review request for Claude</em>. Paste it into a new chat at claude.ai.</li>
+        <li><strong>The whole project.</strong> Save to Google Drive above. In Claude, connect Google Drive, then ask it to review your <em>researchsteps – my project</em> document. Or press the button below and paste the result into a chat.</li>
+      </ol>
+      <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-claude-all>Copy a whole-project review request</button></div>
+      <p class="tool-status" data-claude-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div>
+      <p class="small soft">Coming later: a researchsteps connector you add to Claude as a custom connector, so Claude can read your plan and write its feedback straight into it. It needs a small online server, so it is not live yet.</p>
+    </section>
     <section class="card flat block"><h2>Self-tests and practice</h2>${testList}<div class="btns"><button type="button" class="btn btn-line btn-sm" data-tests-clear>Clear self-test results</button></div><p class="small soft">To clear step ticks, use Reset progress on the <a href="${rel('journey/', depth)}">research journey</a> or <a href="${rel('systematic-review/', depth)}">systematic review</a> page.</p></section>
   </div>
 </div>`;
-  write('progress', layout({ title: 'My progress', description: 'Steps done and self-tests passed, saved in this browser.', depth, body, scripts: ['assets/learn.js'] }));
+  const pdata = pathways.map((pw) => ({ name: pw.name, steps: pw.steps.map((st, i) => { const key = `${pw.base}/${st.slug}`; return { key, n: String(i + 1).padStart(2, '0'), title: st.title, plan: (kit[key]?.plan || []).length, rubric: (kit[key]?.rubric || []).map((r) => r.c) }; }) }));
+  const withData = body.replace(/<\/div>\s*$/, `  <script type="application/json" data-project-data>${JSON.stringify(pdata).replace(/</g, '\\u003c')}</script>\n</div>`);
+  write('progress', layout({ title: 'My progress', description: 'Your steps, scores and saved work, with Google Drive save and load.', depth, body: withData, scripts: ['assets/learn.js', 'assets/config.js', 'assets/drive.js'] }));
 }
 
 function notFound() {
@@ -1043,6 +1155,7 @@ function buildAll() {
   templatesPage();
   practicePage();
   progressPage();
+  whereAmIPage();
   glossaryPage();
   examplesHub();
   examples.forEach(examplePage);
@@ -1058,5 +1171,5 @@ if (errors.length) {
   console.error(`Build finished with ${errors.length} problem(s):\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length + 1 + examples.length + 3;
+const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length + 1 + examples.length + 4;
 console.log(`Built ${count} pages in each version (${count * 2} in all) into docs/`);

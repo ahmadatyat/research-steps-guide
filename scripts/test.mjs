@@ -225,7 +225,9 @@ let exampleCount = 0;
     });
     const firsts = [...d.querySelectorAll('article > section, article > details')].map((e) => e.id);
     const doId = isDesign ? 'key-steps' : 'do';
-    ok(firsts[firsts.indexOf('guide') + 1] === doId, `${p}: instructions do not follow the strip: ${firsts.join(',')}`);
+    const afterGuide = firsts.slice(firsts.indexOf('guide') + 1).filter((id) => id !== 'plan');
+    ok(afterGuide[0] === doId, `${p}: instructions do not follow the strip: ${firsts.join(',')}`);
+    if (!isDesign) ok(firsts[firsts.indexOf('guide') + 1] === 'plan', `${p}: the numbered plan does not come right after the strip`);
     if (!isDesign) {
       const ex = d.querySelectorAll('#do .do-ex').length;
       ok(ex >= detail.length - 1, `${p}: only ${ex} examples for ${detail.length} instructions`);
@@ -458,8 +460,8 @@ let exampleCount = 0;
     const order = (d) => [...d.querySelectorAll('article > section, article > details')].map((e) => e.id);
     ok(!b.querySelector('#fast') && p.querySelector('#fast'), 'only Pro has the fast track');
     ok(p.querySelectorAll('#fast .decide li').length === 3 && /STROBE 10/.test(p.querySelector('#fast .items').textContent) && /CONSORT 2010 7a/.test(p.querySelector('#fast .items').textContent), 'Pro fast track lists decisions and reporting items (STROBE 10, CONSORT 2010 7a)');
-    ok(order(p)[0] === 'fast' && order(p)[1] === 'guide' && order(p)[2] === 'do', 'Pro opens with the fast track, the guideline, then the instructions: ' + order(p).join(','));
-    ok(order(b)[0] === 'guide' && order(b)[1] === 'do' && order(b)[2] === 'example', 'Beginner opens with the guideline, the instructions, then the example: ' + order(b).join(','));
+    ok(order(p)[0] === 'fast' && order(p)[1] === 'guide' && order(p)[2] === 'plan' && order(p)[3] === 'do', 'Pro opens with the fast track, the guideline, the plan, then the instructions: ' + order(p).join(','));
+    ok(order(b)[0] === 'guide' && order(b)[1] === 'plan' && order(b)[2] === 'do' && order(b)[3] === 'example', 'Beginner opens with the guideline, the plan, the instructions, then the example: ' + order(b).join(','));
     ok(order(b).indexOf('mistakes') > order(b).indexOf('do') && order(b).indexOf('tips') > order(b).indexOf('do'), 'tips and mistakes stay below the instructions');
     ok(b.querySelector('#why').open && !p.querySelector('#why').open, 'why is open for beginners and folded for Pro');
     ok(!b.querySelector('#references').open && p.querySelector('#references').open, 'references are open in Pro');
@@ -712,6 +714,211 @@ let exampleCount = 0;
     ok(c.querySelectorAll('#similar-sites .site-card').length === 4, 'credits list the four similar sites');
   }
   console.log('Similar-site features checked: 2×2 table, timeline, hypotheses, pyramid, self-tests on 34 design pages, PubMed links, phases, templates, practice, progress.');
+}
+
+
+// 13. Your plan, your work and score, where am I, smarter timeline, project file and Google Drive
+{
+  const workJs = readFileSync(join(root, 'assets/work.js'), 'utf8');
+  const toolsJs = readFileSync(join(root, 'assets/tools.js'), 'utf8');
+  const driveJs = readFileSync(join(root, 'assets/drive.js'), 'utf8');
+  const fire = (w, el, t = 'input') => el.dispatchEvent(new w.Event(t, { bubbles: true }));
+  const withWork = (p) => { const t = open(p); try { t.w.eval(workJs); } catch (e) { t.errors.push('throw: ' + e.message); } return t; };
+  const clip = (w) => { const c = { text: '' }; Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (x) => { c.text = x; return Promise.resolve(); } }, configurable: true }); return c; };
+  const tick = () => new Promise((r) => setTimeout(r, 0));
+  const settle = async () => { for (let i = 0; i < 30; i++) await tick(); };
+  const checks = [];
+  storage = {};
+  // every step page has a numbered plan and a scored checklist
+  {
+    let steps = 0;
+    for (const base of ['journey', 'systematic-review', 'pro/journey', 'pro/systematic-review']) {
+      for (const slug of readdirSync(join(root, base))) {
+        if (!statSync(join(root, base, slug)).isDirectory()) continue;
+        const d = open(`${base}/${slug}/`).d;
+        const n = d.querySelectorAll('#plan .plan-item').length, c = d.querySelectorAll('#your-work .crit').length;
+        ok(n >= 4 && n <= 8, `${base}/${slug}: plan has ${n} numbered actions`);
+        ok(c >= 3 && c <= 5, `${base}/${slug}: work rubric has ${c} criteria`);
+        ok([...d.querySelectorAll('#plan .plan-row .num')].every((e, i) => e.textContent === String(i + 1)), `${base}/${slug}: plan numbers run 1, 2, 3`);
+        ok([...d.querySelectorAll('#plan .plan-k')].every((e) => /^(Do|Search|Write|Check|Ask)$/.test(e.textContent)), `${base}/${slug}: every plan action is labelled Do, Search, Write, Check or Ask`);
+        steps++;
+      }
+    }
+    ok(steps === 46, 'plan and rubric checked on 46 step pages: ' + steps);
+    checks.push(`plan and scored checklist on ${steps} step pages`);
+  }
+  // plan: the topic fills the searches, a tick is saved and lowers the time left
+  {
+    const t = withWork('journey/literature-review/');
+    ok(!t.errors.length, 'plan: script errors ' + t.errors.join(' | '));
+    const a = t.d.querySelector('#plan [data-q-link="pubmed"]');
+    ok(a.href === 'https://pubmed.ncbi.nlm.nih.gov/' && a.classList.contains('is-waiting'), 'plan: before a topic, the search link opens PubMed itself');
+    const top = t.d.querySelector('#plan [data-topic]'); top.value = 'type 2 diabetes'; fire(t.w, top);
+    ok(decodeURIComponent(a.href.split('term=')[1] || '') === '"type 2 diabetes"[tiab]', 'plan: topic fills the PubMed search: ' + a.href);
+    ok(/^Typical time: 2 to 4 weeks$/.test(t.d.querySelector('[data-time-left]').textContent), 'plan: typical time before any tick: ' + t.d.querySelector('[data-time-left]').textContent);
+    const boxes = [...t.d.querySelectorAll('#plan input[data-plan-i]')];
+    boxes.slice(0, 3).forEach((b) => { b.checked = true; fire(t.w, b, 'change'); });
+    t.save();
+    ok(t.d.querySelector('[data-plan-count]').textContent === `3 of ${boxes.length} done`, 'plan: count ' + t.d.querySelector('[data-plan-count]').textContent);
+    ok(/^Time left for this step: about 1 to 2 weeks \(typical 2 to 4 weeks\)$/.test(t.d.querySelector('[data-time-left]').textContent), 'plan: half done halves the time left: ' + t.d.querySelector('[data-time-left]').textContent);
+    ok(JSON.parse(storage['rs.plan'])['journey/literature-review'].done.length === 3 && JSON.parse(storage['rs.topic']) === 'type 2 diabetes', 'plan: ticks and topic are saved');
+    ok(t.d.querySelector('.meter li[data-key="journey/literature-review"]').classList.contains('partly'), 'plan: a half-done plan marks the step partly done on the meter');
+    const again = withWork('journey/literature-review/');
+    ok(again.d.querySelectorAll('#plan input[data-plan-i]:checked').length === 3 && again.d.querySelector('#plan [data-topic]').value === 'type 2 diabetes', 'plan: ticks and topic come back on reload');
+    checks.push('plan ticks, topic search and time left');
+    storage = {};
+  }
+  // work and score
+  {
+    const t = withWork('journey/data-gathering/');
+    ok(!t.errors.length, 'work: script errors ' + t.errors.join(' | '));
+    const box = t.d.querySelector('[data-work]'), out = box.querySelector('[data-work-out]');
+    const n = box.querySelectorAll('.crit').length;
+    const rate = (j, v) => { const i = box.querySelector(`input[name="wr${j}"][value="${v}"]`); i.checked = true; fire(t.w, i, 'change'); };
+    for (let j = 0; j < n; j++) rate(j, 2);
+    ok(/100%/.test(out.textContent) && /Ready to move on/.test(out.textContent), 'work: all criteria met scores 100%, ready');
+    ok(/not added your work/.test(out.textContent), 'work: scoring without adding work gets a warning');
+    const ta = box.querySelector('textarea[name="text"]'); ta.value = 'Recruited 120 of 200 participants so far; data entered twice and compared weekly; 3 protocol deviations logged.'; fire(t.w, ta);
+    ok(!/not added your work|very short/.test(out.textContent), 'work: real work clears the warning');
+    rate(0, 0); rate(1, 1);
+    const pct = Math.round(100 * (2 * n - 3) / (2 * n));
+    ok(new RegExp(pct + '%').test(out.textContent) && /Nearly there|Needs work/.test(out.textContent), `work: lower scores give ${pct}%: ` + out.querySelector('.score')?.textContent);
+    const fx = [...out.querySelectorAll('.fixes li')];
+    ok(fx.length === 2 && fx[0].classList.contains('fix-no') && /Missing/.test(fx[0].textContent) && fx[1].classList.contains('fix-part'), 'work: each unmet criterion gets its specific fix');
+    const link = box.querySelector('input[name="link"]'); link.value = 'http://example.org/x'; fire(t.w, link);
+    ok(/should start with https/.test(out.textContent), 'work: a non-https link is flagged');
+    link.value = 'https://docs.google.com/document/d/abc'; fire(t.w, link);
+    const c = clip(t.w);
+    box.querySelector('[data-work-ai]').click();
+    await settle();
+    ok(/Criteria:\n1\. .+\(my own score: 0 not yet\)/.test(c.text) && /Recruited 120 of 200/.test(c.text) && /Google Drive connector/.test(c.text), 'work: the Claude review request holds criteria, own scores, work and the link');
+    ok(/Copied/.test(box.querySelector('[data-status]').textContent), 'work: copy says it copied');
+    t.save();
+    const saved = JSON.parse(storage['rs.work'])['journey/data-gathering'];
+    ok(saved && saved.scores[0] === 0 && saved.scores[1] === 1 && /Recruited/.test(saved.text), 'work: work and scores are saved');
+    ok(t.d.querySelector('.meter li[data-key="journey/data-gathering"]').classList.contains('partly'), 'work: a part score marks the step partly done');
+    const clr = box.querySelector('[data-work-clear]'); clr.click();
+    ok(ta.value !== '', 'work: clear needs a second press');
+    clr.click(); t.save();
+    ok(ta.value === '' && !JSON.parse(storage['rs.work'] || '{}')['journey/data-gathering'], 'work: second press clears this step');
+    checks.push('work scoring bands, fixes, warnings and the Claude request');
+    storage = {};
+  }
+  // where am I
+  {
+    storage = { 'rs.where': JSON.stringify({ 'journey/research-question': 1, 'journey/literature-review': 1, 'journey/study-design': 0.5, 'journey/data-gathering': 1 }) };
+    const t = withWork('where-am-i/');
+    ok(!t.errors.length, 'where: script errors ' + t.errors.join(' | '));
+    const out = t.d.querySelector('[data-where-out]');
+    ok(/Step 0?3: /.test(out.querySelector('.where-now')?.textContent || ''), 'where: the first unfinished step is the current one: ' + out.querySelector('.where-now')?.textContent);
+    ok(/3 of 14 steps done, 1 partly done/.test(out.textContent), 'where: counts done and partly done: ' + out.textContent.slice(0, 200));
+    ok(/Done out of order/.test(out.textContent) && /ethics/i.test(out.querySelector('.tool-warn')?.textContent || ''), 'where: data gathering before ethics approval is flagged');
+    ok(/saves about \d+ weeks/.test(out.querySelector('.where-time').textContent), 'where: shows the weeks saved: ' + out.querySelector('.where-time').textContent);
+    const no = t.d.querySelector('input[name="w-journey-research-question"][value="0"]'); no.checked = true; fire(t.w, no, 'change');
+    ok(/Step 0?1:/.test(out.querySelector('.where-now').textContent), 'where: changing an answer moves the current step');
+    t.save();
+    ok(JSON.parse(storage['rs.where'])['journey/research-question'] === 0, 'where: answers are saved');
+    // work scored elsewhere is filled in for you
+    storage = { 'rs.plan': JSON.stringify({ 'journey/sampling': { done: [0, 1], total: 4 } }) };
+    const u = withWork('where-am-i/');
+    const li = u.d.querySelector('.where-item[data-key="journey/sampling"]');
+    ok(li.classList.contains('from-work') && li.querySelector('input[value="0.5"]').checked, 'where: a half-ticked plan is filled in as Partly');
+    checks.push('where am I: current step, out-of-order warning, time saved');
+    storage = {};
+  }
+  // timeline counts work done
+  {
+    storage = { 'rs.where': JSON.stringify({ 'journey/research-question': 1, 'journey/literature-review': 0.5 }) };
+    const t = open('tools/timeline/'); try { t.w.eval(toolsJs); } catch (e) { t.errors.push('throw: ' + e.message); }
+    ok(!t.errors.length, 'timeline credit: script errors ' + t.errors.join(' | '));
+    const rows = [...t.d.querySelectorAll('.tl-table tbody tr')];
+    ok(rows[0].classList.contains('is-done') && /Done/.test(rows[0].textContent) && t.d.querySelector('[data-w="0"]').value === '0', 'timeline: a done step takes 0 weeks and shows Done');
+    ok(/1 step done, 1 partly done/.test(t.d.querySelector('.tool-result')?.textContent || t.d.body.textContent), 'timeline: the summary counts work done');
+    const cr = t.d.querySelector('[name="credit"]'); cr.checked = false; fire(t.w, cr, 'change');
+    ok(+t.d.querySelector('[data-w="0"]').value > 0 && !t.d.querySelector('.tl-table tbody tr.is-done'), 'timeline: unticking "count my work" plans every step from scratch');
+    checks.push('timeline credit for done and partly done steps');
+    storage = {};
+  }
+  // project file: Drive switched off, backup, copy, Claude, and Drive with a mock Google
+  {
+    const cfg = readFileSync(join(root, 'assets/config.js'), 'utf8');
+    const work = { 'journey/research-question': { text: 'Does early mobilisation shorten stay after hip fracture surgery?', link: '', scores: [2, 2, 1, null], at: '2026-12-15T09:00:00Z' } };
+    const seed = { 'rs.work': JSON.stringify(work), 'rs.where': JSON.stringify({ 'journey/research-question': 1 }), 'rs.mode': '"beginner"' };
+    storage = { ...seed };
+    const off = open('progress/'); try { off.w.eval(cfg); off.w.eval(driveJs); } catch (e) { off.errors.push('throw: ' + e.message); }
+    ok(!off.errors.length, 'project file: script errors ' + off.errors.join(' | '));
+    ok(!off.d.querySelector('[data-drive-off]').hidden && off.d.querySelector('[data-drive-save]').disabled, 'Drive: with no sign-in key the page says so and the buttons are off');
+    const c = clip(off.w);
+    off.d.querySelector('[data-copy-all]').click(); await settle();
+    ok(/Step 0?1: .+\(Done, self-score 63%\)/.test(c.text) && /early mobilisation/.test(c.text), 'copy all: lists steps with state, score and work: ' + c.text.slice(0, 160));
+    off.d.querySelector('[data-claude-all]').click(); await settle();
+    ok(/which step I am really at/.test(c.text) && /early mobilisation/.test(c.text), 'whole-project request for Claude holds the project');
+    const P = off.w.RS_project, b = P.bundle();
+    ok(b.app === 'researchsteps' && b.data['rs.work'] && !b.data['rs.mode'], 'backup bundle holds the progress keys and not the version choice');
+    let threw = ''; try { P.restore({ app: 'other', data: {} }); } catch (e) { threw = e.message; }
+    ok(/not a researchsteps file/.test(threw), 'backup: a foreign file is refused');
+    const n = P.restore({ app: 'researchsteps', data: { 'rs.plan': '{"journey/ethics":{"done":[0],"total":5}}', 'rs.bad': 'not json', 'evil': '"x"' } });
+    ok(n === 1 && off.w.localStorage.getItem('rs.plan') && !off.w.localStorage.getItem('rs.bad') && !off.w.localStorage.getItem('evil') && !off.w.localStorage.getItem('rs.work') && off.w.localStorage.getItem('rs.mode') === '"beginner"', 'backup: restore keeps valid rs keys only, replaces progress and keeps the version choice');
+    // Google Drive with a mock Google sign-in and Drive API
+    storage = { ...seed };
+    const t = open('progress/');
+    const calls = [], files = {};
+    let nextId = 1, tokens = 0;
+    t.w.google = { accounts: { oauth2: { initTokenClient: (o) => ({ requestAccessToken: () => { tokens++; ok(o.scope === 'https://www.googleapis.com/auth/drive.file', 'Drive asks only for the drive.file permission'); o.callback({ access_token: 'tok' }); } }) } } };
+    const resp = (body, type = 'application/json') => ({ ok: true, status: 200, headers: { get: () => type }, json: async () => body, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)) });
+    t.w.fetch = async (url, o = {}) => {
+      calls.push({ url, method: o.method, body: o.body, auth: o.headers && o.headers.Authorization });
+      const u = new URL(url);
+      if (u.pathname === '/drive/v3/files' && o.method === 'GET') {
+        const q = u.searchParams.get('q'); const name = /name='([^']+)'/.exec(q)[1];
+        const f = Object.values(files).find((x) => x.name === name);
+        return resp({ files: f ? [{ id: f.id, name: f.name, webViewLink: f.link }] : [] });
+      }
+      if (u.pathname === '/drive/v3/files' && o.method === 'POST') { const m = JSON.parse(o.body); const id = 'f' + nextId++; files[id] = { id, name: m.name, mime: m.mimeType }; return resp({ id }); }
+      const up = /^\/upload\/drive\/v3\/files(?:\/(\w+))?$/.exec(u.pathname);
+      if (up) {
+        const meta = JSON.parse(o.body.split('\r\n\r\n')[1].split('\r\n--')[0]);
+        const content = o.body.split('\r\n\r\n')[2].split('\r\n--')[0];
+        let id = up[1];
+        if (!id) { id = 'f' + nextId++; files[id] = { id, name: meta.name, mime: meta.mimeType, parents: meta.parents }; }
+        files[id].content = content;
+        if (files[id].mime === 'application/vnd.google-apps.document') files[id].link = 'https://docs.google.com/document/d/' + id + '/edit';
+        return resp({ id, webViewLink: files[id].link });
+      }
+      const get = /^\/drive\/v3\/files\/(\w+)$/.exec(u.pathname);
+      if (get && u.searchParams.get('alt') === 'media') return resp(files[get[1]].content, 'text/plain');
+      return { ok: false, status: 404, headers: { get: () => 'application/json' }, json: async () => ({}), text: async () => '' };
+    };
+    try { t.w.eval(cfg.replace(/googleClientId:\s*''/, "googleClientId: 'test-client.apps.googleusercontent.com'")); t.w.eval(driveJs); } catch (e) { t.errors.push('throw: ' + e.message); }
+    ok(!t.errors.length, 'Drive: script errors ' + t.errors.join(' | '));
+    ok(t.d.querySelector('[data-drive-off]').hidden && !t.d.querySelector('[data-drive-save]').disabled, 'Drive: with a sign-in key the buttons are on');
+    t.d.querySelector('[data-drive-save]').click(); await settle();
+    const st = t.d.querySelector('[data-drive-status]');
+    const list = Object.values(files);
+    const folder = list.find((f) => f.mime === 'application/vnd.google-apps.folder'), json = list.find((f) => f.name === 'researchsteps-data.json'), doc = list.find((f) => f.mime === 'application/vnd.google-apps.document');
+    ok(folder && folder.name === 'researchsteps' && json && json.parents[0] === folder.id && doc && doc.parents[0] === folder.id, 'Drive save: makes a researchsteps folder with the data file and a Google Doc: ' + JSON.stringify(list.map((f) => f.name)));
+    ok(json && JSON.parse(json.content).data['rs.work'] === seed['rs.work'], 'Drive save: the data file holds the progress');
+    ok(doc && /<h3>Step 0?1: [^<]+<\/h3>/.test(doc.content) && /early mobilisation/.test(doc.content), 'Drive save: the Google Doc shows each step and the work');
+    ok(/Saved to Google Drive at \d\d:\d\d/.test(st.textContent) && st.querySelector('a[href^="https://docs.google.com/document/d/"]'), 'Drive save: says when and links the document: ' + st.textContent);
+    ok(calls.every((x) => x.auth === 'Bearer tok') && tokens === 1, 'Drive: every call carries the sign-in token, asked for once');
+    const before = Object.keys(files).length;
+    t.d.querySelector('[data-drive-save]').click(); await settle();
+    ok(Object.keys(files).length === before && calls.some((x) => x.method === 'PATCH'), 'Drive save again: updates the same files instead of making new ones');
+    // load: change local progress, then load the Drive copy back
+    t.w.localStorage.setItem('rs.work', '{}');
+    const lb = t.d.querySelector('[data-drive-load]');
+    lb.click(); await settle();
+    ok(/Press the button again/.test(st.textContent) && t.w.localStorage.getItem('rs.work') === '{}', 'Drive load: finds the copy and asks before replacing');
+    lb.click(); await settle();
+    ok(t.w.localStorage.getItem('rs.work') === seed['rs.work'], 'Drive load: second press restores the saved progress');
+    // an API error is shown, not swallowed
+    t.w.fetch = async () => ({ ok: false, status: 403, headers: { get: () => 'application/json' }, json: async () => ({}), text: async () => '' });
+    t.d.querySelector('[data-drive-save]').click(); await settle();
+    ok(/error 403/.test(st.textContent), 'Drive: an error from Google is shown with its code: ' + st.textContent);
+    checks.push('project file: backup, restore checks, copy, Claude request, Drive save, update and load (mock Google)');
+    storage = {};
+  }
+  console.log('Work features checked: ' + checks.join('; ') + '.');
 }
 
 if (fails.length) { console.log(`\n${fails.length} FAILED:\n- ` + fails.join('\n- ')); process.exit(1); }

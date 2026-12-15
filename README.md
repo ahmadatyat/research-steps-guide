@@ -22,6 +22,7 @@ No dependencies. Needs Node 18 or newer.
 
 The build writes the Beginner version at the root and the Pro version under `pro/`, from the same content. Every page has a switch to the same page in the other version; the choice is remembered in the browser. Pro adds a fast track (decisions and reporting items) to every step, opens references, and adds allocation ratio and cluster design effect to the sample size calculator. Beginner opens common mistakes and the reason for each step, adds three-step guides above each tool and hover definitions for glossary terms.
 - `scripts/build.mjs` turns the content into pages in `docs/`.
+- `content/workspace.mjs` holds each step's numbered plan, typical weeks, where-am-I question, scoring criteria and prerequisites. `assets/work.js` runs the plan, the scored work box and the Where am I? page; `assets/drive.js` the backup file and Google Drive saving (see PLANS.md to switch Drive on).
 
 ## Hosting
 

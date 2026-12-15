@@ -101,12 +101,13 @@
     var tests = get('tests', {}) || {};
     var isDone = function (k) { var c = checks[k]; return !!(c && c.total && c.done && c.done.length >= c.total); };
     var stepsDone = 0, stepsAll = 0, testsDone = 0, testsAll = 0;
+    var works = get('work', {}) || {};
     $$('[data-pkey]', prog).forEach(function (li) {
-      var k = li.getAttribute('data-pkey'), c = checks[k];
+      var k = li.getAttribute('data-pkey'), f = window.RS ? window.RS.fraction(k) : (isDone(k) ? 1 : 0), w = works[k];
       stepsAll++;
-      var st = $('.st', li);
-      if (isDone(k)) { stepsDone++; li.classList.add('done'); st.textContent = 'Done'; }
-      else if (c && c.done && c.done.length) { li.classList.add('partly'); st.textContent = c.done.length + ' of ' + c.total + ' ticked'; }
+      var st = $('.st', li), score = w && w.scores && w.scores.some(function (x) { return x !== null && x !== undefined; }) ? ', work scored ' + Math.round(100 * w.scores.reduce(function (a, x) { return a + (+x || 0); }, 0) / (2 * w.scores.length)) + '%' : '';
+      if (f >= 1) { stepsDone++; li.classList.add('done'); st.textContent = 'Done' + score; }
+      else if (f > 0) { li.classList.add('partly'); st.textContent = 'About ' + Math.round(f * 100) + '% done' + score; }
       else st.textContent = 'Not started';
     });
     $$('[data-tkey]', prog).forEach(function (li) {
