@@ -54,6 +54,21 @@ export const tools = [
     refs: [R.rob2, R.robinsI, R.robvis],
   },
   {
+    slug: 'literature-search', abbr: '⌕', name: 'Literature search',
+    net: true,
+    short: 'Search PubMed, Europe PMC and OpenAlex at once, save what you want and export it for Zotero or Rayyan.',
+    lede: 'Type your search once. You get PubMed, Europe PMC and OpenAlex results side by side with duplicates merged, one-tap links to run the same search in Google Scholar and other databases, and a saved list you can export.',
+    steps: ['journey/literature-review', 'systematic-review/search', 'designs/systematic-review', 'designs/scoping-review', 'designs/umbrella-review'],
+    notes: [
+      'Your search words go straight from your browser to PubMed (the US National Library of Medicine), Europe PMC and OpenAlex when you press Search. Nothing goes to researchsteps., and your saved list stays in this browser.',
+      'Each source shows its first 20 records, ranked by its own relevance order. For a full search, open it in each database and record the date, the exact string and the number of hits, as PRISMA-S asks.',
+      'Google Scholar, the Cochrane Library, ClinicalTrials.gov and Epistemonikos do not let other websites show their results, so they open in a new tab with the same words. Google Scholar alone is not enough for a systematic review: its results cannot be repeated exactly and its search box is limited.',
+      'The article type filter uses PubMed publication types. Europe PMC and OpenAlex show every type, so check each record before you include it.',
+      'Duplicates are merged by DOI, then PubMed ID, then title. A systematic review still needs a proper duplicate removal step in your reference manager.',
+    ],
+    refs: [R.prismaS, R.bramer, R.gusenbauer, R.eutils, R.europePmc, R.openAlex],
+  },
+  {
     slug: 'two-by-two', abbr: '2×2', name: '2×2 table calculator',
     short: 'Sensitivity, specificity, risk ratio, odds ratio, NNT and agreement between two reviewers (kappa) from four counts, with 95% confidence intervals.',
     lede: 'Type the four counts from your table. Pick what kind of study it is, and you get the measures that design can give, each with a 95% confidence interval and a sentence on what it means.',
@@ -116,4 +131,7 @@ export const credits = [
   { name: 'pico-question-builder', by: 'INRA.AI (Taman Labs LLC)', url: 'https://github.com/inra-ai/pico-question-builder', license: 'MIT', use: 'Idea only. The PICO builder here is new code without AI.' },
   { name: 'statistical-decision-tree', by: 'Valentin Schwind', url: 'https://github.com/valentin-schwind/statistical-decision-tree', license: 'GPL-3.0', use: 'Not used. Its licence would require this whole site to use the GPL, so nothing was copied.' },
   { name: 'flowdoc', by: 'Hsieh-Ting Lin', url: 'https://github.com/htlin222/flowdoc', license: 'MIT', use: 'Not used. It is a command-line tool that needs Node.js, and this site runs only in the browser.' },
+  { name: 'NCBI E-utilities (PubMed)', by: 'US National Library of Medicine', url: 'https://www.ncbi.nlm.nih.gov/books/NBK25497/', license: 'NCBI terms of use', use: 'Search results. The literature search asks PubMed directly from your browser when you press Search.' },
+  { name: 'Europe PMC REST API', by: 'EMBL-EBI and the Europe PMC funders', url: 'https://europepmc.org/RestfulWebService', license: 'Europe PMC terms of use', use: 'Search results and free full-text links in the literature search.' },
+  { name: 'OpenAlex API', by: 'OurResearch', url: 'https://docs.openalex.org/', license: 'CC0 (data)', use: 'Search results and open-access links in the literature search.' },
 ];

@@ -766,6 +766,7 @@ const toolGuides = {
   'prisma-flow': ['Type the counts you recorded at each stage of screening.', 'Add one line per full-text exclusion reason, with its number.', 'Press Draw diagram. The totals are worked out for you, with a warning if they do not add up.'],
   pico: ['Pick the question type: PICO, PECO or PCC.', 'Fill each box. Add synonyms after commas; they go into the search.', 'Press Build question, then copy the sentence and the search skeleton.'],
   'two-by-two': ['Pick the kind of study: a test, a cohort or trial, a case-control study, or two reviewers screening the same records.', 'Type the four counts. The row and column names change to match your study.', 'Read each measure and the sentence under it, then copy the results.'],
+  'literature-search': ['Type your search words, or press Use my PICO search if you filled in the PICO builder.', 'Press Search. PubMed, Europe PMC and OpenAlex results come back together, with duplicates merged.', 'Tick Save on the records you want, then download them for Zotero or Rayyan. Use the buttons to run the same search in Google Scholar and others.'],
   overlap: ['List every primary study in every review in one table (the citation matrix).', 'Type how many reviews, how many different studies, and how many inclusions in all, or paste each review\'s count.', 'Read the overlap band. High overlap means the reviews mostly repeat the same trials, so do not count them as separate evidence.'],
   'cost-effect': ['Type the mean cost and mean effect per patient for both options, from the same time horizon.', 'Type the threshold your payer uses for one unit of effect.', 'Read the quadrant and the net benefit. A positive net benefit means the new option is worth it at that threshold.'],
   timeline: ['Pick the pathway and type your start date and deadline.', 'Change the weeks for any step that will take longer or shorter in your project.', 'Copy the dated plan into your protocol.'],
@@ -868,6 +869,29 @@ const toolForms = {
     <div class="btns"><button type="submit" class="btn btn-accent">Calculate</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear</button></div>
   </form>
   <section class="card flat block tool-result" aria-live="polite"><h2>Results</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div>`,
+  'literature-search': () => `<div data-tool="litsearch" class="tool tool-lit"><form class="tool-form card flat block" role="search" novalidate>
+    <div class="tool-example"><span>Try an example: SGLT2 inhibitors and heart failure.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
+    <fieldset><legend>Your search</legend>
+      <label class="f"><span>Search words</span><input name="q" type="search" autocomplete="off" placeholder='For example: "heart failure" AND (empagliflozin OR dapagliflozin)'><small>Use AND, OR and quotes. PubMed tags such as [tiab] work in PubMed and are left out for the others.</small></label>
+      <div class="btns"><button type="button" class="btn btn-line btn-sm" data-lit-pico hidden>Use my PICO search</button></div>
+      <div class="f-row">${field('from', 'From year', 'type="number" inputmode="numeric" min="1800" max="2100" step="1"')}${field('to', 'To year', 'type="number" inputmode="numeric" min="1800" max="2100" step="1"')}</div>
+      ${sel('type', 'Article type (PubMed only)', [['', 'Any'], ['sr', 'Systematic reviews and meta-analyses'], ['rct', 'Randomised trials'], ['guide', 'Guidelines']])}
+      <label class="f-check"><input type="checkbox" name="oa"><span>Free full text only</span></label>
+      <div class="lit-src" role="group" aria-label="Search in"><span class="k">Search in</span>
+        <label class="f-check"><input type="checkbox" name="pubmed" checked><span>PubMed</span></label>
+        <label class="f-check"><input type="checkbox" name="epmc" checked><span>Europe PMC</span></label>
+        <label class="f-check"><input type="checkbox" name="openalex" checked><span>OpenAlex</span></label>
+      </div>
+    </fieldset>
+    <div class="btns"><button type="submit" class="btn btn-accent">Search</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear</button></div>
+    <p class="small soft">Pressing Search sends your words to PubMed, Europe PMC and OpenAlex. Nothing else leaves your browser.</p>
+  </form>
+  <section class="card flat block lit-open"><h2>Run the same search elsewhere</h2><p class="small soft" data-lit-open-hint>Type your search words to fill these in.</p><div class="btns" data-lit-open></div></section>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Results</h2><ul class="lit-status" data-lit-status></ul><p class="soft" data-lit-empty>Press Search to see results here.</p><ol class="lit-list" data-out></ol></section>
+  <section class="card flat block lit-saved"><h2>Saved records <span class="lit-count" data-lit-count>0</span></h2><p class="soft small" data-lit-none>Tick Save on any result to keep it here. The list stays in this browser.</p><ol class="lit-list lit-list-saved" data-lit-saved></ol>
+    <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-lit-ris>Download RIS</button><button type="button" class="btn btn-dark btn-sm" data-lit-csv>Download CSV</button><button type="button" class="btn btn-ghost btn-sm" data-copy>Copy as RIS text</button><button type="button" class="btn btn-line btn-sm" data-lit-clear>Clear saved</button></div>
+    <p class="small soft">RIS opens in Zotero, EndNote, Mendeley and Rayyan. CSV opens in Excel or Google Sheets.</p>
+    <p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div>`,
   overlap: () => `<div data-tool="overlap" class="tool"><form class="tool-form card flat block" novalidate>
     <div class="tool-example"><span>Filled with an example: 8 reviews that include 40 different trials. Change any number.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <fieldset><legend>Your citation matrix</legend>
@@ -921,7 +945,7 @@ function toolPage(t) {
     <div class="eyebrow">Tool</div>
     <h1>${esc(t.name)}</h1>
     <p class="lede">${inline(t.lede, depth, where)}</p>
-    <p class="small soft">Runs in your browser. Nothing you type is sent anywhere.</p>
+    <p class="small soft">${t.net ? 'Runs in your browser. Your search words go only to the databases you pick, when you press Search.' : 'Runs in your browser. Nothing you type is sent anywhere.'}</p>
   </div>
   <div class="tool-host">${toolGuide(t.slug)}${toolForms[t.slug]()}</div>
   <p class="small soft">Also on: ${used.join(' · ')}</p>
@@ -941,11 +965,11 @@ function toolsHub() {
     <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Tools</div>
     <div class="eyebrow">Tools</div>
     <h1>Small tools for the jobs every study has.</h1>
-    <p class="lede">Each tool runs in your browser, keeps your inputs on your device, and links back to the steps where you need it. Some are built on open-source projects. See the <a href="${rel('credits/', depth)}">credits</a>.</p>
+    <p class="lede">Each tool runs in your browser, keeps your inputs on your device (the literature search sends only your search words to the databases), and links back to the steps where you need it. Some are built on open-source projects. See the <a href="${rel('credits/', depth)}">credits</a>.</p>
   </div>
   <section class="section tight"><div class="grid tiles">${tiles}</div></section>
 </div>`;
-  write('tools', layout({ title: 'Tools', description: 'Sample size, PRISMA 2020 flow diagram, PICO question builder, risk-of-bias chart, 2×2 table calculator and timeline planner, all in the browser.', depth, body, active: 'tools' }));
+  write('tools', layout({ title: 'Tools', description: 'Literature search, sample size, PRISMA 2020 flow diagram, PICO question builder, risk-of-bias chart, 2×2 table calculator and timeline planner, all in the browser.', depth, body, active: 'tools' }));
 }
 
 function creditsPage() {
@@ -957,7 +981,7 @@ function creditsPage() {
     <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Credits</div>
     <div class="eyebrow">Credits</div>
     <h1>Projects and sites behind this guide.</h1>
-    <p class="lede">We looked on GitHub for projects that do similar work, and at four similar teaching sites. This page lists what we used, how, and under which licence.</p>
+    <p class="lede">We looked on GitHub for projects that do similar work, and at four similar teaching sites. This page lists what we used, how, and under which licence, plus the free search services behind the literature search.</p>
   </div>
   <section class="card flat block"><div class="table-scroll"><table class="data"><thead><tr><th scope="col">Project</th><th scope="col">Licence</th><th scope="col">How this site uses it</th></tr></thead><tbody>${rows}</tbody></table></div></section>
   <section class="block" id="similar-sites"><h2>Similar sites, and what we learned from them</h2>${qhelp('Was anything copied from them?', '<p>No. Where a site does something useful that this one did not, we built our own version in our own words. No text, pictures or code was copied from them. They are all worth reading.</p>')}${similarSites.map((x) => `<article class="card flat site-card"><h3><a href="${esc(x.url)}" rel="noopener">${esc(x.name)}</a></h3><p class="small soft">${esc(x.by)} · ${esc(x.license)}</p><dl class="site-dl"><div><dt>What it does well</dt><dd>${esc(x.unique)}</dd></div><div><dt>What we built from the idea</dt><dd>${esc(x.built)}</dd></div><div><dt>What we reused</dt><dd>${esc(x.reused)}</dd></div></dl></article>`).join('')}</section>

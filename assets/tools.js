@@ -1,5 +1,5 @@
-/* researchsteps. tools: sample size, PRISMA 2020 flow diagram, PICO builder, risk-of-bias chart, 2×2 table, timeline planner.
-   Runs in the browser only. Inputs are saved in this browser (localStorage) and never sent anywhere. */
+/* researchsteps. tools: literature search, sample size, PRISMA 2020 flow diagram, PICO builder, risk-of-bias chart, 2×2 table, timeline planner.
+   Runs in the browser only. Inputs are saved in this browser (localStorage). Only the literature search sends anything: your search words, to PubMed, Europe PMC and OpenAlex, when you press Search. */
 (function () {
   'use strict';
   var d = document;
@@ -357,6 +357,7 @@
       };
       var blocks = searchKeys.map(block).filter(Boolean);
       var search = blocks.join('\nAND ');
+      save('rs.pico.search', search);
       // Objective and hypotheses for questions that test an effect or a link (not for PCC, which maps a topic).
       var hyp = null;
       if (o.frame !== 'pcc') {
@@ -731,6 +732,315 @@
     syncForm(); render();
   }
 
-  var map = { 'sample-size': sampleSize, prisma: prisma, pico: pico, rob: rob, 'two-by-two': twoByTwo, 'cost-effect': costEffect, overlap: overlap, timeline: timeline };
+  // ------------------------------------------------------------------ literature search (PubMed, Europe PMC, OpenAlex)
+  // Asks each database from the browser, only when Search is pressed. Text from the databases is always escaped,
+  // and links are built here from checked IDs, never taken as HTML.
+  var LIT_API = {
+    pubmed: 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/',
+    epmc: 'https://www.ebi.ac.uk/europepmc/webservices/rest/search',
+    openalex: 'https://api.openalex.org/works'
+  };
+  var LIT_NAME = { pubmed: 'PubMed', epmc: 'Europe PMC', openalex: 'OpenAlex' };
+  var LIT_TYPE = {
+    sr: '(systematic review[pt] OR meta-analysis[pt])',
+    rct: 'randomized controlled trial[pt]',
+    guide: '(guideline[pt] OR practice guideline[pt])'
+  };
+  var decode = function (s) { var t = d.createElement('textarea'); t.innerHTML = String(s == null ? '' : s).replace(/<[^>]*>/g, ''); return t.value.replace(/\s+/g, ' ').trim(); };
+  var cleanDoi = function (v) { var m = /(10\.\d{4,9}\/\S+)$/.exec(String(v || '').trim()); return m ? m[1].replace(/[.,;]+$/, '') : ''; };
+  var cleanPmid = function (v) { var m = /(\d{1,9})\/?$/.exec(String(v || '').trim()); return m ? m[1] : ''; };
+  var cleanPmc = function (v) { var m = /^(PMC\d+)$/i.exec(String(v || '').trim()); return m ? m[1].toUpperCase() : ''; };
+  var webUrl = function (v) { v = String(v || '').trim(); return /^https?:\/\/[^\s"'<>]+$/i.test(v) ? v : ''; };
+  var plainQuery = function (q) { return q.replace(/\[[a-z/ :-]+\]/gi, '').replace(/\s+/g, ' ').trim(); };
+  var yearOf = function (v) { var m = /(1[89]\d\d|20\d\d|2100)/.exec(String(v || '')); return m ? m[1] : ''; };
+  function fetchJson(url, ms) {
+    var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, ms || 15000) : null;
+    return fetch(url, ctl ? { signal: ctl.signal } : {}).then(function (r) {
+      if (timer) clearTimeout(timer);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }, function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+  function litPubmed(o) {
+    var term = o.q;
+    if (LIT_TYPE[o.type]) term = '(' + term + ') AND ' + LIT_TYPE[o.type];
+    if (o.oa) term = '(' + term + ') AND free full text[sb]';
+    var url = LIT_API.pubmed + 'esearch.fcgi?db=pubmed&retmode=json&retmax=20&sort=relevance&tool=researchsteps&term=' + encodeURIComponent(term);
+    if (o.from || o.to) url += '&datetype=pdat&mindate=' + (o.from || '1800') + '&maxdate=' + (o.to || '3000');
+    return fetchJson(url).then(function (j) {
+      var r = j && j.esearchresult;
+      if (!r) throw new Error('unexpected answer');
+      var ids = (r.idlist || []).map(cleanPmid).filter(Boolean);
+      var count = parseInt(r.count, 10) || 0;
+      if (!ids.length) return { count: count, items: [] };
+      return fetchJson(LIT_API.pubmed + 'esummary.fcgi?db=pubmed&retmode=json&tool=researchsteps&id=' + ids.join(',')).then(function (s) {
+        var res = (s && s.result) || {};
+        var items = ids.map(function (id) {
+          var x = res[id];
+          if (!x) return null;
+          var aid = function (t) { var a = (x.articleids || []).filter(function (y) { return y.idtype === t; })[0]; return a ? a.value : ''; };
+          var types = (x.pubtype || []).join(' ').toLowerCase();
+          return {
+            title: decode(x.title), authors: (x.authors || []).map(function (a) { return decode(a.name); }).filter(Boolean),
+            journal: decode(x.fulljournalname || x.source), year: yearOf(x.pubdate || x.epubdate), doi: cleanDoi(aid('doi')),
+            pmid: id, pmcid: cleanPmc(aid('pmc')),
+            type: /systematic review|meta-analysis/.test(types) ? 'Systematic review' : /randomized controlled trial/.test(types) ? 'Randomised trial' : /guideline/.test(types) ? 'Guideline' : /review/.test(types) ? 'Review' : ''
+          };
+        }).filter(Boolean);
+        return { count: count, items: items };
+      });
+    });
+  }
+  function litEpmc(o) {
+    var q = '(' + plainQuery(o.q) + ')';
+    if (o.from || o.to) q += ' AND PUB_YEAR:[' + (o.from || '1800') + ' TO ' + (o.to || '3000') + ']';
+    if (o.oa) q += ' AND OPEN_ACCESS:y';
+    return fetchJson(LIT_API.epmc + '?format=json&pageSize=20&resultType=lite&query=' + encodeURIComponent(q)).then(function (j) {
+      if (!j || !j.resultList) throw new Error('unexpected answer');
+      var items = (j.resultList.result || []).map(function (x) {
+        var pt = String(x.pubType || '').toLowerCase();
+        return {
+          title: decode(x.title), authors: String(x.authorString || '').replace(/\.$/, '').split(/,\s*/).map(decode).filter(Boolean),
+          journal: decode(x.journalTitle || x.bookOrReportDetails && x.bookOrReportDetails.publisher), year: yearOf(x.pubYear), doi: cleanDoi(x.doi),
+          pmid: cleanPmid(x.pmid || (x.source === 'MED' ? x.id : '')), pmcid: cleanPmc(x.pmcid),
+          preprint: x.source === 'PPR',
+          type: /systematic review|meta-analysis/.test(pt) ? 'Systematic review' : /randomized controlled trial/.test(pt) ? 'Randomised trial' : /guideline/.test(pt) ? 'Guideline' : /review/.test(pt) ? 'Review' : ''
+        };
+      });
+      return { count: parseInt(j.hitCount, 10) || 0, items: items };
+    });
+  }
+  function litOpenalex(o) {
+    var f = [];
+    if (o.from) f.push('from_publication_date:' + o.from + '-01-01');
+    if (o.to) f.push('to_publication_date:' + o.to + '-12-31');
+    if (o.oa) f.push('is_oa:true');
+    var url = LIT_API.openalex + '?per-page=20&search=' + encodeURIComponent(plainQuery(o.q)) + (f.length ? '&filter=' + f.join(',') : '');
+    return fetchJson(url).then(function (j) {
+      if (!j || !j.results) throw new Error('unexpected answer');
+      var items = j.results.map(function (x) {
+        var loc = x.primary_location || {};
+        return {
+          title: decode(x.display_name || x.title), authors: (x.authorships || []).map(function (a) { return decode(a.author && a.author.display_name); }).filter(Boolean),
+          journal: decode(loc.source && loc.source.display_name), year: yearOf(x.publication_year), doi: cleanDoi(x.doi),
+          pmid: cleanPmid(x.ids && x.ids.pmid), pmcid: cleanPmc(x.ids && x.ids.pmcid && String(x.ids.pmcid).replace(/^.*\//, '').replace(/\/$/, '')),
+          oa: webUrl(x.open_access && x.open_access.oa_url), type: x.type === 'review' ? 'Review' : ''
+        };
+      });
+      return { count: (j.meta && parseInt(j.meta.count, 10)) || 0, items: items };
+    });
+  }
+  var LIT_RUN = { pubmed: litPubmed, epmc: litEpmc, openalex: litOpenalex };
+  var litKey = function (r) {
+    if (r.doi) return 'doi:' + r.doi.toLowerCase();
+    if (r.pmid) return 'pmid:' + r.pmid;
+    return 't:' + r.title.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 120) + (r.year || '');
+  };
+  // Merge the sources: same DOI, PubMed ID or title is one record. A record found by more sources, or ranked higher, comes first.
+  function litMerge(lists) {
+    var byKey = {}, out = [];
+    // PubMed first, then Europe PMC, then OpenAlex, whatever order the answers came in, so the best-kept details win.
+    ['pubmed', 'epmc', 'openalex'].filter(function (src) { return lists[src]; }).forEach(function (src) {
+      lists[src].forEach(function (r, i) {
+        if (!r.title) return;
+        var keys = [r.doi && 'doi:' + r.doi.toLowerCase(), r.pmid && 'pmid:' + r.pmid, 't:' + r.title.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 120) + (r.year || '')].filter(Boolean);
+        var hit = null;
+        keys.forEach(function (k) { if (!hit && byKey[k]) hit = byKey[k]; });
+        if (!hit) { hit = { src: [], score: 0 }; out.push(hit); }
+        ['title', 'journal', 'year', 'doi', 'pmid', 'pmcid', 'oa', 'type'].forEach(function (f) { if (!hit[f] && r[f]) hit[f] = r[f]; });
+        if ((!hit.authors || !hit.authors.length) && r.authors && r.authors.length) hit.authors = r.authors.slice(0, 50);
+        if (r.preprint) hit.preprint = true;
+        if (hit.src.indexOf(src) < 0) { hit.src.push(src); hit.score += 21 - i; }
+        keys.concat(hit.doi ? ['doi:' + hit.doi.toLowerCase()] : [], hit.pmid ? ['pmid:' + hit.pmid] : []).forEach(function (k) { byKey[k] = hit; });
+      });
+    });
+    out.forEach(function (r) { r.authors = r.authors || []; r.key = litKey(r); });
+    return out.sort(function (a, b) { return b.score - a.score; });
+  }
+  var litLinks = function (r) {
+    var L = [];
+    if (r.pmid) L.push(['PubMed', 'https://pubmed.ncbi.nlm.nih.gov/' + r.pmid + '/']);
+    if (r.doi) L.push(['DOI', 'https://doi.org/' + encodeURI(r.doi)]);
+    if (r.pmcid) L.push(['Free full text', 'https://pmc.ncbi.nlm.nih.gov/articles/' + r.pmcid + '/']);
+    else if (r.oa) L.push(['Free full text', r.oa]);
+    return L;
+  };
+  var litAuthors = function (a) { return !a.length ? '' : a.length > 3 ? a.slice(0, 3).join(', ') + ' et al.' : a.join(', '); };
+  function litCard(r, saved, inSaved) {
+    var links = litLinks(r), main = links[0] ? links[0][1] : '';
+    var meta = [litAuthors(r.authors), [r.journal, r.year].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+    return '<li class="lit-item" data-lit-key="' + esc(r.key) + '">' +
+      '<p class="lit-title">' + (main ? '<a href="' + esc(main) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title) + '</a>' : esc(r.title)) + '</p>' +
+      (meta ? '<p class="lit-meta small">' + esc(meta) + '</p>' : '') +
+      '<p class="lit-tags">' + (r.src || []).map(function (s) { return '<span class="lit-src-tag">' + esc(LIT_NAME[s] || s) + '</span>'; }).join('') +
+      (r.type ? '<span class="lit-type">' + esc(r.type) + '</span>' : '') + (r.preprint ? '<span class="lit-type lit-pre">Preprint</span>' : '') +
+      ((r.pmcid || r.oa) ? '<span class="lit-type lit-free">Free full text</span>' : '') + '</p>' +
+      '<p class="lit-links small">' + links.map(function (l) { return '<a href="' + esc(l[1]) + '" target="_blank" rel="noopener noreferrer">' + esc(l[0]) + '</a>'; }).join(' · ') +
+      (inSaved ? ' <button type="button" class="btn btn-line btn-sm" data-lit-remove>Remove</button>'
+        : ' <label class="f-check lit-keep"><input type="checkbox" data-lit-save' + (saved ? ' checked' : '') + '><span>Save</span></label>') + '</p></li>';
+  }
+  var risOf = function (list) {
+    return list.map(function (r) {
+      var L = ['TY  - JOUR', 'TI  - ' + r.title];
+      r.authors.forEach(function (a) { L.push('AU  - ' + a); });
+      if (r.journal) L.push('JO  - ' + r.journal);
+      if (r.year) L.push('PY  - ' + r.year);
+      if (r.doi) L.push('DO  - ' + r.doi);
+      if (r.pmid) L.push('AN  - ' + r.pmid);
+      var u = litLinks(r)[0];
+      if (u) L.push('UR  - ' + u[1]);
+      if (r.type) L.push('KW  - ' + r.type);
+      L.push('ER  - ');
+      return L.join('\r\n');
+    }).join('\r\n\r\n') + '\r\n';
+  };
+  var csvCell = function (v) { v = String(v == null ? '' : v); return /[",\r\n]/.test(v) || /^[=+\-@]/.test(v) ? '"' + (/^[=+\-@]/.test(v) ? "'" : '') + v.replace(/"/g, '""') + '"' : v; };
+  var csvOf = function (list) {
+    var rows = [['Title', 'Authors', 'Journal', 'Year', 'DOI', 'PMID', 'PMCID', 'Type', 'Found in', 'Link']];
+    list.forEach(function (r) { var u = litLinks(r)[0]; rows.push([r.title, r.authors.join('; '), r.journal, r.year, r.doi, r.pmid, r.pmcid, r.type, (r.src || []).map(function (s) { return LIT_NAME[s] || s; }).join('; '), u ? u[1] : '']); });
+    return rows.map(function (row) { return row.map(csvCell).join(','); }).join('\r\n') + '\r\n';
+  };
+  function litsearch(root) {
+    var form = $('form', root), out = $('[data-out]', root), stat = $('[data-lit-status]', root), empty = $('[data-lit-empty]', root);
+    var openBox = $('[data-lit-open]', root), openHint = $('[data-lit-open-hint]', root);
+    var savedBox = $('[data-lit-saved]', root), countEl = $('[data-lit-count]', root), none = $('[data-lit-none]', root);
+    var KEY = 'rs.tool.lit', SKEY = 'rs.lit.saved';
+    var EXAMPLE = { q: '"heart failure" AND (SGLT2 inhibitor OR empagliflozin OR dapagliflozin)', from: '2015', to: '', type: 'sr', oa: false, pubmed: true, epmc: true, openalex: true };
+    var saved = load(SKEY, []);
+    if (!Array.isArray(saved)) saved = [];
+    var shown = [], busy = 0;
+    var read = function () {
+      var o = {};
+      $$('[name]', form).forEach(function (el) { o[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
+      o.q = String(o.q || '').trim().slice(0, 1000);
+      o.from = yearOf(o.from); o.to = yearOf(o.to);
+      if (o.from && o.to && +o.from > +o.to) { var t = o.from; o.from = o.to; o.to = t; }
+      return o;
+    };
+    var st = load(KEY, null);
+    if (st) fill(form, st);
+    var fromUrl = (function () { try { return new URLSearchParams(location.search).get('q') || ''; } catch (e) { return ''; } })();
+    if (fromUrl) $('[name="q"]', form).value = fromUrl.slice(0, 1000);
+    // Buttons that open the same search in a new tab. Cochrane and Epistemonikos have no stable search address,
+    // so their buttons copy the words and open the site.
+    function paintOpen() {
+      var o = read(), q = o.q, p = plainQuery(q);
+      var pm = q;
+      if (LIT_TYPE[o.type]) pm = '(' + pm + ') AND ' + LIT_TYPE[o.type];
+      if (o.oa) pm = '(' + pm + ') AND free full text[sb]';
+      if (o.from || o.to) pm = '(' + pm + ') AND ' + (o.from || '1800') + ':' + (o.to || '3000') + '[dp]';
+      var gs = 'https://scholar.google.com/scholar?q=' + encodeURIComponent(p) + (o.from ? '&as_ylo=' + o.from : '') + (o.to ? '&as_yhi=' + o.to : '');
+      var targets = [
+        ['Google Scholar', gs, ''], ['PubMed', 'https://pubmed.ncbi.nlm.nih.gov/?term=' + encodeURIComponent(pm), ''],
+        ['Europe PMC', 'https://europepmc.org/search?query=' + encodeURIComponent(p), ''],
+        ['ClinicalTrials.gov', 'https://clinicaltrials.gov/search?term=' + encodeURIComponent(p), ''],
+        ['Cochrane Library', 'https://www.cochranelibrary.com/', 'copy'], ['Epistemonikos', 'https://www.epistemonikos.org/', 'copy']
+      ];
+      openHint.textContent = q ? 'Opens in a new tab. Cochrane Library and Epistemonikos copy your words first: paste them into their search box.' : 'Type your search words to fill these in.';
+      openBox.innerHTML = targets.map(function (t) {
+        return q ? '<a class="btn btn-line btn-sm" href="' + esc(t[1]) + '" target="_blank" rel="noopener noreferrer"' + (t[2] ? ' data-lit-copyopen' : '') + ' data-lit-target="' + esc(t[0]) + '">' + esc(t[0]) + '</a>'
+          : '<span class="btn btn-line btn-sm is-off" aria-disabled="true">' + esc(t[0]) + '</span>';
+      }).join('');
+    }
+    openBox.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-lit-copyopen]');
+      if (!a) return;
+      var q = plainQuery(read().q);
+      try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(q).catch(function () {}); } catch (x) { /* */ }
+      status(root, 'Your search words are copied. Paste them into the search box on ' + a.getAttribute('data-lit-target') + '.');
+    });
+    function paintSaved() {
+      countEl.textContent = String(saved.length);
+      none.hidden = saved.length > 0;
+      savedBox.innerHTML = saved.map(function (r) { return litCard(r, true, true); }).join('');
+      $$('[data-lit-save]', out).forEach(function (cb) { var k = cb.closest('[data-lit-key]').getAttribute('data-lit-key'); cb.checked = saved.some(function (r) { return r.key === k; }); });
+    }
+    var keep = function () { save(SKEY, saved); paintSaved(); };
+    function paintResults() {
+      out.innerHTML = shown.map(function (r) { return litCard(r, saved.some(function (s) { return s.key === r.key; }), false); }).join('');
+    }
+    out.addEventListener('change', function (e) {
+      var cb = e.target;
+      if (!cb.hasAttribute || !cb.hasAttribute('data-lit-save')) return;
+      var k = cb.closest('[data-lit-key]').getAttribute('data-lit-key');
+      var r = shown.filter(function (x) { return x.key === k; })[0];
+      saved = saved.filter(function (x) { return x.key !== k; });
+      if (cb.checked && r) { if (saved.length >= 500) { cb.checked = false; status(root, 'The saved list holds 500 records. Download it and clear it first.'); return; } saved.push(r); }
+      keep();
+      status(root, cb.checked ? 'Saved. ' + saved.length + ' in your list.' : 'Removed from your list.');
+    });
+    savedBox.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-lit-remove]');
+      if (!b) return;
+      var k = b.closest('[data-lit-key]').getAttribute('data-lit-key');
+      saved = saved.filter(function (x) { return x.key !== k; });
+      keep();
+    });
+    function search() {
+      var o = read();
+      save(KEY, o);
+      paintOpen();
+      if (!o.q) { stat.innerHTML = ''; out.innerHTML = ''; shown = []; empty.hidden = false; empty.textContent = 'Type your search words first.'; return; }
+      var srcs = ['pubmed', 'epmc', 'openalex'].filter(function (s) { return o[s]; });
+      if (!srcs.length) { empty.hidden = false; empty.textContent = 'Tick at least one place to search in.'; return; }
+      var run = ++busy, lists = {}, left = srcs.length;
+      empty.hidden = false; empty.textContent = 'Searching…';
+      out.innerHTML = ''; shown = [];
+      stat.innerHTML = srcs.map(function (s) { return '<li data-lit-src="' + s + '" class="is-wait"><strong>' + esc(LIT_NAME[s]) + ':</strong> <span>searching…</span></li>'; }).join('');
+      srcs.forEach(function (s) {
+        var li = $('[data-lit-src="' + s + '"]', stat), msg = $('span', li);
+        LIT_RUN[s](o).then(function (res) {
+          if (run !== busy) return;
+          lists[s] = res.items;
+          li.className = 'is-ok';
+          msg.textContent = res.count ? fmt(res.count) + ' found' + (res.count > res.items.length ? ', showing the first ' + res.items.length : '') : 'nothing found';
+        }, function () {
+          if (run !== busy) return;
+          lists[s] = [];
+          li.className = 'is-err';
+          msg.textContent = 'could not be reached from here. Use the ' + LIT_NAME[s] + ' button above to run the search on its own site.';
+        }).then(function () {
+          if (run !== busy) return;
+          shown = litMerge(lists);
+          paintResults();
+          left -= 1;
+          empty.hidden = shown.length > 0;
+          if (!shown.length) empty.textContent = left ? 'Searching…' : 'No results. Try fewer words, or OR between synonyms.';
+          if (!left && shown.length) status(root, shown.length + ' records after merging duplicates.');
+        });
+      });
+      reveal(root);
+    }
+    form.addEventListener('submit', function (e) { e.preventDefault(); search(); });
+    form.addEventListener('input', function () { save(KEY, read()); paintOpen(); });
+    form.addEventListener('change', function () { save(KEY, read()); paintOpen(); });
+    var reset = $('[data-tool-reset]', form);
+    if (reset) reset.addEventListener('click', function () { form.reset(); clear(form); $$('[name="pubmed"],[name="epmc"],[name="openalex"]', form).forEach(function (c) { c.checked = true; }); save(KEY, read()); paintOpen(); busy++; shown = []; out.innerHTML = ''; stat.innerHTML = ''; empty.hidden = false; empty.textContent = 'Press Search to see results here.'; });
+    var ex = $('[data-tool-example]', form);
+    if (ex) ex.addEventListener('click', function () { clear(form); fill(form, EXAMPLE); search(); });
+    var picoBtn = $('[data-lit-pico]', form), picoQ = load('rs.pico.search', '');
+    if (picoBtn && picoQ) {
+      picoBtn.hidden = false;
+      picoBtn.addEventListener('click', function () { $('[name="q"]', form).value = String(load('rs.pico.search', '') || '').replace(/\s+/g, ' ').trim(); save(KEY, read()); paintOpen(); status(root, 'Your PICO search is in the box. Press Search.'); });
+    }
+    var ris = $('[data-lit-ris]', root), csv = $('[data-lit-csv]', root), cp = $('[data-copy]', root), clr = $('[data-lit-clear]', root);
+    var need = function () { if (!saved.length) { status(root, 'Save some records first.'); return false; } return true; };
+    var hand = function (text, name, type, btn) { if (framed) copy(text, btn, root); else { download(name, text, type); status(root, 'Downloaded ' + name + '.'); } };
+    if (framed) { ris.textContent = 'Copy RIS'; csv.textContent = 'Copy CSV'; }
+    ris.addEventListener('click', function () { if (need()) hand(risOf(saved), 'researchsteps-search.ris', 'application/x-research-info-systems', ris); });
+    csv.addEventListener('click', function () { if (need()) hand(csvOf(saved), 'researchsteps-search.csv', 'text/csv', csv); });
+    cp.addEventListener('click', function () { if (need()) copy(risOf(saved), cp, root); });
+    // Two presses clear the list, so one slip cannot lose it (preview frames block confirm boxes).
+    clr.addEventListener('click', function () {
+      if (!saved.length) return;
+      if (!clr.hasAttribute('data-armed')) { clr.setAttribute('data-armed', ''); clr.textContent = 'Press again to clear ' + saved.length; setTimeout(function () { clr.removeAttribute('data-armed'); clr.textContent = 'Clear saved'; }, 4000); return; }
+      clr.removeAttribute('data-armed'); clr.textContent = 'Clear saved';
+      saved = []; keep(); status(root, 'Your saved list is empty.');
+    });
+    paintOpen(); paintSaved();
+  }
+
+  var map = { 'sample-size': sampleSize, prisma: prisma, pico: pico, rob: rob, 'two-by-two': twoByTwo, 'cost-effect': costEffect, overlap: overlap, timeline: timeline, litsearch: litsearch };
   $$('[data-tool]').forEach(function (el) { var fn = map[el.getAttribute('data-tool')]; if (fn) fn(el); });
 })();

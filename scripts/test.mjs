@@ -389,7 +389,8 @@ let exampleCount = 0;
       ok(/assets\/tools\.js/.test(raw) && (!needsVendor || /sample_size_calculators\.js/.test(raw)), `${p}: embeds a tool but does not load its script`);
       const t = openTool(p, needsVendor);
       ok(!t.errors.length, `${p}: embedded tool script errors ${t.errors.join(' | ')}`);
-      [...t.d.querySelectorAll('[data-tool] [data-out]')].forEach((o) => ok(o.textContent.trim() || o.querySelector('svg'), `${p}: an embedded tool shows no result`));
+      [...t.d.querySelectorAll('[data-tool]:not([data-tool="litsearch"]) [data-out]')].forEach((o) => ok(o.textContent.trim() || o.querySelector('svg'), `${p}: an embedded tool shows no result`));
+      t.d.querySelectorAll('[data-tool="litsearch"] [data-lit-empty]').forEach((o) => ok(!o.hidden && /Press Search/.test(o.textContent), `${p}: the literature search says to press Search`));
     }
     console.log(`Tools embedded and working on ${embedded} guide pages.`);
   }
@@ -1086,6 +1087,103 @@ let exampleCount = 0;
     ok(open(prefix + 'designs/umbrella-review/').d.querySelector('.page-head a.btn-dark[href*="systematic-review/"]'), `${prefix}fit: umbrella review links to the review pathway`);
   }
   console.log('Step fit checked: pickers, notes, step bar, tiles, Where am I, My progress and design pages, in both versions.');
+  storage = {};
+}
+
+// 21. Literature search: PubMed, Europe PMC and OpenAlex in one list, with mocked answers (the sandbox cannot reach the live services)
+{
+  const toolsJs = readFileSync(join(root, 'assets/tools.js'), 'utf8');
+  const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+  const answers = {
+    esearch: { esearchresult: { count: '1234', idlist: ['111', '222'] } },
+    esummary: { result: { uids: ['111', '222'],
+      111: { uid: '111', title: 'Alpha trial of <i>drug</i> &amp; placebo.', authors: [{ name: 'Smith J' }, { name: 'Lee K' }], fulljournalname: 'The Lancet', pubdate: '2021 Mar 4', articleids: [{ idtype: 'doi', value: '10.1000/a' }, { idtype: 'pmc', value: 'PMC999' }], pubtype: ['Randomized Controlled Trial'] },
+      222: { uid: '222', title: 'Beta review', authors: [{ name: 'Ng P' }], source: 'BMJ', pubdate: '2020', articleids: [], pubtype: ['Systematic Review'] } } },
+    epmc: { hitCount: 56, resultList: { result: [
+      { id: '111', source: 'MED', pmid: '111', doi: '10.1000/A', title: 'Alpha trial of drug and placebo.', authorString: 'Smith J, Lee K.', journalTitle: 'Lancet', pubYear: '2021' },
+      { id: 'PPR1', source: 'PPR', doi: '10.1101/g', title: 'Gamma preprint', authorString: 'Diaz R.', pubYear: '2024' }] } },
+    openalex: { meta: { count: 789 }, results: [
+      { doi: 'https://doi.org/10.1000/b', display_name: 'Beta review', publication_year: 2020, ids: { pmid: 'https://pubmed.ncbi.nlm.nih.gov/222' }, authorships: [{ author: { display_name: 'Pei Ng' } }], primary_location: { source: { display_name: 'BMJ' } }, type: 'review' },
+      { doi: null, display_name: '<img src=x onerror="window.__x=1">Delta "study"', publication_year: 2019, authorships: [], open_access: { oa_url: 'javascript:window.__x=2' } }] },
+  };
+  for (const prefix of ['', 'pro/']) {
+    storage = { 'rs.pico.search': JSON.stringify('("adults with heart failure")\nAND (empagliflozin OR dapagliflozin)') };
+    const t = open(prefix + 'tools/literature-search/');
+    const urls = [];
+    let down = false;
+    t.w.fetch = async (u) => {
+      urls.push(String(u)); if (process.env.DBG) console.log('FETCH', u);
+      if (down && /openalex/.test(u)) throw new TypeError('Failed to fetch');
+      const a = /esearch\.fcgi/.test(u) ? answers.esearch : /esummary\.fcgi/.test(u) ? answers.esummary : /europepmc/.test(u) ? answers.epmc : answers.openalex;
+      return { ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(a)) };
+    };
+    try { t.w.eval(toolsJs); } catch (e) { t.errors.push('throw: ' + e.message); }
+    const { w, d } = t, root = d.querySelector('[data-tool="litsearch"]');
+    ok(!t.errors.length, `${prefix}lit: script errors ` + t.errors.join(' | '));
+    ok(root && !urls.length, `${prefix}lit: the tool is on its page and asks nothing before Search`);
+    ok(/Your search words go only to the databases/.test(d.querySelector('.page-head').textContent), `${prefix}lit: the page says what is sent`);
+    ok(d.querySelectorAll('[data-lit-open] .is-off').length === 6, `${prefix}lit: open-in buttons wait for search words`);
+    const pb = root.querySelector('[data-lit-pico]');
+    ok(pb && !pb.hidden, `${prefix}lit: Use my PICO search shows when the PICO builder has a search`);
+    pb.click();
+    const q = root.querySelector('[name="q"]');
+    ok(q.value === '("adults with heart failure") AND (empagliflozin OR dapagliflozin)', `${prefix}lit: PICO search fills the box on one line: ` + q.value);
+    q.value = '"heart failure"[tiab] AND empagliflozin'; q.dispatchEvent(new w.Event('input', { bubbles: true }));
+    const fy = root.querySelector('[name="from"]'); fy.value = '2015'; fy.dispatchEvent(new w.Event('input', { bubbles: true }));
+    const ty = root.querySelector('[name="type"]'); ty.value = 'sr'; ty.dispatchEvent(new w.Event('change', { bubbles: true }));
+    const gs = [...root.querySelectorAll('[data-lit-open] a')].find((a) => a.textContent === 'Google Scholar');
+    ok(gs && gs.href === 'https://scholar.google.com/scholar?q=' + encodeURIComponent('"heart failure" AND empagliflozin') + '&as_ylo=2015' && gs.target === '_blank', `${prefix}lit: Google Scholar button runs the same words without PubMed tags: ` + (gs && gs.href));
+    const pmBtn = [...root.querySelectorAll('[data-lit-open] a')].find((a) => a.textContent === 'PubMed');
+    ok(pmBtn && /systematic%20review%5Bpt%5D/.test(pmBtn.href) && /2015%3A3000%5Bdp%5D/.test(pmBtn.href), `${prefix}lit: the PubMed button keeps the filters: ` + (pmBtn && pmBtn.href));
+    ok(root.querySelectorAll('[data-lit-copyopen]').length === 2, `${prefix}lit: Cochrane Library and Epistemonikos copy the words and open the site`);
+    root.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    await wait();
+    const es = urls.find((u) => /esearch\.fcgi/.test(u)), ep = urls.find((u) => /europepmc/.test(u)), oa = urls.find((u) => /openalex/.test(u));
+    ok(es && /tool=researchsteps/.test(es) && /mindate=2015/.test(es) && /systematic%20review%5Bpt%5D/.test(es) && !/email/.test(es), `${prefix}lit: PubMed is asked with the filters, the site name and no email: ` + es);
+    ok(ep && !/%5Btiab%5D/.test(ep) && /PUB_YEAR%3A%5B2015%20TO%203000%5D/.test(ep), `${prefix}lit: Europe PMC gets the words without PubMed tags, with the years: ` + ep);
+    ok(oa && /from_publication_date:2015-01-01/.test(oa) && !/%5Btiab%5D/.test(oa), `${prefix}lit: OpenAlex gets the years: ` + oa);
+    const items = [...root.querySelectorAll('[data-out] .lit-item')];
+    ok(items.length === 4, `${prefix}lit: 6 answers become 4 records after merging by DOI and PubMed ID: ${items.length}`);
+    const first = items[0];
+    ok(/Alpha trial of drug & placebo/.test(first.querySelector('.lit-title').textContent) && /PubMed/.test(first.querySelector('.lit-tags').textContent) && /Europe PMC/.test(first.querySelector('.lit-tags').textContent), `${prefix}lit: the record found twice comes first, cleaned and tagged with both sources: ` + first.textContent.slice(0, 120));
+    ok(first.querySelector('.lit-title a').href === 'https://pubmed.ncbi.nlm.nih.gov/111/' && [...first.querySelectorAll('.lit-links a')].some((a) => a.href === 'https://pmc.ncbi.nlm.nih.gov/articles/PMC999/'), `${prefix}lit: links to PubMed and the free full text`);
+    ok(items.some((li) => /Beta review/.test(li.textContent) && /OpenAlex/.test(li.textContent) && /Systematic review/.test(li.textContent)), `${prefix}lit: OpenAlex record merged with PubMed by PubMed ID and keeps the type`);
+    ok(items.some((li) => /Gamma preprint/.test(li.textContent) && /Preprint/.test(li.textContent)), `${prefix}lit: preprints are marked`);
+    const delta = items.find((li) => /Delta/.test(li.textContent));
+    ok(delta && !root.querySelector('[data-out] img') && w.__x === undefined && ![...root.querySelectorAll('[data-out] a')].some((a) => /^javascript:/i.test(a.getAttribute('href'))), `${prefix}lit: markup and javascript links from a database are never run`);
+    const sts = [...root.querySelectorAll('[data-lit-status] li')].map((li) => li.textContent);
+    ok(sts.length === 3 && /PubMed: 1,234 found, showing the first 2/.test(sts[0]) && /Europe PMC: 56 found/.test(sts[1]), `${prefix}lit: each source shows its own count: ` + sts.join(' | '));
+    // save and export
+    const cb = first.querySelector('[data-lit-save]'); cb.checked = true; cb.dispatchEvent(new w.Event('change', { bubbles: true }));
+    const cb2 = items.find((li) => /Delta/.test(li.textContent)).querySelector('[data-lit-save]'); cb2.checked = true; cb2.dispatchEvent(new w.Event('change', { bubbles: true }));
+    ok(root.querySelector('[data-lit-count]').textContent === '2' && JSON.parse(w.localStorage.getItem('rs.lit.saved')).length === 2 && root.querySelectorAll('[data-lit-saved] .lit-item').length === 2, `${prefix}lit: ticked records go to the saved list in this browser`);
+    root.querySelector('.lit-saved [data-copy]').click(); await wait();
+    const ris = root.querySelector('.lit-saved textarea').value;
+    ok(/^TY {2}- JOUR\r?\nTI {2}- Alpha trial of drug & placebo/.test(ris) && /AU {2}- Smith J/.test(ris) && /DO {2}- 10\.1000\/a/.test(ris) && /AN {2}- 111/.test(ris) && (ris.match(/ER {2}- /g) || []).length === 2, `${prefix}lit: RIS for Zotero and Rayyan: ` + ris.slice(0, 80).replace(/\r\n/g, ' | '));
+    let blob = null; w.URL.createObjectURL = (b) => { blob = b; return 'blob:x'; }; w.URL.revokeObjectURL = () => {};
+    root.querySelector('[data-lit-csv]').click();
+    const csv = blob ? await new Promise((r) => { const fr = new w.FileReader(); fr.onload = () => r(fr.result); fr.readAsText(blob); }) : '';
+    ok(/^Title,Authors,Journal,Year,DOI,PMID/.test(csv) && /Delta ""study""/.test(csv), `${prefix}lit: CSV download with quotes escaped: ` + csv.slice(0, 60));
+    // a source that cannot be reached
+    down = true;
+    root.querySelector('form').dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    await wait();
+    const err = root.querySelector('[data-lit-src="openalex"]');
+    ok(err.classList.contains('is-err') && /could not be reached/.test(err.textContent) && root.querySelectorAll('[data-out] .lit-item').length === 3, `${prefix}lit: one failed source leaves the others' results: ` + err.textContent);
+    ok(root.querySelector('[data-out] [data-lit-save]').checked, `${prefix}lit: saved records stay ticked in new results`);
+    // the saved list survives a reload; clearing takes two presses
+    t.save();
+    const t2 = open(prefix + 'tools/literature-search/'); t2.w.fetch = async () => { throw new Error('no'); }; t2.w.eval(toolsJs);
+    const r2 = t2.d.querySelector('[data-tool="litsearch"]');
+    ok(r2.querySelector('[data-lit-count]').textContent === '2' && r2.querySelector('[name="q"]').value === '"heart failure"[tiab] AND empagliflozin', `${prefix}lit: the search and saved list come back after a reload`);
+    const clr = r2.querySelector('[data-lit-clear]'); clr.click();
+    ok(r2.querySelector('[data-lit-count]').textContent === '2' && /Press again/.test(clr.textContent), `${prefix}lit: one press of Clear saved only asks again`);
+    clr.click();
+    ok(r2.querySelector('[data-lit-count]').textContent === '0', `${prefix}lit: a second press clears the list`);
+    for (const pg of ['journey/literature-review/', 'systematic-review/search/', 'designs/systematic-review/', 'designs/scoping-review/', 'designs/umbrella-review/']) ok(open(prefix + pg).d.querySelector('[data-tool="litsearch"]'), `${prefix}lit: the search is on ${pg}`);
+    ok(/Literature search/.test(open(prefix + 'tools/').d.querySelector('.tiles').textContent), `${prefix}lit: listed on the Tools page`);
+  }
+  console.log('Literature search checked with mocked answers: filters, merging, safety, saving, RIS and CSV, failures, in both versions.');
   storage = {};
 }
 
