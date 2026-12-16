@@ -19,6 +19,7 @@ import { guideOut } from '../content/guides-out.mjs';
 import { fit, fitKinds } from '../content/fit.mjs';
 import { R as Refs } from '../content/refs.mjs';
 import { kit } from '../content/workspace.mjs';
+import { roles as teamRoles, parts as teamParts } from '../content/teams.mjs';
 import { pyramid, selfTests, pubmedFilters, phases, timelineWeights, templates, practice, similarSites } from '../content/borrowed.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -154,6 +155,7 @@ function layout({ title, description, depth, body, active = '', meter = '', scri
       <a href="${L('reporting-guidelines/')}"${cur('guidelines')}>Reporting guidelines</a>
       <a href="${L('tools/')}"${cur('tools')}>Tools</a>
       <a href="${L('guides/')}"${cur('guides')}>Guides</a>
+      <a href="${L('team/')}"${cur('team')}>Team</a>
       <a href="${L('search/')}"${cur('search')} class="nav-search" aria-label="Search the guide">${icon.search}<span>Search</span></a>
       <a class="pill-dark" href="${L('journey/' + journey.steps[0].slug + '/')}">Start step 01</a>
     </nav>
@@ -183,6 +185,7 @@ ${body}
         <a href="${L('reporting-guidelines/')}">Reporting guidelines</a>
         <a href="${L('templates/')}">Templates</a>
         <a href="${L('progress/')}">My progress</a>
+        <a href="${L('team/')}">Team</a>
         <a href="${L('where-am-i/')}">Where am I?</a>
         <a href="${L('glossary/')}">Glossary</a>
         <a href="${L('search/')}">Search</a>
@@ -488,13 +491,14 @@ function stepPage(pw, i) {
     <p class="lede">${inline(s.lede, depth, where)}</p>
     ${facts ? `<div class="facts">${facts}</div>` : ''}
     ${fitBox(pw, i, depth, where)}
+    <aside class="team-box card flat" data-team-step-box="${pw.base}/${s.slug}" data-team-title="step ${n} (${esc(s.title)})" hidden aria-label="Your team on this step"><div class="team-box-head"><span class="eyebrow">Your team</span><a class="small" data-team-link href="${rel('team/', depth)}">Open the team page</a></div><div data-team-box-body></div><p class="tool-status" data-team-status role="status"></p></aside>
   </div>
   <div class="layout">
     <article data-step-key="${pw.base}/${s.slug}" data-step-title="${esc(pw.name)}, step ${n}: ${esc(s.title)}">${sections.map((x) => x.html).join('\n')}${pager}</article>
     ${tocHtml(sections)}
   </div>
 </div>`;
-  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, i, depth), scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', ...termScripts()] }));
+  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, i, depth), scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/team.js', ...termScripts()] }));
 }
 
 // ---------- pathway overview ----------
@@ -1257,6 +1261,53 @@ function whereAmIPage() {
   write('where-am-i', layout({ title: 'Where am I?', description: 'Answer one question per research step to find the step you are on, what you skipped and how much time is left.', depth, body, scripts: ['assets/work.js'] }));
 }
 
+function teamPage() {
+  const depth = 1;
+  const data = { pathways: pathways.map((pw) => ({ base: pw.base, name: pw.name, steps: pw.steps.map((st, i) => ({ key: `${pw.base}/${st.slug}`, n: String(i + 1).padStart(2, '0'), title: st.title, href: rel(`${pw.base}/${st.slug}/`, depth) })) })), roles: teamRoles };
+  const roleCards = teamRoles.map((r) => `<div class="team-role-card"><p><span class="role-chip r-${r.id}">${esc(r.name)}</span></p><p class="small soft">${esc(r.who)}</p><ul class="ticks small">${r.can.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><ul class="ticks crosses small">${r.cannot.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
+  const help = PRO() ? '' : `${qhelp('How do teams work without accounts?', `<p>The team is kept in your browser. The leader makes it, adds people and sends each one an <strong>invite code</strong>. When someone pastes their code here, they get the team as that person. After working, people send the <strong>team file</strong> back and the leader opens it: both copies are merged, so nobody loses work.</p><p>The leader gives each step and task to people, each with a role on it: <strong>responsible</strong>, <strong>helper</strong>, <strong>checker</strong> or <strong>advisor</strong>. Tasks move between Not started, In progress, Stuck and Done. On tasks the leader marks, a move waits for the leader to approve it.</p><p>When sign-in is connected later, the same team moves online and these steps go away.</p>`)}
+${qhelp('Who should be the supervisor?', `<p>A doctor, senior researcher or methods expert who checks the work. Only the supervisor can approve a step, so nobody marks their own work as reviewed. A team without a supervisor can still run: the leader closes steps without review.</p>`)}`;
+  const body = `
+<div class="read">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Team</div>
+    <div class="eyebrow">Team</div>
+    <h1>Run your research as a team.</h1>
+    <p class="lede">Give each step to someone, send it for review and get a supervisor's sign-off.</p>
+    ${help}
+  </div>
+  <div data-team>
+    <p class="tool-status team-status" data-team-status role="status" aria-live="polite"></p>
+    <div data-team-switch></div>
+    <details class="block card flat fold" data-team-start open><summary><h2>Start or join a team</h2></summary><div class="fold-body">
+      <div class="team-start">
+        <form class="team-add" data-team-create>
+          <h3>Start a team</h3>
+          <label class="f"><span>Team name</span><input type="text" name="name" maxlength="80" required placeholder="For example: Vitamin D in ICU"></label>
+          <label class="f"><span>The project in one line (optional)</span><input type="text" name="project" maxlength="200"></label>
+          <label class="f"><span>The project is</span><select name="pathway"><option value="journey">An original study (survey, cohort, trial…)</option><option value="systematic-review">A systematic review</option></select></label>
+          <div class="f-row"><label class="f"><span>Your name</span><input type="text" name="you" maxlength="80" required autocomplete="off"></label><label class="f"><span>You are the</span><select name="role"><option value="leader">Leader</option><option value="supervisor">Supervisor</option></select></label></div>
+          <label class="f"><span>Your title (optional)</span><input type="text" name="title" maxlength="80" placeholder="For example: Intern, or Consultant cardiologist"></label>
+          <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Start the team</button></div>
+        </form>
+        <form class="team-add" data-team-join>
+          <h3>Join a team</h3>
+          <label class="f"><span>Paste your invite code or the team file</span><textarea rows="4" placeholder="RSTEAM1.…"></textarea></label>
+          <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Join</button><label class="btn btn-line btn-sm file-btn">Open a team file<input type="file" accept=".json,application/json" data-team-file hidden></label></div>
+          <p class="small soft">Opening a newer copy of a team you already have merges the changes in.</p>
+        </form>
+      </div>
+    </div></details>
+    <div data-team-app></div>
+  </div>
+  <section class="block card flat team-intro"><h2>Who does what</h2><div class="team-roles">${roleCards}</div>
+    <h3>Roles on a step or task</h3><p class="small soft">On top of their team role, each person gets a role on every step or task they are on.</p><ul class="pp-list part-defs">${teamParts.map((x) => `<li><span class="part-chip p-${x.id}">${esc(x.name)}</span> ${esc(x.d)}</li>`).join('')}</ul></section>
+  <p class="small soft">There is no sign-in yet, so anyone with the team file can read it and pick any name in it. Keep patient details out of the team.</p>
+  <script type="application/json" data-team-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+</div>`;
+  write('team', layout({ title: 'Team', description: 'Create a research team, give each step to a member, send work for review and get a supervisor to approve it and sign off the project.', depth, body, active: 'team', scripts: ['assets/team.js'] }));
+}
+
 function progressPage() {
   const depth = 1;
   const stepList = (pw) => `<h3>${esc(pw.name)}</h3><ol class="prog-list">${pw.steps.map((st, i) => `<li data-pkey="${pw.base}/${st.slug}"><a href="${rel(`${pw.base}/${st.slug}/`, depth)}"><span class="n">${String(i + 1).padStart(2, '0')}</span>${esc(st.title)}</a><span class="st">Not started</span></li>`).join('')}</ol>`;
@@ -1364,6 +1415,7 @@ function buildAll() {
   practicePage();
   progressPage();
   whereAmIPage();
+  teamPage();
   glossaryPage();
   examplesHub();
   examples.forEach(examplePage);
@@ -1381,5 +1433,5 @@ if (errors.length) {
   console.error(`Build finished with ${errors.length} problem(s):\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length + 1 + examples.length + 1 + guides.length + 4;
+const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length + 1 + examples.length + 1 + guides.length + 5;
 console.log(`Built ${count} pages in each version (${count * 2} in all) into docs/`);

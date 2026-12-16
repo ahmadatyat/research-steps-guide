@@ -1187,5 +1187,238 @@ let exampleCount = 0;
   storage = {};
 }
 
+
+// 22. Teams: roles, who does what on each step and task, task board with leader approval, reviews, sign-off, sharing
+{
+  const teamJs = readFileSync(join(root, 'assets/team.js'), 'utf8');
+  const pause = () => new Promise((r) => setTimeout(r, 5));
+  for (const prefix of ['', 'pro/']) {
+    storage = {};
+    const t = open(prefix + 'team/');
+    const { w, d } = t;
+    ok(!t.errors.length, `${prefix}team: page loads: ${t.errors.join(' | ')}`);
+    w.eval(teamJs); await w.RS_TEAM.ready; await pause();
+    ok(d.querySelector('a[href$="team/"][aria-current="page"], a[href$="team/index.html"][aria-current="page"]'), `${prefix}team: Team is in the menu`);
+    const rootEl = d.querySelector('[data-team]');
+    const sub = (f) => f.dispatchEvent(new w.Event('submit', { bubbles: true, cancelable: true }));
+    const chg = (el, v) => { if (v !== undefined) { if (el.type === 'checkbox') el.checked = v; else el.value = v; } el.dispatchEvent(new w.Event('change', { bubbles: true })); };
+    const teamNow = () => { const all = JSON.parse(w.localStorage.getItem('rs.teams')); return all[JSON.parse(w.localStorage.getItem('rs.team.active'))]; };
+    const status = () => rootEl.querySelector('[data-team-status]').textContent;
+    ok(rootEl.querySelector('[data-team-start]').open, `${prefix}team: with no team, Start or join is open`);
+    // start a team (the name tries to inject HTML)
+    const cf = rootEl.querySelector('[data-team-create]');
+    cf.querySelector('[name=name]').value = 'ICU <img src=x onerror="window.__xss=1"> team';
+    cf.querySelector('[name=you]').value = 'Lina';
+    sub(cf); await pause();
+    let T = teamNow();
+    ok(T && T.members.length === 1 && T.members[0].role === 'leader', `${prefix}team: a team is made with you as leader`);
+    ok(!rootEl.querySelector('[data-team-app] img') && /ICU <img/.test(rootEl.querySelector('.team-title h2').textContent) && !w.__xss, `${prefix}team: names are shown as text, never as HTML`);
+    ok(!rootEl.querySelector('[data-team-start]').open, `${prefix}team: Start or join folds away once you have a team`);
+    // add a member and a supervisor
+    const add = (name, role) => { const f = rootEl.querySelector('[data-team-member-form]'); f.querySelector('[name=name]').value = name; f.querySelector('[name=role]').value = role; sub(f); };
+    add('Omar', 'member'); await pause(); add('Dr Sara', 'supervisor'); await pause();
+    T = teamNow();
+    const id = (n) => T.members.find((m) => m.name === n).id;
+    const lina = id('Lina'), omar = id('Omar'), sara = id('Dr Sara');
+    ok(T.members.length === 3 && rootEl.querySelectorAll('.team-person').length === 3, `${prefix}team: leader adds a member and a supervisor`);
+    // invite code for Omar
+    rootEl.querySelector(`[data-team-invite="${omar}"]`).click(); await pause();
+    const invite = rootEl.querySelector('[data-team-app] .tool-code textarea').value;
+    ok(/^RSTEAM1\./.test(invite), `${prefix}team: invite code made for a member`);
+    // rules live in one place
+    const A = w.RS_TEAM.act;
+    const copy = () => JSON.parse(JSON.stringify(T));
+    ok(typeof A(copy(), omar, 'addMember', { name: 'X', role: 'member' }) === 'string', `${prefix}team: a member cannot add people`);
+    ok(typeof A(copy(), sara, 'assign', { step: 'journey/sampling', people: {} }) === 'string', `${prefix}team: a supervisor cannot give out steps`);
+    ok(typeof A(copy(), lina, 'setRole', { member: lina, role: 'member' }) === 'string', `${prefix}team: the last leader cannot step down`);
+    ok(typeof A(copy(), lina, 'review', { step: 'journey/sampling', decision: 'approved' }) === 'string', `${prefix}team: a leader cannot approve a step`);
+    ok(typeof A(copy(), omar, 'start', { step: 'journey/sampling' }) === 'string', `${prefix}team: a member cannot start a step nobody gave them`);
+    ok(typeof A(copy(), omar, 'comment', { text: 'x', expert: true }) === 'string' && A(copy(), sara, 'comment', { text: 'x', expert: true }).ok, `${prefix}team: only a supervisor pins expert notes`);
+    // the leader sets who does what on a step
+    rootEl.querySelector('[data-team-tab="board"]').click();
+    const row = rootEl.querySelector('.team-step[data-step="journey/sampling"]');
+    const pp = row.querySelector('[data-pp]');
+    pp.querySelector(`[data-pp-role="${omar}"]`).value = 'responsible';
+    pp.querySelector(`[data-pp-job="${omar}"]`).value = 'Collects the data <b>';
+    pp.querySelector(`[data-pp-role="${lina}"]`).value = 'checker';
+    pp.querySelector('[data-pp-save]').click(); await pause();
+    T = teamNow();
+    const sp = T.steps['journey/sampling'].people;
+    ok(sp[omar].role === 'responsible' && sp[omar].job === 'Collects the data <b>' && sp[lina].role === 'checker' && !sp[sara], `${prefix}team: each person gets a role and a job on the step`);
+    const rowText = rootEl.querySelector('.team-step[data-step="journey/sampling"]').textContent;
+    ok(/Omar\s*Responsible\s*Collects the data <b>/.test(rowText) && !rootEl.querySelector('.team-step b'), `${prefix}team: the step shows who does what: ` + rowText.slice(0, 120));
+    chg(rootEl.querySelector('[data-team-due="journey/sampling"]'), '2027-01-20'); await pause();
+    ok(teamNow().steps['journey/sampling'].due === '2027-01-20', `${prefix}team: leader sets a due date`);
+    // Omar on this device: start and send for review, with his written work attached
+    w.localStorage.setItem('rs.work', JSON.stringify({ 'journey/sampling': { text: 'Consecutive sampling, 120 patients', link: 'javascript:alert(1)' } }));
+    chg(rootEl.querySelector('[data-team-me]'), omar); await pause();
+    let r2 = rootEl.querySelector('.team-step[data-step="journey/sampling"]');
+    ok(r2.querySelector('[data-team-step="start"]') && r2.querySelector('[data-team-step="submit"]') && !r2.querySelector('[data-pp]'), `${prefix}team: a member sees Start and Send on their step, not the leader's controls`);
+    ok(!rootEl.querySelector('.team-step[data-step="journey/ethics"] [data-team-step]'), `${prefix}team: a member gets no buttons on a step that is not theirs`);
+    r2.querySelector('[data-team-step="submit"]').click(); await pause();
+    T = teamNow();
+    ok(T.steps['journey/sampling'].status === 'review' && T.steps['journey/sampling'].work.text === 'Consecutive sampling, 120 patients' && T.steps['journey/sampling'].work.link === '', `${prefix}team: sending for review attaches the work and drops an unsafe link`);
+    // the supervisor reviews
+    chg(rootEl.querySelector('[data-team-me]'), sara); await pause();
+    rootEl.querySelector('[data-team-tab="review"]').click();
+    let form = rootEl.querySelector('[data-review-for="journey/sampling"]');
+    ok(form && /Consecutive sampling/.test(rootEl.querySelector('.team-work').textContent), `${prefix}team: the supervisor sees the step and its work`);
+    form.querySelector('[data-team-review="changes"]').click(); await pause();
+    ok(/Say what needs to change/.test(status()) && teamNow().steps['journey/sampling'].status === 'review', `${prefix}team: asking for changes needs a note`);
+    form = rootEl.querySelector('[data-review-for="journey/sampling"]');
+    form.querySelector('[data-review-note]').value = 'Justify the sample size.';
+    form.querySelector('[data-team-review="changes"]').click(); await pause();
+    ok(teamNow().steps['journey/sampling'].status === 'changes', `${prefix}team: supervisor asks for changes`);
+    chg(rootEl.querySelector('[data-team-me]'), omar); await pause();
+    rootEl.querySelector('[data-team-tab="board"]').click();
+    rootEl.querySelector('.team-step[data-step="journey/sampling"] [data-team-step="submit"]').click(); await pause();
+    chg(rootEl.querySelector('[data-team-me]'), sara); await pause();
+    rootEl.querySelector('[data-team-tab="review"]').click();
+    form = rootEl.querySelector('[data-review-for="journey/sampling"]');
+    form.querySelector('[data-review-score]').value = '85';
+    form.querySelector('[data-team-review="approved"]').click(); await pause();
+    T = teamNow();
+    ok(T.steps['journey/sampling'].status === 'approved' && T.reviews.at(-1).score === 85 && T.reviews.length === 2, `${prefix}team: supervisor approves with a score`);
+    ok(typeof A(copy(), omar, 'start', { step: 'journey/sampling' }) === 'string', `${prefix}team: an approved step is locked`);
+    // tasks: a board with leader approval
+    chg(rootEl.querySelector('[data-team-me]'), lina); await pause();
+    rootEl.querySelector('[data-team-tab="tasks"]').click();
+    const tf = rootEl.querySelector('[data-team-task-form]');
+    tf.querySelector('[name=title]').value = 'Book the ethics meeting'; tf.querySelector('[name=assignee]').value = omar; tf.querySelector('[name=approve]').checked = true;
+    sub(tf); await pause();
+    const tf2 = rootEl.querySelector('[data-team-task-form]');
+    tf2.querySelector('[name=title]').value = 'Print the forms'; tf2.querySelector('[name=assignee]').value = omar;
+    sub(tf2); await pause();
+    T = teamNow();
+    const ethics = T.tasks.find((x) => x.title === 'Book the ethics meeting'), forms = T.tasks.find((x) => x.title === 'Print the forms');
+    ok(ethics.approve && ethics.status === 'todo' && ethics.people[omar].role === 'responsible' && !forms.approve, `${prefix}team: leader adds tasks, one needing approval`);
+    ok(rootEl.querySelectorAll('.kan-col').length === 4 && rootEl.querySelectorAll('[data-kan="todo"] .kan-card').length === 2, `${prefix}team: the board has four columns`);
+    chg(rootEl.querySelector('[data-team-me]'), omar); await pause();
+    const mv = rootEl.querySelector(`[data-task-move="${ethics.id}"]`);
+    ok(/Ask to move/.test(mv.options[0].textContent), `${prefix}team: a task that needs approval says the move is a request`);
+    chg(mv, 'done'); await pause();
+    T = teamNow();
+    ok(T.tasks.find((x) => x.id === ethics.id).status === 'todo' && T.tasks.find((x) => x.id === ethics.id).pending.to === 'done', `${prefix}team: the member's move waits for the leader: ` + status());
+    chg(rootEl.querySelector(`[data-task-move="${forms.id}"]`), 'doing'); await pause();
+    ok(teamNow().tasks.find((x) => x.id === forms.id).status === 'doing', `${prefix}team: a task without approval moves at once`);
+    // drag and drop into Stuck
+    const card = rootEl.querySelector(`[data-task-card="${forms.id}"]`);
+    ok(card.getAttribute('draggable') === 'true', `${prefix}team: your task cards can be dragged`);
+    const drop = new w.Event('drop', { bubbles: true, cancelable: true }); drop.dataTransfer = { getData: () => 'rstask:' + forms.id };
+    rootEl.querySelector('[data-kan="stuck"]').dispatchEvent(drop); await pause();
+    ok(teamNow().tasks.find((x) => x.id === forms.id).status === 'stuck', `${prefix}team: dropping a card on a column moves it`);
+    chg(rootEl.querySelector('[data-team-me]'), sara); await pause();
+    ok(!rootEl.querySelector(`[data-task-move="${forms.id}"]`) && !rootEl.querySelector('[data-task-decide]'), `${prefix}team: someone not on a task cannot move it or approve`);
+    chg(rootEl.querySelector('[data-team-me]'), lina); await pause();
+    ok(/1 move is waiting for your approval/.test(rootEl.querySelector('.team-panel').textContent), `${prefix}team: the leader sees what waits for approval`);
+    rootEl.querySelector(`[data-task-decide="1"][data-task-id="${ethics.id}"]`).click(); await pause();
+    T = teamNow();
+    ok(T.tasks.find((x) => x.id === ethics.id).status === 'done' && !T.tasks.find((x) => x.id === ethics.id).pending, `${prefix}team: the leader approves the move`);
+    // the leader gives a task more people
+    const ep = rootEl.querySelector(`[data-pp="task"][data-pp-id="${ethics.id}"]`);
+    ep.querySelector(`[data-pp-role="${sara}"]`).value = 'advisor'; ep.querySelector('[data-pp-save]').click(); await pause();
+    ok(teamNow().tasks.find((x) => x.id === ethics.id).people[sara].role === 'advisor', `${prefix}team: roles on a task can be changed`);
+    // sign-off only once every step the project needs is approved
+    T = teamNow();
+    ok(typeof A(copy(), sara, 'signOff', {}) === 'string', `${prefix}team: no sign-off while steps are open`);
+    const big = copy();
+    const keys = JSON.parse(d.querySelector('[data-team-data]').textContent).pathways[0].steps.map((x) => x.key);
+    for (const k of keys) { if (big.steps[k]?.status !== 'approved') { A(big, lina, 'submit', { step: k }); A(big, sara, 'review', { step: k, decision: 'approved' }); } }
+    ok(A(big, sara, 'signOff', { note: 'Ready' }).ok && big.signoff.by === sara, `${prefix}team: supervisor signs off once every step is approved (${keys.length} steps)`);
+    ok(A(big, sara, 'reopen', { step: 'journey/sampling' }).ok && big.signoff === null, `${prefix}team: reopening a step takes the sign-off back`);
+    // with a study design, steps it skips are not needed
+    const des = copy(); A(des, lina, 'setDesign', { design: 'systematic-review' });
+    ok(des.design === 'systematic-review' && typeof A(des, lina, 'setDesign', { design: 'nope' }) === 'string', `${prefix}team: leader sets the study design`);
+    // removing a person takes two presses and takes them off steps and tasks
+    rootEl.querySelector('[data-team-tab="people"]').click();
+    const rm = rootEl.querySelector(`[data-team-rm="${sara}"]`); rm.click(); await pause();
+    ok(teamNow().members.find((m) => m.id === sara && !m.removed), `${prefix}team: one press of Remove only asks again`);
+    rootEl.querySelector(`[data-team-rm="${sara}"]`).click(); await pause();
+    T = teamNow();
+    ok(T.members.find((m) => m.id === sara).removed && !T.tasks.find((x) => x.id === ethics.id).people[sara], `${prefix}team: a second press removes them from the team and its tasks`);
+    t.save();
+
+    // Omar joins on his own device with the invite code, adds a comment; the leader merges his file
+    const homeStorage = storage;
+    storage = {};
+    const o = open(prefix + 'team/'); o.w.eval(teamJs); await o.w.RS_TEAM.ready;
+    const or = o.d.querySelector('[data-team]');
+    const jf = or.querySelector('[data-team-join]'); jf.querySelector('textarea').value = invite;
+    jf.dispatchEvent(new o.w.Event('submit', { bubbles: true, cancelable: true })); await pause();
+    const oTeam = () => { const all = JSON.parse(o.w.localStorage.getItem('rs.teams')); return Object.values(all)[0]; };
+    ok(oTeam() && or.querySelector('[data-team-me]').value === omar, `${prefix}team: an invite code puts the person in the team as themselves`);
+    const ot = oTeam(); o.w.RS_TEAM.act(ot, omar, 'comment', { text: 'Ethics form sent' }); ot.updated = new Date(Date.now() + 1000).toISOString();
+    const omarFile = JSON.stringify({ researchstepsTeam: ot });
+    storage = homeStorage;
+    const l = open(prefix + 'team/'); l.w.eval(teamJs); await l.w.RS_TEAM.ready;
+    const lt = JSON.parse(l.w.localStorage.getItem('rs.teams'));
+    const lead = Object.values(lt)[0]; l.w.RS_TEAM.act(lead, lina, 'comment', { text: 'Leader note' });
+    const merged = l.w.RS_TEAM.merge(l.w.RS_TEAM.clean(lead), l.w.RS_TEAM.readShared(omarFile).team);
+    ok(merged.comments.some((c) => c.text === 'Ethics form sent') && merged.comments.some((c) => c.text === 'Leader note') && merged.members.find((m) => m.id === sara).removed && merged.tasks.length === 2, `${prefix}team: merging two copies keeps everyone's work`);
+    const lj = l.d.querySelector('[data-team-join]'); lj.querySelector('textarea').value = omarFile;
+    lj.dispatchEvent(new l.w.Event('submit', { bubbles: true, cancelable: true })); await pause();
+    ok(/Merged/.test(l.d.querySelector('[data-team-status]').textContent) && Object.values(JSON.parse(l.w.localStorage.getItem('rs.teams')))[0].comments.some((c) => c.text === 'Ethics form sent'), `${prefix}team: opening a member's file merges it in`);
+    // a hostile file is cleaned on the way in
+    const bad = l.w.RS_TEAM.readShared(JSON.stringify({ researchstepsTeam: { id: 'z', name: '<script>x</script>', members: [{ id: 'm1', name: '<img src=x onerror=alert(1)>', role: 'king' }, { id: 'm2', name: 'Ok', role: 'leader' }], steps: { 'journey/sampling': { status: 'hacked', people: { m2: { role: 'owner' }, m3: { role: 'helper' } } }, '../x': {} }, tasks: [{ id: 't', title: 'x', status: 'gone', assignee: 'm2' }] } }));
+    ok(bad.team && bad.team.members.length === 1 && bad.team.steps['journey/sampling'].status === 'todo' && !Object.keys(bad.team.steps['journey/sampling'].people).length && !bad.team.steps['../x'] && bad.team.tasks[0].status === 'todo' && bad.team.tasks[0].people.m2.role === 'responsible', `${prefix}team: a team file is checked: unknown roles, steps and people are dropped`);
+    ok(typeof l.w.RS_TEAM.readShared('hello') === 'string', `${prefix}team: text that is not a team says so`);
+    l.save();
+
+    // the box on a step page
+    const sPage = open(prefix + 'journey/sampling/'); sPage.w.eval(teamJs); await pause(); await pause();
+    const box = sPage.d.querySelector('[data-team-step-box]');
+    ok(box && !box.hidden && /Approved/.test(box.textContent) && /Omar/.test(box.textContent) && /Responsible/.test(box.textContent), `${prefix}team: the step page shows the team, who does what and the status: ` + (box && box.textContent.slice(0, 120)));
+    ok(sPage.d.querySelector('[data-team-link]').getAttribute('href').includes('team/'), `${prefix}team: the step box links to the team page`);
+    storage = {};
+    const sEmpty = open(prefix + 'journey/sampling/'); sEmpty.w.eval(teamJs); await pause();
+    ok(sEmpty.d.querySelector('[data-team-step-box]').hidden, `${prefix}team: with no team, the step page shows no team box`);
+  }
+  console.log('Teams checked: roles, who does what on steps and tasks, task board with approval, reviews, sign-off, invite codes, merging and safety, in both versions.');
+  storage = {};
+}
+
+
+// 23. Teams online: the Supabase store sends each change to its database function (mocked client; nothing is reached)
+{
+  const teamJs = readFileSync(join(root, 'assets/team.js'), 'utf8');
+  const sbJs = readFileSync(join(root, 'assets/team-supabase.js'), 'utf8');
+  const pause = () => new Promise((r) => setTimeout(r, 5));
+  storage = {};
+  const t = open('team/');
+  const { w, d } = t;
+  const calls = [];
+  const T = { v: 1, id: 'tm1', name: 'Online team', project: '', pathway: 'journey', design: '', me: 'u1', members: [{ id: 'u1', name: 'Lina', role: 'leader' }, { id: 'u2', name: 'Omar', role: 'member' }, { id: 'u3', name: 'Sara', role: 'supervisor' }], steps: {}, tasks: [{ id: 'k1', title: 'Ethics', status: 'todo', approve: false, people: { u2: { role: 'responsible', job: '' } } }], reviews: [], comments: [], activity: [], signoff: null };
+  w.RS_SUPABASE = { rpc: async (fn, args) => {
+    calls.push([fn, args]);
+    if (fn === 'my_teams') return { data: [{ id: 'tm1', name: 'Online team' }], error: null };
+    if (fn === 'get_team') return { data: JSON.parse(JSON.stringify(T)), error: null };
+    if (fn === 'create_invite') return { data: 'abc123', error: null };
+    if (fn === 'remove_task') return { data: null, error: { message: 'Only a leader can remove tasks.' } };
+    return { data: null, error: null };
+  } };
+  w.eval(sbJs); w.eval(teamJs); await w.RS_TEAM.ready; await pause();
+  const rootEl = d.querySelector('[data-team]');
+  ok(w.RS_TEAM_STORE && w.RS_TEAM_STORE.online && calls.some((c) => c[0] === 'get_team' && c[1].p_team === 'tm1'), 'team online: loads the team from the database');
+  ok(!rootEl.querySelector('[data-team-me]') && /You are\s*Lina/.test(rootEl.querySelector('.team-me').textContent), 'team online: who you are comes from sign-in, not a picker');
+  ok(rootEl.querySelector('.file-btn').hidden, 'team online: team files are hidden');
+  rootEl.querySelector('[data-team-tab="tasks"]').click();
+  const mv = rootEl.querySelector('[data-task-move="k1"]'); mv.value = 'doing'; mv.dispatchEvent(new w.Event('change', { bubbles: true })); await pause();
+  ok(calls.some((c) => c[0] === 'move_task' && c[1].p_task === 'k1' && c[1].p_to === 'doing'), 'team online: moving a task calls move_task');
+  rootEl.querySelector('[data-team-task-rm="k1"]').click(); await pause();
+  ok(/Only a leader can remove tasks/.test(rootEl.querySelector('[data-team-status]').textContent), 'team online: the database\'s answer is shown when it says no');
+  rootEl.querySelector('[data-team-tab="board"]').click();
+  const pp = rootEl.querySelector('.team-step[data-step="journey/ethics"] [data-pp]');
+  pp.querySelector('[data-pp-role="u2"]').value = 'helper'; pp.querySelector('[data-pp-save]').click(); await pause();
+  ok(calls.some((c) => c[0] === 'assign_step' && c[1].p_key === 'journey/ethics' && c[1].p_people.u2.role === 'helper'), 'team online: who does what goes to assign_step');
+  rootEl.querySelector('[data-team-tab="people"]').click();
+  rootEl.querySelector('[data-team-invite="u2"]').click(); await pause();
+  ok(calls.some((c) => c[0] === 'create_invite' && c[1].p_member === 'u2') && rootEl.querySelector('[data-team-app] .tool-code textarea').value === 'abc123', 'team online: invite codes come from the database');
+  const big = JSON.parse(JSON.stringify(T)); big.me = 'u3';
+  for (const st of JSON.parse(d.querySelector('[data-team-data]').textContent).pathways[0].steps) big.steps[st.key] = { status: 'approved', people: {} };
+  const args = {}; ok(w.RS_TEAM.act(big, 'u3', 'signOff', args).ok && args.needed.length === 14, 'team online: sign-off sends the steps the project needs');
+  console.log('Teams online checked with a mocked database: loading, moves, who does what, invites and refusals.');
+  storage = {};
+}
+
 if (fails.length) { console.log(`\n${fails.length} FAILED:\n- ` + fails.join('\n- ')); process.exit(1); }
 console.log('\nAll behavior tests passed.');

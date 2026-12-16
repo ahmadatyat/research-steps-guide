@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" data-mode="pro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team | researchsteps.</title>
+<meta name="description" content="Create a research team, give each step to a member, send work for review and get a supervisor to approve it and sign off the project.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:title" content="Team | researchsteps.">
+<meta property="og:description" content="Create a research team, give each step to a member, send work for review and get a supervisor to approve it and sign off the project.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-row">
+    <a class="brand" href="../" aria-label="researchsteps home"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
+    <div class="mode-switch" role="group" aria-label="Version of the guide"><a href="../../team/" data-mode-set="beginner">Beginner</a><a href="../team/" data-mode-set="pro" aria-current="true">Pro</a></div>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="../journey/">Research journey</a>
+      <a href="../designs/">Study designs</a>
+      <a href="../systematic-review/">Systematic reviews</a>
+      <a href="../reporting-guidelines/">Reporting guidelines</a>
+      <a href="../tools/">Tools</a>
+      <a href="../guides/">Guides</a>
+      <a href="../team/" aria-current="page">Team</a>
+      <a href="../search/" class="nav-search" aria-label="Search the guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span></a>
+      <a class="pill-dark" href="../journey/research-question/">Start step 01</a>
+    </nav>
+  </div>
+  
+</header>
+<main id="main">
+
+<div class="read">
+  <div class="page-head">
+    <div class="crumbs"><a href="../">Home</a> / Team</div>
+    <div class="eyebrow">Team</div>
+    <h1>Run your research as a team.</h1>
+    <p class="lede">Give each step to someone, send it for review and get a supervisor's sign-off.</p>
+    
+  </div>
+  <div data-team>
+    <p class="tool-status team-status" data-team-status role="status" aria-live="polite"></p>
+    <div data-team-switch></div>
+    <details class="block card flat fold" data-team-start open><summary><h2>Start or join a team</h2></summary><div class="fold-body">
+      <div class="team-start">
+        <form class="team-add" data-team-create>
+          <h3>Start a team</h3>
+          <label class="f"><span>Team name</span><input type="text" name="name" maxlength="80" required placeholder="For example: Vitamin D in ICU"></label>
+          <label class="f"><span>The project in one line (optional)</span><input type="text" name="project" maxlength="200"></label>
+          <label class="f"><span>The project is</span><select name="pathway"><option value="journey">An original study (survey, cohort, trial…)</option><option value="systematic-review">A systematic review</option></select></label>
+          <div class="f-row"><label class="f"><span>Your name</span><input type="text" name="you" maxlength="80" required autocomplete="off"></label><label class="f"><span>You are the</span><select name="role"><option value="leader">Leader</option><option value="supervisor">Supervisor</option></select></label></div>
+          <label class="f"><span>Your title (optional)</span><input type="text" name="title" maxlength="80" placeholder="For example: Intern, or Consultant cardiologist"></label>
+          <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Start the team</button></div>
+        </form>
+        <form class="team-add" data-team-join>
+          <h3>Join a team</h3>
+          <label class="f"><span>Paste your invite code or the team file</span><textarea rows="4" placeholder="RSTEAM1.…"></textarea></label>
+          <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Join</button><label class="btn btn-line btn-sm file-btn">Open a team file<input type="file" accept=".json,application/json" data-team-file hidden></label></div>
+          <p class="small soft">Opening a newer copy of a team you already have merges the changes in.</p>
+        </form>
+      </div>
+    </div></details>
+    <div data-team-app></div>
+  </div>
+  <section class="block card flat team-intro"><h2>Who does what</h2><div class="team-roles"><div class="team-role-card"><p><span class="role-chip r-leader">Leader</span></p><p class="small soft">Runs the project day to day: usually the student or researcher who owns it.</p><ul class="ticks small"><li>Add and remove members, and change anyone's role</li><li>Give each step and each task to people, each with a role on it (responsible, helper, checker or advisor) and a job, plus a due date</li><li>Set the study design, so steps the design does not need drop out</li><li>Add team tasks, and choose which ones need your approval before they move between Not started, In progress, Stuck and Done</li><li>Approve or decline a move that a member asked for</li><li>Start any step and send it for review</li><li>Mark a step done without review when the team has no supervisor</li><li>Share the team file and invite codes</li></ul><ul class="ticks crosses small"><li>Approve a step: only a supervisor can, so a review is never self-marked</li></ul></div><div class="team-role-card"><p><span class="role-chip r-member">Member</span></p><p class="small soft">Does the work on the steps and tasks they are given.</p><ul class="ticks small"><li>Start the steps they are responsible for or helping on, and send them for review with their written work attached</li><li>Move the tasks they are on between Not started, In progress, Stuck and Done (a task that needs approval waits for the leader)</li><li>Comment on any step</li><li>Share the team file so the leader can merge their changes</li></ul><ul class="ticks crosses small"><li>Change members or roles</li><li>Give out steps or tasks, or set due dates</li><li>Approve a step</li></ul></div><div class="team-role-card"><p><span class="role-chip r-supervisor">Supervisor</span></p><p class="small soft">A doctor, senior researcher or methods expert who checks the work.</p><ul class="ticks small"><li>Approve a step, or ask for changes with a note</li><li>Score the work against the step's checklist when reviewing</li><li>Add expert notes that stay pinned on the step</li><li>Reopen an approved step if something changes</li><li>Sign off the whole project once every step it needs is approved</li><li>Share the team file</li></ul><ul class="ticks crosses small"><li>Change members or roles</li><li>Give out steps: the leader runs the plan</li></ul></div></div>
+    <h3>Roles on a step or task</h3><p class="small soft">On top of their team role, each person gets a role on every step or task they are on.</p><ul class="pp-list part-defs"><li><span class="part-chip p-responsible">Responsible</span> Owns this step or task and sends it for review.</li><li><span class="part-chip p-helper">Helper</span> Works on it with the responsible person, and can also send it.</li><li><span class="part-chip p-checker">Checker</span> Reads the work before it goes to the supervisor.</li><li><span class="part-chip p-advisor">Advisor</span> Is asked for input, for example a statistician.</li></ul></section>
+  <p class="small soft">There is no sign-in yet, so anyone with the team file can read it and pick any name in it. Keep patient details out of the team.</p>
+  <script type="application/json" data-team-data>{"pathways":[{"base":"journey","name":"Research journey","steps":[{"key":"journey/research-question","n":"01","title":"Find the gap and frame the question","href":"../journey/research-question/"},{"key":"journey/literature-review","n":"02","title":"Search and review the literature","href":"../journey/literature-review/"},{"key":"journey/study-design","n":"03","title":"Choose the study design","href":"../journey/study-design/"},{"key":"journey/protocol","n":"04","title":"Write the protocol and register it","href":"../journey/protocol/"},{"key":"journey/ethics","n":"05","title":"Get ethics approval and plan consent","href":"../journey/ethics/"},{"key":"journey/sampling","n":"06","title":"Plan sampling and sample size","href":"../journey/sampling/"},{"key":"journey/data-collection-tools","n":"07","title":"Prepare the data collection tools","href":"../journey/data-collection-tools/"},{"key":"journey/data-gathering","n":"08","title":"Gather and manage the data","href":"../journey/data-gathering/"},{"key":"journey/data-analysis","n":"09","title":"Analyse the data","href":"../journey/data-analysis/"},{"key":"journey/interpretation","n":"10","title":"Interpret the results honestly","href":"../journey/interpretation/"},{"key":"journey/writing","n":"11","title":"Write the manuscript","href":"../journey/writing/"},{"key":"journey/journal-submission","n":"12","title":"Choose a journal and submit","href":"../journey/journal-submission/"},{"key":"journey/peer-review","n":"13","title":"Respond to peer review","href":"../journey/peer-review/"},{"key":"journey/dissemination","n":"14","title":"Share and credit the work","href":"../journey/dissemination/"}]},{"base":"systematic-review","name":"Systematic review pathway","steps":[{"key":"systematic-review/question","n":"01","title":"Set the review question and check it is needed","href":"../systematic-review/question/"},{"key":"systematic-review/protocol","n":"02","title":"Write the protocol and register on PROSPERO","href":"../systematic-review/protocol/"},{"key":"systematic-review/search","n":"03","title":"Build and run the search strategy","href":"../systematic-review/search/"},{"key":"systematic-review/screening","n":"04","title":"Screen titles, abstracts and full texts","href":"../systematic-review/screening/"},{"key":"systematic-review/extraction","n":"05","title":"Extract the data","href":"../systematic-review/extraction/"},{"key":"systematic-review/risk-of-bias","n":"06","title":"Assess risk of bias","href":"../systematic-review/risk-of-bias/"},{"key":"systematic-review/synthesis","n":"07","title":"Synthesise and meta-analyse","href":"../systematic-review/synthesis/"},{"key":"systematic-review/certainty","n":"08","title":"Rate the certainty of evidence with GRADE","href":"../systematic-review/certainty/"},{"key":"systematic-review/reporting","n":"09","title":"Write the review with PRISMA 2020","href":"../systematic-review/reporting/"}]}],"roles":[{"id":"leader","name":"Leader","who":"Runs the project day to day: usually the student or researcher who owns it.","can":["Add and remove members, and change anyone's role","Give each step and each task to people, each with a role on it (responsible, helper, checker or advisor) and a job, plus a due date","Set the study design, so steps the design does not need drop out","Add team tasks, and choose which ones need your approval before they move between Not started, In progress, Stuck and Done","Approve or decline a move that a member asked for","Start any step and send it for review","Mark a step done without review when the team has no supervisor","Share the team file and invite codes"],"cannot":["Approve a step: only a supervisor can, so a review is never self-marked"]},{"id":"member","name":"Member","who":"Does the work on the steps and tasks they are given.","can":["Start the steps they are responsible for or helping on, and send them for review with their written work attached","Move the tasks they are on between Not started, In progress, Stuck and Done (a task that needs approval waits for the leader)","Comment on any step","Share the team file so the leader can merge their changes"],"cannot":["Change members or roles","Give out steps or tasks, or set due dates","Approve a step"]},{"id":"supervisor","name":"Supervisor","who":"A doctor, senior researcher or methods expert who checks the work.","can":["Approve a step, or ask for changes with a note","Score the work against the step's checklist when reviewing","Add expert notes that stay pinned on the step","Reopen an approved step if something changes","Sign off the whole project once every step it needs is approved","Share the team file"],"cannot":["Change members or roles","Give out steps: the leader runs the plan"]}]}</script>
+</div>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-row">
+      <div>
+        <a class="brand" href="../"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
+        <p class="muted">A clear guide to medical research, one step at a time.</p>
+      </div>
+      <nav aria-label="Guides"><span class="k">Guides</span>
+        <a href="../journey/">Research journey</a>
+        <a href="../systematic-review/">Systematic review pathway</a>
+        <a href="../designs/">Study designs</a>
+        <a href="../tools/">Tools</a>
+        <a href="../guides/">Guides by study design</a>
+        <a href="../examples/">Worked examples</a>
+        <a href="../practice/">Practice: read a paper</a>
+      </nav>
+      <nav aria-label="Reference"><span class="k">Reference</span>
+        <a href="../reporting-guidelines/">Reporting guidelines</a>
+        <a href="../templates/">Templates</a>
+        <a href="../progress/">My progress</a>
+        <a href="../team/">Team</a>
+        <a href="../where-am-i/">Where am I?</a>
+        <a href="../glossary/">Glossary</a>
+        <a href="../search/">Search</a>
+        <a href="../about/">About this guide</a>
+        <a href="../credits/">Credits</a>
+      </nav>
+    </div>
+    <p class="small">researchsteps. is an independent educational guide. It does not replace your institution's ethics committee, your supervisor, a statistician or the official text of any reporting guideline. Reporting guidelines and tools named here belong to their authors.</p>
+  </div>
+</footer>
+<script src="../../assets/fit-data.js" defer></script>
+<script src="../../assets/main.js" defer></script>
+<script src="../../assets/team.js" defer></script>
+</body>
+</html>
