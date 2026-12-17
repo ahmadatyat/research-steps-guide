@@ -1,0 +1,168 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-18T12:00:00Z"
+ },
+ "title": "researchsteps overhaul preview",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "PC 1 \u00b7 Start: idea to project",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Home.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1410,
+   "title": "PC 2 \u00b7 Project home",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Step.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1220,
+   "title": "PC 3 \u00b7 Step page with subtasks + Use your AI",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Team.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 800,
+   "title": "PC 4 \u00b7 Team",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Paper.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 1000,
+   "title": "PC 5 \u00b7 Paper builder",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Library.dc.html": {
+   "x": 7600,
+   "y": 0,
+   "w": 1440,
+   "h": 1350,
+   "title": "PC 6 \u00b7 Library",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "PhoneStart.dc.html": {
+   "x": 0,
+   "y": 1760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 1 \u00b7 Start",
+   "is_interactive": true
+  },
+  "PhoneHome.dc.html": {
+   "x": 470,
+   "y": 1760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 2 \u00b7 Project home",
+   "is_interactive": true
+  },
+  "PhoneStep.dc.html": {
+   "x": 940,
+   "y": 1760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 3 \u00b7 Step page",
+   "is_interactive": true
+  },
+  "PhoneTeam.dc.html": {
+   "x": 1410,
+   "y": 1760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 4 \u00b7 Team",
+   "is_interactive": true
+  },
+  "PhonePaper.dc.html": {
+   "x": 1880,
+   "y": 1760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 5 \u00b7 Paper",
+   "is_interactive": true
+  },
+  "PhoneLibrary.dc.html": {
+   "x": 2350,
+   "y": 1760,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 6 \u00b7 Library",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Home.dc.html",
+  "Step.dc.html",
+  "Team.dc.html",
+  "Paper.dc.html",
+  "Library.dc.html",
+  "PhoneStart.dc.html",
+  "PhoneHome.dc.html",
+  "PhoneStep.dc.html",
+  "PhoneTeam.dc.html",
+  "PhonePaper.dc.html",
+  "PhoneLibrary.dc.html"
+ ],
+ "notes": {
+  "titlePC": {
+   "x": 0,
+   "y": -300,
+   "text": "PC \u00b7 researchsteps workspace (press Play on any screen and click through)",
+   "kind": "title1",
+   "maxW": 9040
+  },
+  "titlePhone": {
+   "x": 0,
+   "y": 1480,
+   "text": "Phone \u00b7 same screens, floating bottom bar",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "howto": {
+   "x": -820,
+   "y": 0,
+   "w": 680,
+   "fill": "blue",
+   "text": "HOW TO USE THIS PREVIEW\n\nThis is a design preview, not the real site. Nothing is saved.\n\nPress Play on 'PC 1 \u00b7 Start' and click Next through the wizard. The last screen opens the project home. From there the dark side menu (PC) or the bottom bar (phone) moves between Home, Steps, Team, Paper and Library.\n\nSample project (made up): a cross-sectional survey on sleep quality and exam scores among medical students. Team: Sara (leader), Omar, Noor, Yousef, and Dr Lina Mansour (supervisor).\n\nLook: Talmo feel (light grey paper, soft white cards, 24px corners, Urbanist type). Motion: cards fade in one by one, bars draw themselves, numbers count up. All motion stops when the device asks for reduced motion."
+  },
+  "assumed": {
+   "x": -820,
+   "y": 960,
+   "w": 680,
+   "fill": "orange",
+   "text": "ASSUMED (Ahmad has not answered yet)\n\n1. One merged site. No Beginner / Pro split. Extra detail opens on demand ('Learn more' folds).\n2. Light theme.\n3. Accounts and shared online saving exist, so the whole team sees the same project live and only the supervisor's account can approve.\n4. Paper sections are written inside the site, then exported to Word or Google Docs.\n\nAlso assumed in the preview: 'Open in Claude / ChatGPT' buttons are prefilled links (to be tested; Gemini gets copy and paste). A live AI connector (MCP) is shown as 'coming later'."
+  },
+  "order": {
+   "x": -820,
+   "y": 1960,
+   "w": 680,
+   "fill": "green",
+   "text": "NEW STEP ORDER (from report A)\n\n00 Team, supervisor, authorship (new)\n01 Question\n02 Literature\n03 Design and reporting guideline\n04 Sample and sample size\n05 Variables and data tools (draft)\n06 Analysis plan (SAP) + data management plan (new)\n07 Protocol\n08 Ethics and permissions (moved after 04-07)\n09 Registration and pilot\n10 Data gathering\n11 Analysis\n12 Interpretation\n13 Choose a journal (moved before writing)\n14 Write\n15 Submit\n16 Peer review\n17 Share"
+  }
+ },
+ "designSystems": []
+}

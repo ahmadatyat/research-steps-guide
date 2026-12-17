@@ -1,0 +1,348 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-18T12:00:00Z"
+ },
+ "title": "researchsteps overhaul preview",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 700,
+   "title": "PC 1 · Start: idea to project",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Home.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1150,
+   "title": "PC 2 · Project home (top bar)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "HomeDark.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 1150,
+   "title": "PC 2b · Project home, dark theme",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Step.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 1480,
+   "title": "PC 4 · Step page: subtasks + Use your AI",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Steps.dc.html": {
+   "x": 6080,
+   "y": 0,
+   "w": 1440,
+   "h": 2490,
+   "title": "PC 3 · Steps (all 18)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Calendar.dc.html": {
+   "x": 0,
+   "y": 2610,
+   "w": 1440,
+   "h": 950,
+   "title": "PC 5 · Calendar",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Timeline.dc.html": {
+   "x": 1520,
+   "y": 2610,
+   "w": 1440,
+   "h": 1000,
+   "title": "PC 5b · Timeline (drag steps)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Team.dc.html": {
+   "x": 3040,
+   "y": 2610,
+   "w": 1440,
+   "h": 1270,
+   "title": "PC 6 · Team",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Workload.dc.html": {
+   "x": 4560,
+   "y": 2610,
+   "w": 1440,
+   "h": 870,
+   "title": "PC 6b · Team workload",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Paper.dc.html": {
+   "x": 6080,
+   "y": 2610,
+   "w": 1440,
+   "h": 1830,
+   "title": "PC 7 · Paper (Google Docs organiser)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Progress.dc.html": {
+   "x": 0,
+   "y": 4560,
+   "w": 1440,
+   "h": 1320,
+   "title": "PC 8 · Progress",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Library.dc.html": {
+   "x": 1520,
+   "y": 4560,
+   "w": 1440,
+   "h": 1750,
+   "title": "PC 9 · Library",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Settings.dc.html": {
+   "x": 3040,
+   "y": 4560,
+   "w": 1440,
+   "h": 920,
+   "title": "PC 10 · Settings: AI connections",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Help.dc.html": {
+   "x": 4560,
+   "y": 4560,
+   "w": 1440,
+   "h": 960,
+   "title": "PC 11 · Help",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Files.dc.html": {
+   "x": 6080,
+   "y": 4560,
+   "w": 1440,
+   "h": 900,
+   "title": "PC 3b · Steps: files",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "SearchOpen.dc.html": {
+   "x": 0,
+   "y": 6430,
+   "w": 1440,
+   "h": 1150,
+   "title": "PC overlay · Search (⌘K)",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "DrawerOpen.dc.html": {
+   "x": 1520,
+   "y": 6430,
+   "w": 1440,
+   "h": 1150,
+   "title": "PC overlay · Step drawer",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "PhoneStart.dc.html": {
+   "x": 0,
+   "y": 8180,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 1 · Start",
+   "is_interactive": true
+  },
+  "PhoneHome.dc.html": {
+   "x": 470,
+   "y": 8180,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 2 · Project home",
+   "is_interactive": true
+  },
+  "PhoneHomeDark.dc.html": {
+   "x": 940,
+   "y": 8180,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 2b · Home, dark",
+   "is_interactive": true
+  },
+  "PhoneSteps.dc.html": {
+   "x": 1410,
+   "y": 8180,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 3 · Steps",
+   "is_interactive": true
+  },
+  "PhoneStep.dc.html": {
+   "x": 1880,
+   "y": 8180,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 4 · Step page",
+   "is_interactive": true
+  },
+  "PhoneCalendar.dc.html": {
+   "x": 2350,
+   "y": 8180,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 5 · Calendar",
+   "is_interactive": true
+  },
+  "PhoneTeam.dc.html": {
+   "x": 2820,
+   "y": 8180,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 6 · Team",
+   "is_interactive": true
+  },
+  "PhonePaper.dc.html": {
+   "x": 0,
+   "y": 9144,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 7 · Paper",
+   "is_interactive": true
+  },
+  "PhoneProgress.dc.html": {
+   "x": 470,
+   "y": 9144,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 8 · Progress",
+   "is_interactive": true
+  },
+  "PhoneLibrary.dc.html": {
+   "x": 940,
+   "y": 9144,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 9 · Library",
+   "is_interactive": true
+  },
+  "PhoneSettings.dc.html": {
+   "x": 1410,
+   "y": 9144,
+   "w": 390,
+   "h": 844,
+   "title": "Phone 10 · Settings: AI",
+   "is_interactive": true
+  },
+  "PhoneMore.dc.html": {
+   "x": 1880,
+   "y": 9144,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · More sheet open",
+   "is_interactive": true
+  },
+  "PhoneDrawer.dc.html": {
+   "x": 2350,
+   "y": 9144,
+   "w": 390,
+   "h": 844,
+   "title": "Phone · Step details sheet",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Home.dc.html",
+  "HomeDark.dc.html",
+  "Step.dc.html",
+  "Steps.dc.html",
+  "Calendar.dc.html",
+  "Timeline.dc.html",
+  "Team.dc.html",
+  "Workload.dc.html",
+  "Paper.dc.html",
+  "Progress.dc.html",
+  "Library.dc.html",
+  "Settings.dc.html",
+  "Help.dc.html",
+  "Files.dc.html",
+  "SearchOpen.dc.html",
+  "DrawerOpen.dc.html",
+  "PhoneStart.dc.html",
+  "PhoneHome.dc.html",
+  "PhoneHomeDark.dc.html",
+  "PhoneSteps.dc.html",
+  "PhoneStep.dc.html",
+  "PhoneCalendar.dc.html",
+  "PhoneTeam.dc.html",
+  "PhonePaper.dc.html",
+  "PhoneProgress.dc.html",
+  "PhoneLibrary.dc.html",
+  "PhoneSettings.dc.html",
+  "PhoneMore.dc.html",
+  "PhoneDrawer.dc.html"
+ ],
+ "notes": {
+  "titlePC": {
+   "x": 0,
+   "y": -300,
+   "text": "PC · Talmo top bar on every screen · press Play on any screen and click through",
+   "kind": "title1",
+   "maxW": 7520
+  },
+  "titlePhone": {
+   "x": 0,
+   "y": 7880,
+   "text": "Phone · floating bottom bar (Home, Steps, Calendar, Paper, More)",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "howto": {
+   "x": -820,
+   "y": 0,
+   "w": 680,
+   "fill": "blue",
+   "text": "HOW TO USE THIS PREVIEW (version 2)\n\nA design preview, not the real site. Nothing is saved.\n\nPress Play on any screen. Every screen is the whole app, so you can click anywhere: the top bar (PC) or bottom bar (phone), cards, drawers, the search (⌘K or /), the bell, the + New menu, the avatar menu, and the theme button (moon/sun).\n\nTry: drag a subtask card to another column (Step page), drag a step on Calendar › Timeline, switch metrics on Progress, send work to the Google Doc on Paper, connect ChatGPT in Settings › AI connections, and swap Light/Dark.\n\nSample project (made up): a survey on sleep quality and exam scores among medical students. Team: Sara (leader), Omar, Noor, Yousef, Dr Lina Mansour (supervisor)."
+  },
+  "decisions": {
+   "x": -820,
+   "y": 1000,
+   "w": 680,
+   "fill": "orange",
+   "text": "DECISIONS (Ahmad, 18 Dec 2026)\n\n1. One merged site. No Beginner/Pro split.\n2. Light and dark themes. Switch in the top bar, the avatar menu and Settings › Appearance. The new theme spreads out as a circle from where you tap.\n3. Accounts and shared online saving (Supabase).\n4. The paper is written in Google Docs. The site tracks each section, reads its status and word count, and sends finished subtask work into the right section.\n5. First test group: Ahmad's own research team.\n6. AI: ready prompts for any AI, an AI-use log, a Claude connector, and a ChatGPT connector marked 'needs ChatGPT paid plan'. Gemini by prompts only for now.\n7. Phone and PC first. iPad low priority.\n8. No sidebar and no icon rail. Talmo top bar on every PC screen; phone keeps the floating bottom bar.\n\nSTILL OPEN\na. ChatGPT connector: which paid plans really allow it (OpenAI's pages disagree). Test with a real Plus account before promising it.\nb. Whose Google account owns the group's Doc (the leader's, or a shared drive).\nc. Does the supervisor need a full account, or approve from an email link?\nd. Arabic or right-to-left support: not decided."
+  },
+  "talmo": {
+   "x": -820,
+   "y": 2300,
+   "w": 680,
+   "fill": "purple",
+   "text": "TALMO FEATURES\n\nAll 132 features of the Talmo reference are listed in audit D (D-talmo-inventory.md), with where each lives here.\n\n129 are in this preview (6 partly). 3 have no fit: the Mon–Fri day switcher (research runs in weeks), the 15-minute booking clash check, and the CSV formula guard (kept for the real export).\n\nMotion kept: sliding highlight 0.38s, title letters rising, cards fading in one by one, numbers counting up, bars growing, chart line drawing and morphing, spring menus and dialogs, side drawer with overshoot, phone sheet with drag-to-close, toast with Undo, circle theme reveal 450ms. All of it stops when the device asks for reduced motion. No ECG line anywhere."
+  },
+  "order": {
+   "x": -820,
+   "y": 3300,
+   "w": 680,
+   "fill": "green",
+   "text": "NEW STEP ORDER (from report A)\n\n00 Team, supervisor, authorship (new)\n01 Question\n02 Literature\n03 Design and reporting guideline\n04 Sample and sample size\n05 Variables and data tools (draft)\n06 Analysis plan (SAP) + data management plan (new)\n07 Protocol\n08 Ethics and permissions (moved after 04-07)\n09 Registration and pilot\n10 Data gathering\n11 Analysis\n12 Interpretation\n13 Choose a journal (moved before writing)\n14 Write\n15 Submit\n16 Peer review\n17 Share"
+  }
+ },
+ "designSystems": []
+}

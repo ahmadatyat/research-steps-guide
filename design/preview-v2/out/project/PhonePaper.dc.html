@@ -1,0 +1,2084 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0}
+.rs{--paper:#e5e5e2;--panel:#f2f2f2;--light:#fafafa;--ink:#0a0a0a;--sub:#575655;--line:#d8d6d4;--lift:inset 0 0 0 1px rgb(8 8 8/.075),0 1px 1px rgb(8 8 8/.03),0 16px 32px -22px rgb(8 8 8/.3);--gap:16px;--ease:cubic-bezier(.22,1,.36,1);--okb:#dcefe3;--okf:#1d5c3a;--wab:#f6e6c4;--waf:#7a4b00;--dob:#dfe7f5;--dof:#27467a;--bab:#f8dcd8;--baf:#9a2f24;--tob:#e4e3e0;--tof:#575655;position:relative;background:var(--paper);color:var(--ink);font:500 14px/1.4 Urbanist,system-ui,sans-serif;transition:background .3s,color .3s;-webkit-font-smoothing:antialiased;outline:none}
+.rs.dark{color-scheme:dark;--paper:#0d0d0d;--panel:#161616;--light:#1f1f1f;--ink:#e0e0e0;--sub:#a4a4a4;--line:#ffffff26;--lift:0 1px 2px #0006,0 14px 30px -20px #000000d9;--okb:#15231d;--okf:#7fc79b;--wab:#2a2111;--waf:#e0b05c;--dob:#17202d;--dof:#9db8de;--bab:#2b1715;--baf:#f08a80;--tob:#262626;--tof:#bdbdbd}
+.rs *{box-sizing:border-box}
+.rs.pc{min-height:100vh}
+.rs.phone{width:390px;height:844px;overflow:hidden}
+.rs button,.rs .b{font:600 13.5px/1.2 Urbanist,system-ui,sans-serif;color:inherit;text-decoration:none;border:0;background:none;padding:12px 16px;border-radius:99px;transition:background .22s var(--ease),color .22s var(--ease),transform .22s var(--ease),box-shadow .22s var(--ease),opacity .22s;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-align:left;min-height:40px}
+.rs button:hover,.rs .b:hover{background:var(--line);transform:translateY(-2px)}
+.rs button:active,.rs .b:active{transform:scale(.96)}
+.rs button:disabled{opacity:.45;cursor:default;transform:none}
+.rs :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.rs input,.rs select,.rs textarea{font:600 13.5px Urbanist,system-ui,sans-serif;color:var(--ink);border:0;background:var(--light);box-shadow:var(--lift);border-radius:14px;padding:12px 16px;max-width:100%;min-height:44px}
+.rs input[type=checkbox]{min-height:0;width:18px;height:18px;box-shadow:none;accent-color:var(--ink);padding:0;margin:0}
+.rs textarea{min-height:110px;border-radius:16px;padding:14px 16px;font-weight:500;line-height:1.5;width:100%;resize:vertical}
+.rs input::placeholder,.rs textarea::placeholder{color:var(--sub);opacity:1}
+.rs small,.rs .sm{display:block;color:var(--sub);font-size:12px;font-weight:600}
+.rs p{margin:3px 0;color:var(--sub)}
+.rs h2{font-size:16px;margin:0 0 4px;font-weight:650;letter-spacing:-.005em}
+.rs strong{display:block;font-size:22px;letter-spacing:-.01em;font-weight:600;margin:5px 0 20px;font-variant-numeric:tabular-nums}
+.rs b{font-weight:700}
+.rs .primary{background:var(--ink);color:var(--panel);box-shadow:0 10px 20px -12px #080808bf;padding:12px 19px}
+.rs .primary:hover{background:var(--ink);filter:contrast(.8)}
+.rs:not(.dark) .primary:hover{background:#242424;filter:none}
+.rs .pill{background:var(--light);box-shadow:var(--lift)}
+.rs .round{width:42px;height:42px;padding:0;justify-content:center;flex:none}
+.rs .tiny{font-size:12.5px;padding:8px 13px;min-height:36px}
+.rs .lnk{padding:2px 8px;min-height:0;text-decoration:underline;font-size:inherit}
+.rs .lnk:hover{background:transparent}
+.avatar{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--panel);font-weight:700;font-size:13px;flex:none;letter-spacing:0}
+.rs button.avatar{padding:0;min-height:0}
+.avatar.s28{width:28px;height:28px;font-size:10.5px}
+.avatar.lg{width:48px;height:48px;font-size:15px}
+.avatar.xl{width:70px;height:70px;font-size:21px}
+.avatar.mark{border-radius:50%;font-size:14px}
+.rs .avatar{background:var(--ink);color:var(--panel)}.rs .av1{background:#646464;color:#fafafa}.rs .av2{background:var(--line);color:var(--ink)}
+.stack{display:flex}.stack .avatar+.avatar{margin-left:-6px;box-shadow:0 0 0 1.5px var(--panel)}
+.svg{flex:none}
+/* frame */
+.frame{max-width:1480px;margin:0 auto;padding:14px 2vw 80px}
+.frame.bare .hdr{display:none}
+.col{min-width:0}
+.row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.row.start{justify-content:flex-start}
+.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.grid{display:grid;gap:var(--gap);grid-template-columns:repeat(var(--n,4),minmax(0,1fr));margin:var(--gap) 0;align-items:start}
+.grid.stats{align-items:stretch}
+.split{display:grid;gap:var(--gap);margin:var(--gap) 0;align-items:start}
+.split>.stretch{align-self:stretch}
+.card{background:var(--panel);padding:16px 20px;border-radius:24px;box-shadow:var(--lift);min-width:0;position:relative;animation:enter .46s var(--ease) backwards}
+.i1{animation-delay:35ms}.i2{animation-delay:70ms}.i3{animation-delay:105ms}.i4{animation-delay:140ms}.i5{animation-delay:175ms}.i6{animation-delay:210ms}
+.black{background:#080808;color:#eee;--sub:#bdbdbd;--line:#383838;--light:#1c1c1c;--ink:#fafafa;--panel:#151515}
+.dark .black{background:#050505}
+.stat{min-height:124px;padding:16px 18px;display:flex;flex-direction:column;font-size:12.5px;animation:enter .42s cubic-bezier(.17,.5,.47,1) backwards}
+.stat strong{margin-bottom:12px}
+.stat small{margin-top:auto}
+.s0{animation-delay:76ms}.s1{animation-delay:147ms}.s2{animation-delay:218ms}.s3{animation-delay:289ms}
+.up{background:#15231d;color:#7fc79b;padding:3px 8px;border-radius:99px;font-size:11.5px;display:inline-block;margin-right:6px}
+.br{height:14px}
+/* header */
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;height:54px}
+.brand{display:flex;gap:10px;align-items:center;font-size:20px;line-height:1.05;font-weight:700;padding:0 6px 0 0;letter-spacing:-.01em}
+.rs button.brand{min-height:0;padding:0}
+.brand small{font-size:12px;letter-spacing:0}
+.nav{position:relative;display:flex;gap:2px;padding:5px;border-radius:99px;background:var(--light);box-shadow:var(--lift);color:var(--sub);flex:none}
+.nav .gl{position:absolute;left:5px;top:5px;bottom:5px;width:var(--gw);transform:translateX(var(--gx));border-radius:99px;background:var(--ink);transition:transform .38s var(--ease),width .38s var(--ease),opacity .2s;pointer-events:none}
+.rs .nav button{width:var(--w)}
+@media (max-width:1279px){.rs .nav button{width:44px;padding:0}.nav .nl,.nav .cnt{display:none}.nav .gl{width:44px;transform:translateX(calc(var(--gi) * 46px))}.rs .tools .search{width:42px;padding:0;justify-content:center}.tools .search span{display:none}.brand small{display:none}.rs .nav button:hover:after,.rs .nav button:focus-visible:after{content:attr(data-tip);position:absolute;top:50px;left:50%;translate:-50%;color:var(--panel);background:var(--ink);padding:5px 9px;border-radius:8px;z-index:8;font-size:12px;white-space:nowrap}}
+.rs .nav button{position:relative;z-index:1;justify-content:center;gap:9px;padding:12px 0;flex:none}
+.rs .nav button.on{color:var(--panel)}
+.rs .nav button.on:hover{background:transparent}
+.cnt{font-size:10px;font-weight:700;background:var(--line);color:var(--ink);border-radius:99px;padding:2px 6px;line-height:1.2}
+.tools{display:flex;align-items:center;gap:8px}
+.rs .tools .search{width:170px;color:var(--sub);justify-content:flex-start;height:42px}
+.kbd{margin-left:auto;font-size:11px;opacity:.8}
+.bell{position:relative}
+.bell sup{position:absolute;right:-3px;top:-4px;border-radius:99px;background:var(--light);color:var(--ink);padding:2px 6px;box-shadow:var(--lift);font-size:11px;line-height:1.3}
+.rs .tools .create{height:42px}
+.sun,.dark .moon{display:none}.dark .sun{display:inline}
+/* title */
+.title{margin:20px 0 21px;align-items:flex-end;flex-wrap:wrap;gap:14px}
+.h1{font-size:clamp(28px,2.6vw,48px);letter-spacing:-.025em;font-weight:600;margin:0;width:fit-content;max-width:100%;position:relative;isolation:isolate;line-height:1.12}
+.h1:after{content:"";position:absolute;inset:auto -5px 14%;height:8px;background:color-mix(in srgb,var(--ink) 9%,transparent);z-index:-1;transform-origin:left;animation:grow .55s var(--ease)}
+.mask{display:block;overflow:hidden;white-space:nowrap;padding-right:.08em}
+.mask span{display:inline-block;animation:letterIn .72s cubic-bezier(.18,.68,.32,1) backwards;animation-delay:calc(var(--letter)*18ms)}
+.title p{margin-top:4px}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.due{color:var(--ink);gap:8px}
+/* switch */
+.sw{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));background:color-mix(in srgb,var(--light) 48%,var(--paper));border-radius:99px;padding:3px;box-shadow:inset 0 0 0 1px #08080813;isolation:isolate;flex:none;max-width:100%}
+.rs .sw button{font-size:12.5px;padding:8px 13px;min-height:36px;color:var(--sub);justify-content:center;white-space:nowrap;position:relative;z-index:1}
+.rs .sw button:hover{background:transparent;color:var(--ink)}
+.rs .sw button.on{color:var(--ink)}
+.sw .gl{position:absolute;left:3px;top:3px;bottom:3px;border-radius:99px;background:var(--light);box-shadow:0 1px 2px #0000001f,var(--lift);z-index:0;transition:transform .38s var(--ease);pointer-events:none}
+.sw.ink{background:var(--light);box-shadow:var(--lift)}
+.sw.ink .gl{background:var(--ink)}
+.rs .sw.ink button.on{color:var(--panel)}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:17px;overflow-x:auto}
+.rs .tabs button{border-radius:0;border-bottom:2px solid transparent;padding:12px 16px;white-space:nowrap}
+.rs .tabs button:hover{transform:none}
+.rs .tabs button.on{border-bottom-color:var(--ink)}
+.filt{justify-content:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:4px}
+.filt input{width:300px}
+.filt select{width:180px}
+.filt .push{margin-left:auto}
+/* tiles */
+.rs .tile{display:block;width:100%;text-align:left;padding:14px;border-radius:16px;background:var(--light);color:var(--ink);margin-top:8px;box-shadow:0 3px 8px -6px #0004}
+.tile b{display:block;margin:6px 0}
+.rs .upcoming{display:block;width:100%;text-align:left;font-size:13px;padding:14px 8px;border-radius:14px}
+.rs .black .upcoming:hover{background:#282828}
+.upcoming .sm{margin-top:3px}
+.track{height:6px;background:var(--line);border-radius:6px;margin:12px 0;overflow:hidden}
+.track i{display:block;height:100%;background:var(--ink);border-radius:inherit;transform-origin:left;animation:grow .85s var(--ease);transition:width .48s var(--ease)}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:4px 9px;white-space:nowrap;line-height:1.2}
+.t-ok{background:var(--okb);color:var(--okf)}.t-wait{background:var(--wab);color:var(--waf)}.t-doing{background:var(--dob);color:var(--dof)}.t-back{background:var(--bab);color:var(--baf)}.t-todo{background:var(--tob);color:var(--tof)}
+.tagp{padding:4px 10px;box-shadow:none !important;background:var(--light);border-radius:99px;font-size:12px}
+.urgent{float:right;font-size:10px;color:#b74738;background:#fae2df;border-radius:8px;padding:2px 6px;margin-left:4px}
+.dark .urgent{color:#f08a80;background:#2b1715}
+.empty{padding:28px;text-align:center;color:var(--sub);background:var(--panel);border-radius:24px;box-shadow:var(--lift);margin:16px 0}
+.emptyc{font-size:12.5px;text-align:center;padding:14px 6px;border:1px dashed var(--line);border-radius:14px;margin-top:8px}
+.warn{background:var(--wab);color:var(--waf);border-radius:14px;padding:12px 14px;font-size:13px;margin:12px 0}
+.warn b{display:block}
+.lab{font-size:12.5px;font-weight:600;color:var(--sub);display:block;margin:12px 0 6px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;font-size:13.5px;margin:10px 0;cursor:pointer}
+.rs .tile.chk{display:flex;align-items:flex-start}
+.tile.chk small{margin-top:2px}
+/* home */
+.docprev{height:150px;margin:12px 0 14px;border-radius:12px;background:#f7f6f2;padding:16px 18px;display:flex;flex-direction:column;gap:9px}
+.docprev i{display:block;height:6px;border-radius:4px;background:#d6d4cf}
+.docprev i.h{height:9px;width:45%;background:#9a988f}
+.docprev i.s{width:70%}
+.pb{margin-top:10px}
+.pb .track{margin:6px 0 0}
+.mt{margin-top:18px}
+/* schedule lanes */
+.scroll{overflow:auto}
+.sch{min-width:620px}
+.tr{display:grid;align-items:center}
+.sch .tr{grid-template-columns:132px minmax(0,1fr)}
+.who{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0}
+.who small{font-size:11px}
+.ticks{display:flex;justify-content:space-between;height:34px;align-items:center}
+.ticks small{font-size:11px;flex:1;text-align:left;padding-left:4px}
+.lane{position:relative;height:50px;background:repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px calc(100% / var(--cols)));border-bottom:1px solid color-mix(in srgb,var(--ink) 8%,transparent)}
+.lane:after{content:"";position:absolute;top:0;bottom:-1px;left:var(--now);width:1px;background:var(--ink);opacity:.6;pointer-events:none}
+.lanes>.tr:nth-child(2) .lane:before,.tlsch .lanes>.tr:first-child .lane:before{content:attr(data-now);position:absolute;bottom:100%;left:var(--now);translate:-50% 2px;background:var(--ink);color:var(--panel);padding:2px 9px;border-radius:20px;font-size:10.5px;font-weight:700;z-index:3}
+.rs .blk{position:absolute;top:6px;height:38px;min-height:0;padding:4px 8px 4px 38px;border-radius:20px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;touch-action:pan-y;cursor:grab;animation:enter .5s var(--ease) backwards;line-height:1.15}
+.rs .blk small{font-size:10px;color:inherit;opacity:.8}
+.blk i{position:absolute;left:5px;top:4px;width:30px;height:30px;background:#8883;display:grid;place-items:center;border-radius:50%;font-style:normal;font-size:12px}
+.rs .blk.doing{background:var(--ink);color:var(--panel)}
+.rs .blk.done{background:var(--line);color:var(--sub)}
+.rs .blk.wait{background:var(--wab);color:var(--waf)}
+.rs .blk.plan{background:var(--light);box-shadow:var(--lift);color:var(--ink)}
+.rs .blk.moving{cursor:grabbing;transform:translateY(-4px);box-shadow:0 10px 24px -10px #0008;z-index:4;transition:none}
+.rs .blk:hover{background-blend-mode:normal}
+.sch.short .blk{padding-top:11px}
+.lanes{position:relative}
+.tlsch .lanes>.tr:nth-child(2) .lane:before{content:none}
+.lk{position:absolute;pointer-events:none;background:var(--ink);opacity:.45}
+.lk.h{height:1.5px}.lk.v{width:1.5px}
+.lk.ah{width:0;height:0;background:none;border:5px solid transparent;border-left:7px solid var(--ink);margin:-5px 0 0 -6px;opacity:.6}
+.lk.ad{width:0;height:0;background:none;border:5px solid transparent;border-top:7px solid var(--ink);margin:-6px 0 0 -4.5px;opacity:.6}
+.legend{margin-top:14px;font-size:12.5px}
+.summary{gap:7px;margin:8px 0 0}
+.summary .tile{margin:0}
+.summary h2{margin:6px 0 0;font-size:20px}
+.room{margin-top:10px}
+.room .track{margin:0}
+/* step cards */
+.ct{margin:14px 0 2px !important;font-size:17px !important}
+.meter{display:flex;gap:12px;margin:18px 0;align-items:center}
+.meter>span{background:conic-gradient(var(--ink) var(--pct),var(--line) 0);width:58px;height:58px;display:grid;place-items:center;position:relative;isolation:isolate;border-radius:50%;font-weight:700;flex:none}
+.meter>span:after{content:"";position:absolute;inset:5px;border-radius:50%;background:var(--panel);z-index:-1}
+.meter h2{margin:0}
+.dots{letter-spacing:2px;font-size:12px}
+.fee,.mini>div{background:color-mix(in srgb,var(--ink) 4%,transparent);padding:10px;border-radius:14px;flex:1}
+.fee{margin-bottom:14px;font-size:13px}
+.fee .track{margin:8px 0}
+.mini{display:flex;gap:5px;margin:16px 0 12px;font-weight:700}
+.rs .cover{position:absolute;inset:0;width:100%;height:100%;border-radius:24px;padding:0;z-index:1}
+.rs .cover:hover{background:#8881;transform:none}
+.stepc .row .pill,.pcard .row .pill{position:relative;z-index:2}
+/* files */
+.tbl .tr{border-bottom:1px solid var(--line);padding:6px 0;gap:10px}
+.tbl .th{font-size:12px;color:var(--sub);font-weight:700}
+.files .tr{grid-template-columns:2.2fr 1.4fr 1.3fr 1fr .6fr}
+.rs .fname{padding:6px 0;min-height:0;gap:10px;font-weight:600}
+.ficon{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:11px;background:var(--ink);color:var(--panel);font-size:9.5px;font-weight:800;flex:none}
+.r{text-align:right}
+.plan{height:140px;margin-bottom:4px;border-radius:14px;background:repeating-linear-gradient(90deg,#fff3 0 1px,transparent 1px 45px),repeating-linear-gradient(#fff3 0 1px,transparent 1px 38px),#151515;border:1px solid #fff2}
+/* board */
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.board.list{grid-template-columns:1fr}
+.column{background:#ffffff59;padding:12px;border-radius:24px;box-shadow:var(--lift);min-height:180px;outline:2px dashed transparent;outline-offset:-4px;transition:outline-color .2s,background .2s}
+.dark .column{background:#1c1c1c}
+.column.over{outline-color:var(--sub)}
+.ch{padding:0 4px}
+.ch b{display:flex;align-items:center;gap:6px;font-size:13.5px}
+.in{display:inline;font-size:11px}
+.rs .column .tile{min-height:104px;padding:12px}
+.column .tile b{font-size:14px}
+.column small{font-size:11px}
+.tw{position:relative;animation:enter .26s var(--ease) backwards}
+.tw.ghost{opacity:.35}
+.tw.sel .tile{box-shadow:0 0 0 2px var(--ink)}
+.duel{display:flex;align-items:center;gap:8px}
+.supa{margin-top:6px;gap:6px}
+.stageTabs{display:none}
+.ai .prompt{background:var(--light);box-shadow:var(--lift);border-radius:16px;padding:14px;font-size:13.5px;line-height:1.5;margin:12px 0;white-space:pre-line}
+.ai select{width:100%}
+.conn{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:14px;padding:10px 12px;margin-top:10px}
+.conn b{display:block;font-size:13px}
+.cdot{width:9px;height:9px;border-radius:50%;background:var(--line);flex:none;display:inline-block}
+.cdot.on{background:#3a9a62}.cdot.paid{background:#c99a2e}
+.logi{padding:10px 12px !important}
+.logi b{margin:0 0 2px}
+details{border-top:1px solid var(--line);padding:12px 0}
+details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:650;list-style:none}
+summary:after{content:"⌄";float:right;color:var(--sub)}
+details p{line-height:1.6;margin-top:8px}
+/* calendar */
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:12px}
+.days>small{font-size:12px;font-weight:500;padding:4px}
+.rs .days button{min-height:96px;text-align:left;padding:9px;border-radius:14px;background:var(--light);display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0}
+.rs .days button:disabled{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);opacity:1}
+.rs .days button.selected{outline:2px solid var(--ink)}
+.days button.today>span{background:var(--ink);color:var(--panel);border-radius:99px;width:fit-content;padding:0 7px}
+.days button small{background:var(--paper);padding:3px 5px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.days button small.deadline{background:var(--ink);color:var(--panel)}
+.dl{min-height:300px}
+/* paper */
+.gdoc .gicon{width:44px;height:44px;border-radius:12px;background:#2f6fe0;color:#fff;display:grid;place-items:center;flex:none}
+.rs .sec{display:flex;width:100%;align-items:center;gap:12px;padding:14px 12px;border-radius:16px;border-bottom:1px solid var(--line)}
+.rs .sec.on{background:var(--light);box-shadow:var(--lift)}
+.sec b{display:block}
+.wbar{width:150px;flex:none}
+.wbar .track{margin:0 0 4px}
+.item .row{align-items:flex-start}
+.ex{font-size:13px;line-height:1.5;margin:6px 0 8px !important}
+.ck{padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.ck .cdot.on{background:var(--okf)}
+.disc{font-size:13px;line-height:1.55;background:var(--light);border-radius:14px;padding:12px 14px;margin:10px 0 !important}
+/* progress */
+.chart{height:240px;display:flex;gap:4%;align-items:flex-end;margin:12px 0 30px 49px;background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 25%);border-bottom:1px solid var(--line);position:relative;touch-action:pan-y}
+.chart.bars{height:210px;margin-top:18px}
+.chart svg{width:100%;height:100%;overflow:visible}
+.chart .area{fill:#9993;transition:d .51s cubic-bezier(.33,1,.68,1)}
+.chart .trace{fill:none;stroke:currentColor;stroke-width:2;stroke-dasharray:1;animation:draw 1s var(--ease);transition:d .51s cubic-bezier(.33,1,.68,1)}
+.chart .plan2{fill:none;stroke:currentColor;stroke-dasharray:4 6;opacity:.7;transition:d .51s cubic-bezier(.33,1,.68,1)}
+.bar{background:#646464;flex:1;border-radius:6px 6px 2px 2px;position:relative;transform-origin:bottom;animation:rise .65s var(--ease) backwards;transition:height .48s var(--ease),background .18s;outline-offset:2px}
+.dark .bar{background:#8a8a8a}
+.bar:last-of-type,.bar.hot,.dark .bar.hot,.dark .bar:last-of-type{background:var(--ink)}
+.bar small{position:absolute;top:101%;width:100%;text-align:center;font-size:10.5px}
+.scale,.dates{display:flex;position:absolute;justify-content:space-between;pointer-events:none}
+.scale{flex-direction:column;left:-49px;top:-7px;bottom:-7px}
+.dates{top:102%;width:100%}
+.chart small{font-size:11px}
+.tipo{position:absolute;transform:translate(-50%,-100%);background:var(--ink);color:var(--panel);padding:7px 12px;border-radius:12px;white-space:nowrap;pointer-events:none;z-index:3;transition:left .12s var(--ease),top .12s var(--ease);animation:hint .14s var(--ease);display:block}
+.tipo b{font-size:15px;display:block}
+.rs .tipo small{color:inherit;margin-top:2px}
+.crosshair{position:absolute;top:0;height:100%;width:1px;background:var(--ink);opacity:.23;pointer-events:none;transition:left .12s var(--ease)}
+.prog .tr{grid-template-columns:2fr 1fr 1.3fr 1.3fr .7fr .6fr}
+.prog .row .track{flex:1;margin:0;min-width:60px}
+/* team */
+.heat .tr{grid-template-columns:1.6fr repeat(5,1fr) .7fr;gap:4px;border:0}
+.hc{padding:14px 6px;border-radius:12px;text-align:center;font-weight:700}
+.hc.over{color:var(--panel)}
+.msg{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.msg p{color:var(--ink);margin:2px 0 0}
+/* library */
+.libc{display:flex;flex-direction:column;gap:6px;min-height:170px}
+.libc .pill{margin-top:auto;align-self:flex-start}
+/* settings */
+.setc{max-width:860px}
+.form2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.form2 label,.form1 label{display:grid;gap:6px;color:var(--sub);font-size:13px;font-weight:600}
+.form1{display:grid;gap:12px;margin-top:12px}
+.save{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.rs .tile.chosen{background:var(--ink);color:var(--panel)}
+.rs .tile.chosen small{color:inherit;opacity:.8}
+.cc{display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:18px;background:var(--light);box-shadow:var(--lift);margin-top:12px}
+.cc .logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;flex:none;background:var(--ink);color:var(--panel)}
+.cc p{font-size:13px}
+/* help */
+.faq{background:var(--panel);border-radius:22px;box-shadow:var(--lift);padding:4px 18px;margin-top:14px}
+/* start */
+.startwrap{max-width:1240px;margin:0 auto}
+.pico{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.pico label{display:grid;gap:6px;font-size:12.5px;font-weight:700;color:var(--sub)}
+.qbox{background:var(--ink);color:var(--panel);border-radius:18px;padding:16px 18px;margin-top:14px;font-size:16px;font-weight:600;line-height:1.4}
+.qbox small{color:inherit;opacity:.75;margin-bottom:6px}
+.finer{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.sum{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.sum b{display:block;font-size:12px;color:var(--sub)}
+.big{font-size:20px;font-weight:600;line-height:1.35;margin:10px 0}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;align-items:flex-start;padding-top:9vh}
+.phone .ov{position:absolute;padding-top:7%}
+.ov .bd{position:absolute;inset:0;background:#16151160;backdrop-filter:blur(2px);animation:shade .18s ease-out both}
+.ov.out .bd{animation:shade .17s ease-in reverse both}
+.ov.clear .bd{background:transparent;backdrop-filter:none;animation:none}
+.dlg{position:relative;z-index:1;background:var(--panel);border-radius:24px;padding:20px;box-shadow:var(--lift),0 30px 80px -30px #0009;width:min(470px,94%);max-height:84%;overflow:auto;animation:panel-in .36s both;transform-origin:center;overscroll-behavior:contain}
+.ov.out .dlg{animation:panel-out .175s ease-in both}
+.dlg.pal{width:min(620px,94%);padding:13px;display:flex;flex-direction:column;gap:8px;max-height:min(570px,80vh);transform-origin:50% 0}
+.pal input{margin:0;border-radius:0;box-shadow:none;background:transparent;padding:14px 54px 14px 10px;border-bottom:1px solid var(--line);font-size:16px;width:100%}
+.pal .x{position:absolute;right:14px;top:14px}
+.results{overflow:auto;flex:1;scroll-padding:10px}
+.results section>small{padding:14px 10px 6px;text-transform:uppercase;letter-spacing:.06em}
+.rs .pal .tile{background:transparent;box-shadow:none;border-radius:12px;margin:0;padding:12px 34px 12px 12px;position:relative}
+.rs .pal .tile.pointed,.rs .pal .tile:hover{background:var(--light);transform:none}
+.pal .tile:after{content:"↗";position:absolute;top:50%;right:14px;translate:0 -50%;color:var(--sub)}
+.pal .tile small{margin-top:3px}
+.pal>small{padding:8px;border-top:1px solid var(--line)}
+.dh{margin-bottom:6px}
+.drw{position:absolute;top:10px;right:10px;bottom:10px;width:min(480px,96%);z-index:1;background:var(--panel);border-radius:24px;padding:20px;overflow:auto;animation:drawer-in .52s both;box-shadow:var(--lift),0 30px 80px -30px #0009;overscroll-behavior:contain}
+.ov.out .drw{animation:drawer-out .3s cubic-bezier(.55,0,.9,.35) both}
+.phone .drw{top:auto;left:0;right:0;bottom:0;width:100%;max-height:91%;min-height:50%;border-radius:24px 24px 0 0;animation:sheet-in .38s var(--ease) both;padding-top:0}
+.phone .ov.out .drw{animation:sheet-out .24s ease-out both}
+.phone .drw.spring{transition:translate .27s var(--ease)}
+.phone .drw.dragging{transition:none}
+.phone .drw.gone{animation:none;translate:0 105% !important;transition:translate .205s ease-out}
+.phone .grip{position:sticky;top:0;margin:0 -20px;padding:22px 20px 8px;background:var(--panel);touch-action:none;z-index:2}
+.phone .grip:after{content:"";position:absolute;top:8px;left:50%;translate:-50% 0;background:var(--line);width:42px;height:5px;border-radius:10px}
+.pstats{display:flex;gap:7px;margin:14px 0}
+.pstats>div{flex:1;padding:13px;border-radius:15px;background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.pstats h2{margin:5px 0 0}
+.stages{display:flex;justify-content:space-between;margin-top:9px;gap:4px}
+.stages small{text-align:center;font-size:11px}
+.stages small b{display:block;font-size:19px;color:var(--sub)}
+.stages .current,.stages .current b{color:var(--ink)}
+.rs .drw .tile:hover{transform:translateX(2px)}
+.popl{position:absolute;inset:0}
+.pop{position:absolute;z-index:1;background:var(--panel);border-radius:17px;padding:9px;width:min(240px,94%);box-shadow:0 16px 55px -20px #0007,var(--lift);animation:menu-in .38s both;transform-origin:85% 0}
+.pop.wide{width:min(380px,94%);padding:14px}
+.ov.out .pop{animation:menu-out .12s ease-in both}
+.rs .pop .tile{margin:0;background:transparent;box-shadow:none;padding:11px;display:flex;align-items:center;gap:10px;min-height:44px}
+.rs .pop .tile:hover{background:var(--line);transform:none}
+.pop h2{font-size:12px;color:var(--sub);padding:6px 9px 4px}
+.toast{position:fixed;z-index:80;bottom:28px;left:50%;translate:-50%;background:var(--ink);color:var(--panel);border-radius:32px;padding:10px 12px 10px 20px;box-shadow:var(--lift);animation:enter .25s var(--ease);white-space:nowrap;display:flex;align-items:center;gap:6px;font-weight:600;min-height:44px}
+.phone .toast{position:absolute;bottom:96px}
+.rs .toast button{padding:6px 10px;min-height:32px;text-decoration:underline}
+.rs .toast button:hover{background:transparent}
+.reveal{position:absolute;inset:0;z-index:90;pointer-events:none;animation:circ .45s cubic-bezier(.65,0,.35,1) both}
+.rs button[aria-busy=true]:after{content:"";display:inline-block;margin-left:4px;width:10px;height:10px;border:2px solid;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+.compact .tbl .tr{padding:2px 0}.compact .hc{padding:7px 4px}
+/* phone shell */
+.phone .frame{height:844px;display:flex;flex-direction:column;padding:0}
+.phone .hdr{display:none}
+.phdr{display:flex;align-items:center;gap:6px;padding:8px 12px;height:60px;flex:none}
+.phdr .tools{margin-left:auto;gap:6px}
+.phdr .round{width:40px;height:40px}
+.phone .col{flex:1;min-height:0;overflow:auto;padding:0 14px 104px;--gap:10px}
+.pbar{position:absolute;left:10px;right:10px;bottom:10px;z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:5px;border-radius:22px;background:var(--light);box-shadow:var(--lift),0 12px 30px -14px #0006}
+.pbar .gl{position:absolute;left:5px;top:5px;bottom:5px;width:calc((100% - 10px) / 5);border-radius:16px;background:var(--ink);transition:transform .38s var(--ease);pointer-events:none}
+.rs .pbar button{position:relative;z-index:1;flex-direction:column;gap:4px;font-size:11px;padding:8px 2px;border-radius:16px;justify-content:center;min-height:54px;color:var(--sub)}
+.rs .pbar button:hover{background:transparent}
+.rs .pbar button.on{color:var(--panel)}
+@keyframes enter{from{opacity:0;transform:translateY(13px)}}
+@keyframes out{to{opacity:0;transform:translateY(9px)}}
+@keyframes grow{from{scale:0 1}}
+@keyframes rise{from{scale:1 0}}
+@keyframes draw{from{stroke-dashoffset:1}}
+@keyframes letterIn{from{transform:translateY(.96em) rotate(4.8deg)}}
+@keyframes spin{to{transform:rotate(1turn)}}
+@keyframes shade{from{opacity:0}to{opacity:1}}
+@keyframes hint{from{opacity:0;scale:.96}}
+@keyframes menu-in{0%{transform:translateY(-7px) scale(.91);opacity:0}22%{transform:translateY(-3px) scale(.966);opacity:1}58%{transform:translateY(1px) scale(1.011)}100%{transform:none}}
+@keyframes menu-out{to{opacity:0;transform:translateY(-4px) scale(.945)}}
+@keyframes panel-in{0%{transform:translateY(-11px) scale(.96);opacity:0}23%{transform:translateY(-3px) scale(.99);opacity:.73}50%{transform:translateY(1px) scale(1.004);opacity:1}100%{transform:none}}
+@keyframes panel-out{to{opacity:0;transform:translateY(-2px) scale(.965)}}
+@keyframes drawer-in{0%{transform:translateX(104%)}50%{transform:translateX(5%)}80%{transform:translateX(.5%)}100%{transform:none}}
+@keyframes drawer-out{to{transform:translateX(105%)}}
+@keyframes sheet-in{from{transform:translateY(100%)}to{transform:none}}
+@keyframes sheet-out{to{transform:translateY(100%)}}
+@keyframes circ{from{clip-path:circle(0px at var(--rx) var(--ry))}to{clip-path:circle(var(--rr) at var(--rx) var(--ry))}}
+.main.leaving>*{animation:out .15s ease-in forwards !important}
+.main.leaving>*:first-child{animation-name:outUp !important}
+@keyframes outUp{to{opacity:0;transform:translateY(-6px)}}
+:root.rs-revealing::view-transition-group(root){animation:none}
+:root.rs-revealing::view-transition-old(root),:root.rs-revealing::view-transition-new(root){animation:none;mix-blend-mode:normal}
+:root.rs-revealing::view-transition-old(root){z-index:1}
+:root.rs-revealing::view-transition-new(root){z-index:2;animation:rs-palette-in 450ms cubic-bezier(.65,0,.35,1) both}
+@keyframes rs-palette-in{from{clip-path:circle(0px at var(--reveal-origin))}to{clip-path:circle(var(--reveal-end) at var(--reveal-origin))}}
+
+.phone .grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+.phone .grid:not(.stats){grid-template-columns:100% !important}
+.phone .split{grid-template-columns:100% !important}
+.phone .title{display:block;margin:6px 0 14px}
+.phone .h1{font-size:30px}
+.phone .actions{margin-top:14px}
+.phone .actions>*{flex:1;justify-content:center;white-space:nowrap}
+.phone .card{padding:16px}
+.phone .stat{padding:14px;min-height:100px}
+.phone .stat strong{font-size:19px;margin-bottom:6px}
+.phone .filt input,.phone .filt select{width:100%;flex:1 1 100%}
+.phone .sw{width:100%}
+.phone .filt .push{margin-left:0}
+.phone .board{grid-template-columns:1fr}
+.phone .board:not(.list) .column.inactive{display:none}
+.phone .stageTabs{display:block;margin:10px 0}
+.phone .stageTabs .rs-n{--n:4}
+.phone .rs .sw button,.phone .sw button{padding-inline:6px;font-size:11.5px}
+.phone .days{gap:3px}
+.phone .days button{min-height:48px !important;padding:5px !important}
+.phone .days button small{font-size:0;width:6px;height:6px;padding:0;background:var(--ink)}
+.phone .files .tr{grid-template-columns:minmax(0,1fr) auto}
+.phone .files .tr>:nth-child(2),.phone .files .tr>:nth-child(3),.phone .files .tr>:nth-child(4),.phone .files .th{display:none}
+.phone .prog .tr{grid-template-columns:1.4fr 1fr 1fr}
+.phone .prog .tr>:nth-child(2),.phone .prog .tr>:nth-child(5),.phone .prog .tr>:nth-child(6){display:none}
+.phone .heat .tr{grid-template-columns:repeat(5,1fr) 34px}
+.phone .heat .tr>:first-child{grid-column:1/-1}
+.phone .heat .th>:first-child{display:none}
+.phone .hc{padding:10px 2px;font-size:11px}
+.phone .chart{margin-left:40px;height:190px}
+.phone .scale{left:-40px}
+.phone .dates small:nth-child(even){display:none}
+.phone .sch .tr{grid-template-columns:78px minmax(0,1fr)}
+.phone .sch{min-width:820px}
+.phone .sch .who{position:sticky;left:0;z-index:5;background:var(--panel)}
+.phone .sch .who .avatar{display:none}
+.phone .form2,.phone .pico{grid-template-columns:1fr}
+.phone .save{flex-direction:column-reverse}
+.phone .save button{width:100%;justify-content:center}
+.phone .wbar{width:96px}
+.phone .rs .tools .search{display:none}
+.phone .startwrap .brand small{display:none}
+.phone .tools .search{display:none}.phone .create{width:40px;height:40px;padding:0;justify-content:center}.phone .ctl{display:none}.phone .actions:empty{display:none}
+@media (max-width:760px){
+.pc .grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+.pc .grid:not(.stats){grid-template-columns:100% !important}
+.pc .split{grid-template-columns:100% !important}
+.pc .title{display:block;margin:6px 0 14px}
+.pc .h1{font-size:30px}
+.pc .actions{margin-top:14px}
+.pc .actions>*{flex:1;justify-content:center;white-space:nowrap}
+.pc .card{padding:16px}
+.pc .stat{padding:14px;min-height:100px}
+.pc .stat strong{font-size:19px;margin-bottom:6px}
+.pc .filt input,.pc .filt select{width:100%;flex:1 1 100%}
+.pc .sw{width:100%}
+.pc .filt .push{margin-left:0}
+.pc .board{grid-template-columns:1fr}
+.pc .board:not(.list) .column.inactive{display:none}
+.pc .stageTabs{display:block;margin:10px 0}
+.pc .stageTabs .rs-n{--n:4}
+.pc .rs .sw button,.pc .sw button{padding-inline:6px;font-size:11.5px}
+.pc .days{gap:3px}
+.pc .days button{min-height:48px !important;padding:5px !important}
+.pc .days button small{font-size:0;width:6px;height:6px;padding:0;background:var(--ink)}
+.pc .files .tr{grid-template-columns:minmax(0,1fr) auto}
+.pc .files .tr>:nth-child(2),.pc .files .tr>:nth-child(3),.pc .files .tr>:nth-child(4),.pc .files .th{display:none}
+.pc .prog .tr{grid-template-columns:1.4fr 1fr 1fr}
+.pc .prog .tr>:nth-child(2),.pc .prog .tr>:nth-child(5),.pc .prog .tr>:nth-child(6){display:none}
+.pc .heat .tr{grid-template-columns:repeat(5,1fr) 34px}
+.pc .heat .tr>:first-child{grid-column:1/-1}
+.pc .heat .th>:first-child{display:none}
+.pc .hc{padding:10px 2px;font-size:11px}
+.pc .chart{margin-left:40px;height:190px}
+.pc .scale{left:-40px}
+.pc .dates small:nth-child(even){display:none}
+.pc .sch .tr{grid-template-columns:78px minmax(0,1fr)}
+.pc .sch{min-width:820px}
+.pc .sch .who{position:sticky;left:0;z-index:5;background:var(--panel)}
+.pc .sch .who .avatar{display:none}
+.pc .form2,.pc .pico{grid-template-columns:1fr}
+.pc .save{flex-direction:column-reverse}
+.pc .save button{width:100%;justify-content:center}
+.pc .wbar{width:96px}
+.pc .rs .tools .search{display:none}
+.pc .startwrap .brand small{display:none}
+.pc .hdr{flex-wrap:wrap;height:auto;gap:10px}.pc .nav{order:3;width:100%;overflow-x:auto}.pc .tools .search{display:none}}
+@media (prefers-reduced-motion: reduce){.rs *,.rs *:before,.rs *:after{animation:none !important;transition:none !important}:root.rs-revealing::view-transition-new(root){animation:none}}
+
+</style>
+</helmet>
+<div class="rs {{ rootCls }}" ref="{{ rootRef }}" onKeyDown="{{ onKey }}">
+<div class="frame {{ frameCls }}">
+
+<sc-if value="{{ showHdr }}" hint-placeholder-val="{{ true }}">
+<header class="hdr">
+<button class="brand" onClick="{{ goHome }}" aria-label="researchsteps, project home"><span class="avatar mark">rs</span><span>researchsteps<small>Sleep and exam scores</small></span></button>
+<nav class="nav" aria-label="Main">
+<i class="gl" aria-hidden="true" style="--gw: {{ navA.w }}px; --gx: {{ navA.x }}px; --gi: {{ navA.i }}; opacity: {{ navA.o }}"></i>
+<sc-for list="{{ navA.items }}" as="n" hint-placeholder-count="7">
+<button class="{{ n.cls }}" style="--w: {{ n.w }}px" aria-label="{{ n.label }}" data-tip="{{ n.label }}" aria-current="{{ n.cur }}" onClick="{{ n.go }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ n.icon }}"></path></svg><span class="nl">{{ n.label }}</span><sc-if value="{{ n.hasCnt }}" hint-placeholder-val="{{ false }}"><span class="cnt">{{ n.cnt }}</span></sc-if></button>
+</sc-for>
+</nav>
+<div class="tools"><button class="pill search" onClick="{{ openSearch }}" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .1 0M15 15l6 6"></path></svg><span>Search…</span><span class="kbd">⌘K</span></button><button class="pill round theme" onClick="{{ toggleTheme }}" aria-label="Change theme"><svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z"></path></svg><svg class="sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path></svg></button><button class="primary round bell" onClick="{{ openNotif }}" aria-label="Notifications"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 2H3zM10 21h4"></path></svg><sc-if value="{{ hasUnread }}" hint-placeholder-val="{{ true }}"><sup>{{ unread }}</sup></sc-if></button><button class="avatar acct" onClick="{{ openAccount }}" aria-label="Account">SH</button><button class="primary create" onClick="{{ openNew }}" aria-label="New"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><span class="ctl">New</span></button></div>
+</header>
+</sc-if>
+
+<sc-if value="{{ showPhdr }}" hint-placeholder-val="{{ false }}">
+<header class="phdr">
+<button class="round" onClick="{{ openSearch }}" aria-label="Search and menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+<button class="brand" onClick="{{ goHome }}" aria-label="researchsteps, project home"><span class="avatar mark">rs</span></button>
+<div class="tools"><button class="pill search" onClick="{{ openSearch }}" aria-label="Search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .1 0M15 15l6 6"></path></svg><span>Search…</span><span class="kbd">⌘K</span></button><button class="pill round theme" onClick="{{ toggleTheme }}" aria-label="Change theme"><svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z"></path></svg><svg class="sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path></svg></button><button class="primary round bell" onClick="{{ openNotif }}" aria-label="Notifications"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V9a7 7 0 0 1 14 0v7l2 2H3zM10 21h4"></path></svg><sc-if value="{{ hasUnread }}" hint-placeholder-val="{{ true }}"><sup>{{ unread }}</sup></sc-if></button><button class="avatar acct" onClick="{{ openAccount }}" aria-label="Account">SH</button><button class="primary create" onClick="{{ openNew }}" aria-label="New"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg><span class="ctl">New</span></button></div>
+</header>
+</sc-if>
+
+<div class="col" ref="{{ scrollRef }}">
+<main class="main {{ mainCls }}">
+
+<sc-if value="{{ v.start }}" hint-placeholder-val="{{ false }}">
+<div class="startwrap">
+<div class="row wrap" style="margin-top: 6px">
+<div class="brand"><span class="avatar mark">rs</span><span>researchsteps<small>From an idea to a paper, as a team</small></span></div>
+<div class="row"><button class="pill round" onClick="{{ toggleTheme }}" aria-label="Change theme"><svg class="moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z"></path></svg><svg class="sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"></path></svg></button><span class="sm">Signed in as Sara</span><span class="avatar s28">SH</span></div>
+</div>
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"><span class="pill b due"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .1 0M12 7v5l3 2"></path></svg>About {{ wiz.mins }} min left</span></div></div>
+<div class="split" style="grid-template-columns: 1.7fr 1fr">
+<div class="card i1">
+<div class="sw " role="group" style="--n: {{ wizSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ wizSw.gw }}; transform: translateX({{ wizSw.gx }}%)"></i><sc-for list="{{ wizSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div>
+<sc-if value="{{ wiz.s0 }}" hint-placeholder-val="{{ true }}">
+<div class="mt"><small>Step 1 of 5 · Your idea</small><div class="big">Type it the way you would say it to a friend. Half an idea is fine.</div>
+<label class="lab" for="idea">Your idea or question</label>
+<textarea id="idea" value="{{ idea }}" onChange="{{ setIdea }}"></textarea>
+<div class="finer"><span class="sm" style="align-self: center">Stuck? Try:</span><sc-for list="{{ wiz.ideas }}" as="x" hint-placeholder-count="3"><button class="pill tiny" onClick="{{ x.pick }}">{{ x.t }}</button></sc-for></div>
+</div>
+</sc-if>
+<sc-if value="{{ wiz.s1 }}" hint-placeholder-val="{{ false }}">
+<div class="mt"><small>Step 2 of 5 · Shape it into a question (PICO)</small><div class="big">Who, what, compared with what, and what result?</div>
+<div class="pico"><sc-for list="{{ wiz.pico }}" as="x" hint-placeholder-count="4"><label>{{ x.k }}<input value="{{ x.v }}" onChange="{{ x.set }}"></label></sc-for></div>
+<div class="qbox"><small>Your question</small>{{ wiz.question }}</div>
+<div class="finer"><span class="sm" style="align-self: center">FINER check:</span><sc-for list="{{ wiz.finer }}" as="x" hint-placeholder-count="5"><span class="tag {{ x.cls }}">{{ x.t }}</span></sc-for></div>
+</div>
+</sc-if>
+<sc-if value="{{ wiz.s2 }}" hint-placeholder-val="{{ false }}">
+<div class="mt"><small>Step 3 of 5 · Likely study design</small><div class="big">Three quick questions</div>
+<sc-for list="{{ wiz.dq }}" as="x" hint-placeholder-count="3"><div class="tile row wrap"><span class="grow"><b>{{ x.q }}</b></span><div class="sw" style="--n: 2"><i class="gl" aria-hidden="true" style="width: calc((100% - 6px) / 2); transform: translateX({{ x.gx }}%)"></i><button class="{{ x.c0 }}" onClick="{{ x.p0 }}">{{ x.a0 }}</button><button class="{{ x.c1 }}" onClick="{{ x.p1 }}">{{ x.a1 }}</button></div></div></sc-for>
+<div class="qbox"><small>Best fit</small>{{ wiz.design }}<small style="margin-top: 6px">{{ wiz.designNote }}</small></div>
+</div>
+</sc-if>
+<sc-if value="{{ wiz.s3 }}" hint-placeholder-val="{{ false }}">
+<div class="mt"><small>Step 4 of 5 · Invite your team and supervisor</small><div class="big">Who is in this with you?</div>
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="5"><div class="tile row"><span class="avatar s28 {{ p.av }}">{{ p.ini }}</span><span class="grow"><b style="margin: 0">{{ p.name }}</b><small>{{ p.email }}</small></span><span class="tag {{ p.roleTag }}">{{ p.role }}</span></div></sc-for>
+<div class="row start wrap mt"><button class="pill" onClick="{{ openInvite }}">+ Add by email</button><button class="pill" onClick="{{ copyInvite }}">Copy invite link</button></div>
+<p class="mt">The supervisor gets an email with a one-tap Approve. Only that account can approve a step.</p>
+</div>
+</sc-if>
+<sc-if value="{{ wiz.s4 }}" hint-placeholder-val="{{ false }}">
+<div class="mt"><small>Step 5 of 5 · Agree authorship now (ICMJE + CRediT)</small><div class="big">Who does what, and in what order?</div>
+<sc-for list="{{ wiz.authors }}" as="a" hint-placeholder-count="5"><div class="tile row"><span class="avatar s28">{{ a.pos }}</span><span class="grow"><b style="margin: 0">{{ a.name }}</b><small>{{ a.roles }}</small></span><span class="tag {{ a.cls }}">{{ a.agree }}</span></div></sc-for>
+<p class="mt">Every author helps with the work, helps write or revise it, approves the final version and answers for it. You can revisit this at each milestone.</p>
+</div>
+</sc-if>
+<sc-if value="{{ wiz.s5 }}" hint-placeholder-val="{{ false }}">
+<div class="mt"><small>Done in 7 minutes</small><div class="big">Your project is ready. Steps 00 and 01 are already half done from what you typed. Invites went out to 4 people.</div>
+<div class="row start wrap mt"><button class="primary" onClick="{{ goHome }}">Open project home →</button><button class="pill" onClick="{{ goStep }}">Go to my first task</button></div>
+</div>
+</sc-if>
+<div class="row mt"><button class="pill" onClick="{{ wizBack }}" disabled="{{ wiz.first }}">← Back</button><sc-if value="{{ wiz.notLast }}" hint-placeholder-val="{{ true }}"><button class="primary" onClick="{{ wizNext }}">{{ wiz.nextLabel }}</button></sc-if></div>
+</div>
+<div class="card black i2">
+<h2>Your project so far</h2>
+<sc-for list="{{ wiz.summary }}" as="r" hint-placeholder-count="5"><div class="sum"><span class="cdot {{ r.cls }}" style="margin-top: 5px"></span><span><b>{{ r.k }}</b>{{ r.v }}</span></div></sc-for>
+<h2 class="mt">Why this order</h2>
+<p>Team and authorship come first because most student groups fall out over who gets credit. Settling it on day one is the ICMJE advice.</p>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ v.home }}" hint-placeholder-val="{{ true }}">
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"><span class="pill b due"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .1 0M12 7v5l3 2"></path></svg>Step 05 due in 10 days</span><button class="primary" onClick="{{ newTask }}">＋ New subtask</button></div></div>
+<div class="grid stats" style="--n: 4"><sc-for list="{{ stats }}" as="s" hint-placeholder-count="4"><div class="card stat {{ s.cls }}">{{ s.label }}<strong aria-label="{{ s.final }}">{{ s.value }}</strong><small><sc-if value="{{ s.hasUp }}" hint-placeholder-val="{{ false }}"><span class="up">↑ {{ s.up }}</span></sc-if>{{ s.note }}</small></div></sc-for></div>
+<div class="split" style="grid-template-columns: 2.03fr 1fr">
+<div class="card i2">
+<div class="row wrap"><div><h2>This week</h2><p>Click a block to open the subtask · Fri 18 Dec, 10:24</p></div><div class="sw " role="group" style="--n: {{ homeSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ homeSw.gw }}; transform: translateX({{ homeSw.gx }}%)"></i><sc-for list="{{ homeSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div>
+<div class="scroll"><div class="sch lanes">
+<div class="tr"><span></span><div class="ticks"><sc-for list="{{ week.days }}" as="d" hint-placeholder-count="7"><small>{{ d }}</small></sc-for></div></div>
+<sc-for list="{{ week.lanes }}" as="ln" hint-placeholder-count="4"><div class="tr"><span class="who"><span class="avatar s28 {{ ln.av }}">{{ ln.ini }}</span><span>{{ ln.first }}<small>{{ ln.booked }}</small></span></span><div class="lane" data-now="Today" style="--cols: 7; --now: {{ week.now }}%"><sc-for list="{{ ln.blocks }}" as="b" hint-placeholder-count="2"><button class="blk {{ b.cls }}" style="left: {{ b.l }}%; width: calc({{ b.w }}% - 4px)" onClick="{{ b.open }}" title="{{ b.title }}"><i>{{ b.mark }}</i>{{ b.name }}</button></sc-for></div></div></sc-for>
+</div></div>
+<p class="legend">▬ Approved · ● In progress · ○ To do</p>
+</div>
+<div class="card black i3 stretch">
+<h2>Your next subtask</h2>
+<strong style="margin-bottom: 4px">{{ next.title }}</strong><p>{{ next.meta }}</p>
+<div class="row mt"><span class="avatar s28">SH</span><button class="pill" onClick="{{ next.open }}">Open</button></div>
+<h2 class="mt">Later this week</h2>
+<sc-for list="{{ later }}" as="l" hint-placeholder-count="3"><button class="upcoming" onClick="{{ l.open }}">{{ l.when }} · {{ l.title }}<span class="sm">{{ l.who }}</span></button></sc-for>
+</div>
+</div>
+<div class="split" style="grid-template-columns: 1.4fr 2fr 1fr">
+<div class="card i4"><h2>Progress by phase</h2><p>9 phases, 18 steps</p><strong>{{ overall }}</strong>
+<sc-for list="{{ phaseBars }}" as="p" hint-placeholder-count="5"><div class="pb"><div class="row"><span>{{ p.name }}</span><span class="sm">{{ p.pct }}%</span></div><div class="track"><i style="width: {{ p.pct }}%"></i></div></div></sc-for>
+</div>
+<div class="card i5"><h2>Steps in progress</h2><p>Click a step for details</p>
+<sc-for list="{{ activeSteps }}" as="s" hint-placeholder-count="4"><button class="upcoming" onClick="{{ s.open }}">Step {{ s.code }} · {{ s.name }}<span class="sm">{{ s.statusLabel }} · {{ s.pct }}% done</span></button></sc-for>
+</div>
+<div class="card black i6"><h2>Latest in Google Docs</h2><p>Manuscript · Methods edited 10 min ago</p>
+<div class="docprev" aria-hidden="true"><i class="h"></i><i></i><i></i><i class="s"></i><i></i><i class="s"></i><i></i></div>
+<a class="b pill" href="https://docs.google.com/" target="_blank" rel="noopener">Open in Google Docs ↗</a>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ v.steps }}" hint-placeholder-val="{{ false }}">
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"><button class="pill" onClick="{{ exportSteps }}" aria-busy="{{ busy.steps }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Export</button><button class="primary" onClick="{{ newTask }}">＋ New subtask</button></div></div>
+<div class="tabs" role="tablist"><sc-for list="{{ stepsTabs }}" as="t" hint-placeholder-count="2"><button class="{{ t.cls }}" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for></div>
+<sc-if value="{{ v.stepsGrid }}" hint-placeholder-val="{{ true }}">
+<div class="row filt"><input aria-label="Search steps" placeholder="⌕  Search steps" value="{{ q }}" onChange="{{ setQ }}"><div class="sw ink" role="group" style="--n: {{ phaseSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ phaseSw.gw }}; transform: translateX({{ phaseSw.gx }}%)"></i><sc-for list="{{ phaseSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div><select class="push" aria-label="Sort steps" value="{{ sortBy }}" onChange="{{ setSort }}"><option value="due">Due soonest</option><option value="num">Step number</option><option value="pct">Progress</option></select></div>
+<div class="grid" style="--n: 3">
+<sc-for list="{{ stepCards }}" as="s" hint-placeholder-count="6">
+<div class="card stepc {{ s.cls }}">
+<div class="row"><small>STEP {{ s.code }}</small><small class="tagp">● {{ s.phase }}</small></div>
+<h2 class="ct">{{ s.name }}</h2>
+<small>{{ s.ownerLine }}</small>
+<div class="meter"><span style="--pct: {{ s.pct }}%">{{ s.pct }}</span><div><small>{{ s.subLine }}</small><h2>{{ s.statusLabel }}</h2><span class="dots">{{ s.dots }}</span></div></div>
+<div class="fee"><div class="row"><span>Time used</span><span>{{ s.used }}%</span></div><div class="track"><i style="width: {{ s.used }}%"></i></div><small>{{ s.usedNote }}</small></div>
+<div class="row"><div class="stack"><sc-for list="{{ s.av }}" as="a" hint-placeholder-count="2"><span class="avatar s28 {{ a.cls }}">{{ a.ini }}</span></sc-for></div><button class="pill tiny" onClick="{{ s.open }}">Open step ↗</button></div>
+<button class="cover" onClick="{{ s.open }}" aria-label="Step {{ s.code }} details"></button>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ noSteps }}" hint-placeholder-val="{{ false }}"><div class="empty">No steps match this search. <button class="lnk" onClick="{{ clearFilters }}">Clear search and filters</button></div></sc-if>
+</sc-if>
+<sc-if value="{{ v.stepsFiles }}" hint-placeholder-val="{{ false }}">
+<div class="row filt"><input aria-label="Search files" placeholder="⌕  Search files" value="{{ q }}" onChange="{{ setQ }}"><select aria-label="Step" value="{{ fileStep }}" onChange="{{ setFileStep }}"><option value="all">Every step</option><option value="00">Step 00</option><option value="02">Step 02</option><option value="04">Step 04</option><option value="05">Step 05</option><option value="08">Step 08</option><option value="14">Step 14 · Write</option></select><select aria-label="Kind" value="{{ fileKind }}" onChange="{{ setFileKind }}"><option value="all">Every kind</option><option value="DOC">Google Doc</option><option value="PDF">PDF</option><option value="DOCX">Word</option><option value="XLSX">Excel</option></select><span class="push"><div class="sw " role="group" style="--n: {{ fileSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ fileSw.gw }}; transform: translateX({{ fileSw.gx }}%)"></i><sc-for list="{{ fileSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></span></div>
+<sc-if value="{{ fileList }}" hint-placeholder-val="{{ true }}">
+<div class="card i1" style="margin-top: 14px"><div class="tbl files">
+<div class="tr th"><span>Name</span><span>Step</span><span>Changed by</span><span>Changed</span><span class="r">Size</span></div>
+<sc-for list="{{ files }}" as="f" hint-placeholder-count="6"><div class="tr"><button class="fname" onClick="{{ f.open }}"><span class="ficon">{{ f.ext }}</span>{{ f.name }}</button><span>{{ f.step }}</span><span class="who"><span class="avatar s28 {{ f.av }}">{{ f.ini }}</span>{{ f.by }}</span><span>{{ f.when }}</span><span class="r">{{ f.size }}</span></div></sc-for>
+</div></div>
+</sc-if>
+<sc-if value="{{ filePrev }}" hint-placeholder-val="{{ false }}">
+<div class="grid" style="--n: 3"><sc-for list="{{ files }}" as="f" hint-placeholder-count="6"><div class="card"><div class="plan"></div><button class="tile" onClick="{{ f.open }}">{{ f.name }}<small>{{ f.step }} · {{ f.when }}</small></button></div></sc-for></div>
+</sc-if>
+<sc-if value="{{ noFiles }}" hint-placeholder-val="{{ false }}"><div class="empty">No files match. <button class="lnk" onClick="{{ clearFilters }}">Clear filters</button></div></sc-if>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ v.step }}" hint-placeholder-val="{{ false }}">
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"><button class="pill" onClick="{{ goSteps }}">← All steps</button><a class="b pill" href="https://docs.google.com/" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 15h6M9 18h4"></path></svg>Open in Google Docs ↗</a><button class="primary" onClick="{{ newTask }}">＋ New subtask</button></div></div>
+<div class="row filt"><input aria-label="Search subtasks" placeholder="⌕  Search subtasks" value="{{ q }}" onChange="{{ setQ }}"><div class="sw " role="group" style="--n: {{ mineSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ mineSw.gw }}; transform: translateX({{ mineSw.gx }}%)"></i><sc-for list="{{ mineSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div><div class="sw " role="group" style="--n: {{ viewSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ viewSw.gw }}; transform: translateX({{ viewSw.gx }}%)"></i><sc-for list="{{ viewSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div><span class="push"><div class="sw " role="group" style="--n: {{ boardSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ boardSw.gw }}; transform: translateX({{ boardSw.gx }}%)"></i><sc-for list="{{ boardSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></span></div>
+<div class="stageTabs"><div class="sw " role="group" style="--n: {{ stageSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ stageSw.gw }}; transform: translateX({{ stageSw.gx }}%)"></i><sc-for list="{{ stageSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div>
+<div class="split" style="grid-template-columns: 3fr 1.12fr">
+<div>
+<div class="board {{ boardCls }}">
+<sc-for list="{{ cols }}" as="c" hint-placeholder-count="4">
+<section class="column {{ c.cls }}" onDragOver="{{ c.over }}" onDragLeave="{{ c.leave }}" onDrop="{{ c.drop }}" aria-label="{{ c.name }}">
+<div class="row ch"><b>○ {{ c.name }} <span class="sm in">{{ c.count }}</span></b><button class="round tiny" style="width: 36px; height: 36px" onClick="{{ c.add }}" aria-label="Add a subtask to {{ c.name }}">＋</button></div>
+<sc-for list="{{ c.items }}" as="t" hint-placeholder-count="2">
+<div class="tw {{ t.cls }}" draggable="true" onDragStart="{{ t.dragStart }}" onDragEnd="{{ t.dragEnd }}">
+<button class="tile" onClick="{{ t.open }}"><small>Step {{ t.step }} · {{ t.id }}</small><b>{{ t.title }}<sc-if value="{{ t.urgent }}" hint-placeholder-val="{{ false }}"><span class="urgent">Urgent</span></sc-if><sc-if value="{{ t.back }}" hint-placeholder-val="{{ false }}"><span class="urgent">Sent back</span></sc-if></b><span class="duel sm"><span class="avatar s28 {{ t.av }}">{{ t.ini }}</span>{{ t.dueLabel }}</span></button>
+<sc-if value="{{ t.supActions }}" hint-placeholder-val="{{ false }}"><div class="row start supa"><button class="primary tiny" onClick="{{ t.approve }}">Approve</button><button class="pill tiny" onClick="{{ t.sendBack }}">Send back</button></div></sc-if>
+</div>
+</sc-for>
+<sc-if value="{{ c.empty }}" hint-placeholder-val="{{ false }}"><p class="emptyc">Drop a subtask here</p></sc-if>
+</section>
+</sc-for>
+</div>
+<div class="card i3 mt"><h2>Learn this step</h2>
+<details open><summary>Why this step matters</summary><p>The ethics committee reviews your forms, so they must exist in draft before you apply. A variable you forget now cannot be added after data collection.</p></details>
+<details><summary>Common mistakes</summary><p>Writing your own sleep questions instead of a validated scale. Forgetting confounders. Using a form tool your institution has not approved for health data.</p></details>
+<details><summary>Notes for surveys (CROSS)</summary><p>Report how the survey was built and tested, the response rate, and how missing answers were handled.</p></details>
+</div>
+</div>
+<aside class="card ai i2">
+<div class="row"><h2>Use your AI</h2><span class="tag t-doing">Any AI</span></div>
+<p>Prompts for subtask {{ ai.selId }}. Works with Claude, ChatGPT or Gemini.</p>
+<label class="lab" for="aisel">Subtask</label>
+<select id="aisel" value="{{ sel }}" onChange="{{ setSel }}"><option value="05.1">05.1 List every variable</option><option value="05.2">05.2 Write the data dictionary</option><option value="05.3">05.3 Pick a validated sleep scale</option><option value="05.4">05.4 Decide how exam scores are collected</option><option value="05.5">05.5 Draft the questionnaire</option><option value="05.6">05.6 Add confounder questions</option><option value="05.7">05.7 Choose an approved form platform</option><option value="05.8">05.8 Plan the pilot</option></select>
+<div style="margin-top: 12px"><div class="sw " role="group" style="--n: {{ aiSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ aiSw.gw }}; transform: translateX({{ aiSw.gx }}%)"></i><sc-for list="{{ aiSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div>
+<div class="prompt">{{ ai.prompt }}</div>
+<div class="row start wrap"><button class="primary" onClick="{{ copyPrompt }}">{{ ai.copyLabel }}</button><a class="b pill" href="{{ ai.href }}" target="_blank" rel="noopener">{{ ai.openLabel }}</a></div>
+<div class="conn"><span class="cdot {{ ai.dot }}"></span><div class="grow"><b>{{ ai.connName }}</b><small>{{ ai.connNote }}</small></div><button class="pill tiny" onClick="{{ ai.connAct }}">{{ ai.connBtn }}</button></div>
+<div class="warn"><b>No patient or participant data.</b>Never paste names, student IDs, file numbers or raw survey answers. Share summaries only.</div>
+<h2 class="mt">AI-use log</h2><p>Feeds the AI disclosure in your paper</p>
+<label class="lab" for="aiwhat">What did the AI do?</label>
+<input id="aiwhat" style="width: 100%" placeholder="For example: listed pros and cons of self-reported scores" value="{{ logText }}" onChange="{{ setLogText }}">
+<label class="chk"><input type="checkbox" checked="{{ logChecked }}" onChange="{{ toggleLogChecked }}">I checked the output myself</label>
+<button class="pill" onClick="{{ addLog }}">Add to AI-use log</button>
+<sc-for list="{{ logs }}" as="l" hint-placeholder-count="2"><div class="tile logi"><b>{{ l.who }} · {{ l.tool }}</b><small>{{ l.when }} · {{ l.what }}</small></div></sc-for>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{ v.cal }}" hint-placeholder-val="{{ false }}">
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"><sc-if value="{{ v.calTimeline }}" hint-placeholder-val="{{ false }}"><button class="pill" onClick="{{ exportTimeline }}" aria-busy="{{ busy.tl }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Export timeline</button></sc-if><button class="primary" onClick="{{ openEvent }}">＋ Add event</button></div></div>
+<div class="tabs" role="tablist"><sc-for list="{{ calTabs }}" as="t" hint-placeholder-count="2"><button class="{{ t.cls }}" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for></div>
+<sc-if value="{{ v.calMonth }}" hint-placeholder-val="{{ true }}">
+<div class="split" style="grid-template-columns: 3fr 1fr">
+<div class="card i1">
+<div class="row wrap"><h2 style="margin: 0">{{ cal.monthLabel }}</h2><div class="row wrap"><div class="row" style="gap: 4px"><button class="pill round" onClick="{{ calPrev }}" aria-label="Previous month">‹</button><button class="pill" onClick="{{ calToday }}">Today</button><button class="pill round" onClick="{{ calNext }}" aria-label="Next month">›</button></div><div class="sw " role="group" style="--n: {{ calSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ calSw.gw }}; transform: translateX({{ calSw.gx }}%)"></i><sc-for list="{{ calSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div></div>
+<div class="days">
+<sc-for list="{{ cal.heads }}" as="h" hint-placeholder-count="7"><small>{{ h }}</small></sc-for>
+<sc-for list="{{ cal.cells }}" as="d" hint-placeholder-count="35"><button class="{{ d.cls }}" disabled="{{ d.blank }}" onClick="{{ d.pick }}" aria-label="{{ d.aria }}"><span>{{ d.n }}</span><sc-for list="{{ d.chips }}" as="e" hint-placeholder-count="1"><small class="{{ e.cls }}">{{ e.t }}</small></sc-for></button></sc-for>
+</div>
+</div>
+<div>
+<div class="card i2"><h2>{{ cal.dayTitle }}</h2><p>{{ cal.daySub }}</p>
+<sc-for list="{{ cal.dayEvents }}" as="e" hint-placeholder-count="2"><button class="tile" onClick="{{ e.open }}">{{ e.t }}<small>{{ e.kind }} · {{ e.time }}</small></button></sc-for>
+<sc-if value="{{ cal.dayEmpty }}" hint-placeholder-val="{{ false }}"><p class="emptyc">Nothing planned. <button class="lnk" onClick="{{ openEvent }}">Add an event</button></p></sc-if>
+</div>
+<div class="br"></div>
+<div class="card black i3 dl"><h2>Deadlines ahead</h2><p>Steps and submissions</p>
+<sc-for list="{{ cal.deadlines }}" as="d" hint-placeholder-count="4"><button class="upcoming" onClick="{{ d.open }}">{{ d.date }} · {{ d.t }}</button></sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ v.calTimeline }}" hint-placeholder-val="{{ false }}">
+<div class="row filt"><div class="sw ink" role="group" style="--n: {{ tlMineSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ tlMineSw.gw }}; transform: translateX({{ tlMineSw.gx }}%)"></i><sc-for list="{{ tlMineSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div><span class="push"><div class="sw " role="group" style="--n: {{ tlModeSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ tlModeSw.gw }}; transform: translateX({{ tlModeSw.gx }}%)"></i><sc-for list="{{ tlModeSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></span></div>
+<div class="split" style="grid-template-columns: 3.4fr 1fr">
+<div class="card i1">
+<div class="row wrap"><div><h2>Steps on the calendar</h2><p>Drag a step to move it. Steps that follow move too. Arrow keys move one week.</p></div></div>
+<sc-if value="{{ tlIsTimeline }}" hint-placeholder-val="{{ true }}">
+<div class="scroll"><div class="sch tlsch">
+<div class="tr"><span class="sm">Step</span><div class="ticks"><sc-for list="{{ tl.weeks }}" as="w" hint-placeholder-count="16"><small>{{ w }}</small></sc-for></div></div>
+<div class="lanes">
+<sc-for list="{{ tl.rows }}" as="r" hint-placeholder-count="7"><div class="tr"><span class="who"><span class="avatar s28 {{ r.av }}">{{ r.ini }}</span><span>{{ r.code }} {{ r.short }}<small>{{ r.range }}</small></span></span><div class="lane" data-now="Today" style="--cols: 16; --now: {{ tl.now }}%"><button class="blk {{ r.cls }}" style="left: {{ r.l }}%; width: calc({{ r.w }}% - 4px)" onPointerDown="{{ r.down }}" onPointerMove="{{ r.move }}" onPointerUp="{{ r.up }}" onPointerCancel="{{ r.cancel }}" onKeyDown="{{ r.key }}" onClick="{{ r.click }}" aria-label="{{ r.aria }}"><i>{{ r.mark }}</i>{{ r.label }}<small>{{ r.range }}</small></button></div></div></sc-for>
+<div style="position: absolute; left: 132px; right: 0; top: 0; bottom: 0; pointer-events: none" aria-hidden="true">
+<sc-for list="{{ tl.segs }}" as="g" hint-placeholder-count="6"><i class="lk {{ g.cls }}" style="left: {{ g.l }}%; top: {{ g.t }}px; width: {{ g.w }}; height: {{ g.h }}"></i></sc-for>
+</div>
+</div>
+</div></div>
+<p class="legend">▬ Approved · ◐ Waiting for Dr Lina · ● In progress · ○ Planned · → Follows</p>
+</sc-if>
+<sc-if value="{{ tlIsAgenda }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ tl.rows }}" as="r" hint-placeholder-count="7"><button class="tile row" onClick="{{ r.info }}"><span class="avatar s28 {{ r.av }}">{{ r.ini }}</span><span class="grow"><b style="margin: 0">Step {{ r.code }} · {{ r.label }}</b><small>{{ r.range }}</small></span><span class="tag {{ r.tag }}">{{ r.statusLabel }}</span></button></sc-for>
+</sc-if>
+</div>
+<div>
+<div class="card i2"><h2>This week in numbers</h2><p>Mon 14 to Sun 20 Dec</p><div class="tile">Hours planned<strong style="margin: 4px 0 0">42h</strong><small>Across 4 students</small></div>
+<div class="grid summary" style="--n: 2"><sc-for list="{{ tlNums }}" as="x" hint-placeholder-count="4"><div class="tile">{{ x.k }}<h2>{{ x.v }}</h2></div></sc-for></div>
+</div>
+<div class="br"></div>
+<div class="card i3"><h2>Who has room</h2><p>Free hours this week</p>
+<sc-for list="{{ room }}" as="r" hint-placeholder-count="4"><div class="row start room"><span class="avatar s28 {{ r.av }}">{{ r.ini }}</span><span class="grow">{{ r.name }}</span><div style="width: 34%"><div class="track"><i style="width: {{ r.free }}%"></i></div></div></div></sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ v.paper }}" hint-placeholder-val="{{ false }}">
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"><button class="pill" onClick="{{ exportAll }}" aria-busy="{{ busy.paper }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Send ready work to the Doc</button><a class="b primary" href="https://docs.google.com/" target="_blank" rel="noopener"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 15h6M9 18h4"></path></svg>Open in Google Docs ↗</a></div></div>
+<div class="card black i1 gdoc"><div class="row wrap"><div class="row start"><span class="gicon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 15h6M9 18h4"></path></svg></span><div><h2 style="margin: 0">Sleep and exam scores · manuscript</h2><small>Google Doc · owned by Sara · team can edit · Dr Lina can comment</small></div></div><div class="row"><span class="sm">{{ synced }}</span><button class="pill" onClick="{{ syncNow }}" aria-busy="{{ syncing }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7a8 8 0 0 0-14.5 1M4 4v4h4M4 17a8 8 0 0 0 14.5-1M20 20v-4h-4"></path></svg>Sync status</button></div></div></div>
+<div class="split" style="grid-template-columns: 1.6fr 1fr">
+<div class="card i2"><h2>Sections</h2><p>Status and word counts are read from the Google Doc. Pick a section to see what goes in it.</p>
+<sc-for list="{{ secs }}" as="x" hint-placeholder-count="7"><button class="sec {{ x.cls }}" onClick="{{ x.pick }}"><span class="grow"><b>{{ x.name }}</b><small>{{ x.src }}</small></span><span class="tag {{ x.tag }}">{{ x.status }}</span><span class="wbar"><span class="track" style="display: block"><i style="width: {{ x.pct }}%"></i></span><small>{{ x.words }} / {{ x.target }} words</small></span></button></sc-for>
+</div>
+<div>
+<div class="card i3"><div class="row"><h2 style="margin: 0">{{ sec.name }}</h2><a class="b pill tiny" href="https://docs.google.com/" target="_blank" rel="noopener">Open section ↗</a></div><p>What goes in, from your subtasks</p>
+<sc-for list="{{ sec.items }}" as="it" hint-placeholder-count="3"><div class="tile item"><div class="row"><b style="margin: 0">{{ it.h }}</b><span class="tag {{ it.tag }}">{{ it.state }}</span></div><small>{{ it.src }}</small><p class="ex">{{ it.text }}</p><sc-if value="{{ it.canExport }}" hint-placeholder-val="{{ false }}"><button class="pill tiny" onClick="{{ it.exp }}">Send to the Doc →</button></sc-if></div></sc-for>
+</div>
+<div class="br"></div>
+<div class="card i4"><h2>Reporting checklist</h2><p>STROBE + CROSS · {{ placed }} of 33 items placed</p><div class="track"><i style="width: {{ placedPct }}%"></i></div>
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="6"><div class="row start ck"><span class="cdot {{ c.cls }}"></span><span class="grow">{{ c.t }}</span><small>{{ c.where }}</small></div></sc-for>
+</div>
+<div class="br"></div>
+<div class="card i5"><h2>AI-use disclosure</h2><p>Drafted from your AI-use log ({{ logCount }} entries)</p>
+<p class="disc">During this work the authors used ChatGPT (OpenAI) to check the data dictionary for missing units, and Claude (Anthropic) to list ways of collecting exam scores. The authors reviewed all output, checked every reference themselves and take full responsibility for the content. No participant data were shared with AI tools.</p>
+<button class="pill" onClick="{{ insertDisclosure }}">Insert into the Doc</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ v.team }}" hint-placeholder-val="{{ false }}">
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"><button class="pill" onClick="{{ copyInvite }}">Copy invite link</button><button class="primary" onClick="{{ openInvite }}">＋ Invite</button></div></div>
+<div class="tabs" role="tablist"><sc-for list="{{ teamTabs }}" as="t" hint-placeholder-count="2"><button class="{{ t.cls }}" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for></div>
+<sc-if value="{{ v.teamMembers }}" hint-placeholder-val="{{ true }}">
+<div class="row filt"><input aria-label="Search people" placeholder="⌕  Search people" value="{{ q }}" onChange="{{ setQ }}"><div class="sw ink" role="group" style="--n: {{ teamSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ teamSw.gw }}; transform: translateX({{ teamSw.gx }}%)"></i><sc-for list="{{ teamSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div>
+<div class="grid" style="--n: 3">
+<sc-for list="{{ teamCards }}" as="p" hint-placeholder-count="5">
+<div class="card pcard"><div class="row"><span class="avatar lg {{ p.av }}">{{ p.ini }}</span><small class="tagp">● {{ p.role }}</small></div><h2 class="ct">{{ p.name }}</h2><small>{{ p.credit }}</small>
+<div class="mini"><sc-for list="{{ p.mini }}" as="m" hint-placeholder-count="3"><div>{{ m.v }}<small>{{ m.k }}</small></div></sc-for></div>
+<div class="track"><i style="width: {{ p.load }}%"></i></div><small>{{ p.loadNote }}</small>
+<button class="cover" onClick="{{ p.open }}" aria-label="See {{ p.name }}'s work"></button>
+</div>
+</sc-for>
+<div class="card black"><h2>Authorship agreement</h2><p>From Step 00</p><p class="mt" style="color: #eee">Order: Sara, Omar, Noor, Yousef, Dr Lina (last). 4 of 5 have agreed. Revisit at each milestone. Changes need everyone's yes.</p><button class="pill mt" onClick="{{ openAgreement }}">Open agreement</button></div>
+</div>
+<sc-if value="{{ noPeople }}" hint-placeholder-val="{{ false }}"><div class="empty">Nobody matches. <button class="lnk" onClick="{{ clearFilters }}">Clear search</button></div></sc-if>
+<div class="split" style="grid-template-columns: 1.7fr 1fr">
+<div class="card i3"><h2>Discussion · Step 05</h2>
+<sc-for list="{{ msgs }}" as="c" hint-placeholder-count="3"><div class="msg"><span class="avatar s28 {{ c.av }}">{{ c.ini }}</span><div><b>{{ c.who }}</b> <span class="sm" style="display: inline">{{ c.when }}</span><p>{{ c.text }}</p></div></div></sc-for>
+<label class="lab" for="msg">Write to the team (type @ to mention)</label>
+<div class="row"><input id="msg" class="grow" placeholder="Message" value="{{ msgText }}" onChange="{{ setMsg }}"><button class="primary" onClick="{{ sendMsg }}">Send</button></div>
+</div>
+<div class="card i4"><h2>Invites</h2><p>Sent by email. Each person joins with their own account.</p>
+<sc-for list="{{ invites }}" as="x" hint-placeholder-count="1"><div class="tile"><b style="margin: 0">{{ x.name }}</b><small>{{ x.role }} · invite sent just now</small></div></sc-for>
+<sc-if value="{{ noInvites }}" hint-placeholder-val="{{ true }}"><p class="emptyc">No invites waiting. Everyone has joined.</p></sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ v.teamLoad }}" hint-placeholder-val="{{ false }}">
+<div class="grid stats" style="--n: 4"><sc-for list="{{ stats }}" as="s" hint-placeholder-count="4"><div class="card stat {{ s.cls }}">{{ s.label }}<strong aria-label="{{ s.final }}">{{ s.value }}</strong><small><sc-if value="{{ s.hasUp }}" hint-placeholder-val="{{ false }}"><span class="up">↑ {{ s.up }}</span></sc-if>{{ s.note }}</small></div></sc-for></div>
+<div class="card i2"><h2>Hours per day</h2><p>Planned research hours this week, next to classes and rotations. Dark cells are full days.</p>
+<div class="tbl heat">
+<div class="tr th"><span>Person</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Total</span></div>
+<sc-for list="{{ heat }}" as="r" hint-placeholder-count="5"><div class="tr"><span class="who"><span class="avatar s28 {{ r.av }}">{{ r.ini }}</span>{{ r.name }}</span><sc-for list="{{ r.cells }}" as="c" hint-placeholder-count="5"><span class="hc {{ c.cls }}" style="background: {{ c.bg }}">{{ c.v }}h</span></sc-for><span class="r">{{ r.total }}h</span></div></sc-for>
+</div>
+</div>
+</sc-if>
+</sc-if>
+
+<sc-if value="{{ v.progress }}" hint-placeholder-val="{{ false }}">
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"><button class="primary" onClick="{{ exportCsv }}" aria-busy="{{ busy.csv }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"></path></svg>Export CSV</button></div></div>
+<div class="row wrap"><div class="sw " role="group" style="--n: {{ metricSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ metricSw.gw }}; transform: translateX({{ metricSw.gx }}%)"></i><sc-for list="{{ metricSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div><div class="sw " role="group" style="--n: {{ weeksSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ weeksSw.gw }}; transform: translateX({{ weeksSw.gx }}%)"></i><sc-for list="{{ weeksSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div>
+<div class="grid stats" style="--n: 4"><sc-for list="{{ stats }}" as="s" hint-placeholder-count="4"><div class="card stat {{ s.cls }}">{{ s.label }}<strong aria-label="{{ s.final }}">{{ s.value }}</strong><small><sc-if value="{{ s.hasUp }}" hint-placeholder-val="{{ false }}"><span class="up">↑ {{ s.up }}</span></sc-if>{{ s.note }}</small></div></sc-for></div>
+<div class="split" style="grid-template-columns: 1.7fr 1fr">
+<div class="card i2"><h2>{{ ch.name }}</h2><p>Weekly trend · dashed line shows the plan</p>
+<div class="chart" onPointerMove="{{ lineMove }}" onPointerDown="{{ lineMove }}" onPointerLeave="{{ lineLeave }}">
+<div class="scale"><sc-for list="{{ ch.scale }}" as="s" hint-placeholder-count="5"><small>{{ s }}</small></sc-for></div>
+<svg viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true"><path class="area" d="{{ ch.area }}" style="d: path('{{ ch.area }}')"></path><path class="trace" pathLength="1" d="{{ ch.line }}" style="d: path('{{ ch.line }}')"></path><path class="plan2" d="{{ ch.plan }}" style="d: path('{{ ch.plan }}')"></path></svg>
+<div class="dates"><sc-for list="{{ ch.dates }}" as="d" hint-placeholder-count="6"><small>{{ d }}</small></sc-for></div>
+<sc-if value="{{ ch.tip }}" hint-placeholder-val="{{ false }}"><i class="crosshair" style="left: {{ ch.tipX }}%"></i><output class="tipo" style="left: {{ ch.tipX }}%; top: {{ ch.tipY }}%"><b>{{ ch.tipV }}</b><small>{{ ch.tipD }}</small></output></sc-if>
+</div>
+</div>
+<div class="card i3"><h2>By week</h2><p>{{ ch.read }}</p>
+<div class="chart bars" onPointerLeave="{{ barLeave }}">
+<div class="scale"><sc-for list="{{ ch.scale2 }}" as="s" hint-placeholder-count="3"><small>{{ s }}</small></sc-for></div>
+<sc-for list="{{ ch.bars }}" as="b" hint-placeholder-count="12"><div class="bar {{ b.cls }}" tabIndex="0" style="height: {{ b.h }}%; animation-delay: {{ b.d }}ms; transition-delay: {{ b.td }}ms" onPointerEnter="{{ b.hover }}" onFocus="{{ b.hover }}" onBlur="{{ barLeave }}" onKeyDown="{{ b.key }}" aria-label="{{ b.aria }}"><small>{{ b.lab }}</small></div></sc-for>
+<sc-if value="{{ ch.btip }}" hint-placeholder-val="{{ false }}"><output class="tipo" style="left: {{ ch.btX }}%; top: {{ ch.btY }}%"><b>{{ ch.btV }}</b><small>{{ ch.btD }}</small></output></sc-if>
+</div>
+</div>
+</div>
+<div class="card i4"><h2>Time used vs work done, by step</h2><p>When time runs ahead of work, the step needs help</p>
+<div class="tbl prog">
+<div class="tr th"><span>Step</span><span>Phase</span><span>Work done</span><span>Time used</span><span>Due</span><span class="r">Left</span></div>
+<sc-for list="{{ progRows }}" as="r" hint-placeholder-count="8"><div class="tr"><button class="fname" onClick="{{ r.open }}">{{ r.code }} · {{ r.name }}</button><span class="sm">{{ r.phase }}</span><span class="row"><span class="track"><i style="width: {{ r.pct }}%"></i></span><span class="sm">{{ r.pct }}%</span></span><span class="row"><span class="track"><i style="width: {{ r.used }}%"></i></span><span class="sm">{{ r.used }}%</span></span><span class="sm">{{ r.due }}</span><span class="r sm">{{ r.left }}</span></div></sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ v.library }}" hint-placeholder-val="{{ false }}">
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"><button class="pill" onClick="{{ goStep }}">← Back to Step 05</button></div></div>
+<div class="row filt"><input aria-label="Search the library" placeholder="⌕  Confounder, PSQI, sample size…" value="{{ q }}" onChange="{{ setQ }}"><div class="sw ink" role="group" style="--n: {{ libSw.n }}"><i class="gl" aria-hidden="true" style="width: {{ libSw.gw }}; transform: translateX({{ libSw.gx }}%)"></i><sc-for list="{{ libSw.opts }}" as="o" hint-placeholder-count="2"><button class="{{ o.cls }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div></div>
+<div class="card black i1" style="margin-top: 14px"><div class="row wrap"><div><h2>Picked for your project · cross-sectional survey</h2><p>STROBE and CROSS checklists, PSQI note, sample size calculator, SAP template</p></div><button class="pill" onClick="{{ libYours }}">Show only these</button></div></div>
+<div class="grid" style="--n: 3"><sc-for list="{{ lib }}" as="it" hint-placeholder-count="9"><div class="card libc"><div class="row"><small>{{ it.kind }}</small><sc-if value="{{ it.hasTag }}" hint-placeholder-val="{{ false }}"><span class="tag {{ it.tagCls }}">{{ it.tag }}</span></sc-if></div><h2 style="margin: 4px 0 0">{{ it.t }}</h2><p>{{ it.d }}</p><button class="pill tiny" onClick="{{ it.open }}">Open ↗</button></div></sc-for></div>
+<sc-if value="{{ noLib }}" hint-placeholder-val="{{ false }}"><div class="empty">Nothing in the library matches. <button class="lnk" onClick="{{ clearFilters }}">Clear search</button></div></sc-if>
+</sc-if>
+
+<sc-if value="{{ v.settings }}" hint-placeholder-val="{{ false }}">
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"></div></div>
+<div class="tabs" role="tablist"><sc-for list="{{ setTabs }}" as="t" hint-placeholder-count="2"><button class="{{ t.cls }}" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for></div>
+<div class="card setc i1">
+<sc-if value="{{ set.profile }}" hint-placeholder-val="{{ true }}">
+<div class="row start"><span class="avatar xl">SH</span><div><h2 style="margin: 0">Sara Haddad</h2><small>Leader · Sleep and exam scores</small></div></div>
+<div class="form2"><label>Name<input placeholder="Sara Haddad"></label><label>Role in project<input placeholder="Leader"></label><label>Email<input type="email" placeholder="sara@uni.example"></label><label>University<input placeholder="[YOUR UNIVERSITY]"></label></div>
+<div class="save"><button class="pill" onClick="{{ discard }}">Discard</button><button class="primary" onClick="{{ savePrefs }}">Save changes</button></div>
+</sc-if>
+<sc-if value="{{ set.project }}" hint-placeholder-val="{{ false }}">
+<h2>Project</h2><p>Everyone on the team sees these.</p>
+<div class="form2"><label>Project title<input placeholder="Sleep and exam scores"></label><label>Study design<input placeholder="Cross-sectional survey"></label><label>Reporting guideline<input placeholder="STROBE + CROSS"></label><label>Target journal<input placeholder="Chosen at Step 13"></label><label style="grid-column: 1 / -1">Google Doc for the paper<input placeholder="https://docs.google.com/document/d/…"></label></div>
+<div class="save"><button class="pill" onClick="{{ discard }}">Discard</button><button class="primary" onClick="{{ savePrefs }}">Save changes</button></div>
+</sc-if>
+<sc-if value="{{ set.notif }}" hint-placeholder-val="{{ false }}">
+<h2>Notifications</h2><p>Sent by email and shown under the bell.</p>
+<sc-for list="{{ alerts }}" as="a" hint-placeholder-count="5"><label class="tile chk"><input type="checkbox" checked="{{ a.on }}" onChange="{{ a.toggle }}"><span><b style="margin: 0">{{ a.k }}</b><small>{{ a.d }}</small></span></label></sc-for>
+</sc-if>
+<sc-if value="{{ set.appear }}" hint-placeholder-val="{{ false }}">
+<h2>Theme</h2><p>The new theme spreads out from where you tap.</p>
+<sc-for list="{{ themes }}" as="t" hint-placeholder-count="3"><button class="tile {{ t.cls }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for>
+<h2 class="mt">Tables</h2>
+<button class="tile {{ compactCls }}" onClick="{{ toggleCompact }}">Compact tables{{ compactMark }}</button>
+</sc-if>
+<sc-if value="{{ set.ai }}" hint-placeholder-val="{{ false }}">
+<h2>AI connections</h2><p>Ready-made prompts work with any AI. A connector lets your AI read this project and save suggestions that a person approves.</p>
+<sc-for list="{{ conns }}" as="c" hint-placeholder-count="4"><div class="cc"><span class="logo">{{ c.logo }}</span><div class="grow"><div class="row start wrap"><b>{{ c.name }}</b><span class="tag {{ c.tagCls }}">{{ c.tag }}</span></div><p>{{ c.note }}</p></div><button class="{{ c.btnCls }}" onClick="{{ c.act }}">{{ c.btn }}</button></div></sc-for>
+<div class="warn"><b>Before you connect</b>Turn off model training in your AI's settings. Never share participant data. Every AI suggestion waits for a person to accept it, and each accepted one goes into the AI-use log.</div>
+</sc-if>
+<sc-if value="{{ set.data }}" hint-placeholder-val="{{ false }}">
+<h2>Data</h2><p>Your project is saved online and shared with your team.</p>
+<button class="tile" onClick="{{ exportCsv }}">Export progress CSV</button>
+<button class="tile" onClick="{{ exportTimeline }}">Export timeline CSV</button>
+<button class="tile" onClick="{{ downloadAll }}" aria-busy="{{ busy.all }}">Download all project data</button>
+<button class="tile" onClick="{{ openLeave }}">Leave this project</button>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ v.help }}" hint-placeholder-val="{{ false }}">
+<div class="row title"><div class="grow"><h1 class="h1" aria-label="{{ T.title }}"><span class="mask" aria-hidden="true"><sc-for list="{{ T.letters }}" as="l" hint-placeholder-count="8"><span style="--letter: {{ l.i }}">{{ l.c }}</span></sc-for></span></h1><p>{{ T.sub }}</p></div><div class="actions"></div></div>
+<div class="tabs" role="tablist"><sc-for list="{{ helpTabs }}" as="t" hint-placeholder-count="2"><button class="{{ t.cls }}" role="tab" aria-selected="{{ t.on }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for></div>
+<sc-if value="{{ help.guides }}" hint-placeholder-val="{{ true }}">
+<input aria-label="Search help" placeholder="⌕  Search help" value="{{ q }}" onChange="{{ setQ }}" style="width: 340px">
+<div class="faq"><sc-for list="{{ faq }}" as="f" hint-placeholder-count="8"><details open="{{ f.open }}"><summary><small>{{ f.cat }}</small>{{ f.q }}</summary><p>{{ f.a }}</p></details></sc-for></div>
+<sc-if value="{{ noFaq }}" hint-placeholder-val="{{ false }}"><div class="empty">No answer matches. Ask your supervisor in Contact.</div></sc-if>
+<button class="tile" onClick="{{ openShortcuts }}" style="max-width: 340px">Keyboard shortcuts</button>
+</sc-if>
+<sc-if value="{{ help.contact }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="max-width: 760px"><h2>Ask for help</h2><p>Goes to Dr Lina, or to the researchsteps team for site problems.</p>
+<textarea aria-label="Your message" placeholder="Write your question"></textarea>
+<div class="save"><button class="pill" onClick="{{ saveDraft }}">Save draft</button><button class="primary" onClick="{{ sendHelp }}">Send</button></div></div>
+</sc-if>
+<sc-if value="{{ help.news }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="max-width: 760px"><h2>researchsteps 2</h2><p>One site for the whole group. Accounts and shared online saving. The paper lives in your Google Doc. Prompts for any AI, an AI-use log, and connectors for Claude and ChatGPT. Light and dark themes.</p></div>
+</sc-if>
+</sc-if>
+
+</main>
+</div>
+
+<sc-if value="{{ showPbar }}" hint-placeholder-val="{{ false }}">
+<nav class="pbar" aria-label="Main">
+<i class="gl" aria-hidden="true" style="transform: translateX({{ pbar.x }}%); opacity: {{ pbar.o }}"></i>
+<sc-for list="{{ pbar.items }}" as="n" hint-placeholder-count="5"><button class="{{ n.cls }}" aria-current="{{ n.cur }}" onClick="{{ n.go }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ n.icon }}"></path></svg><span>{{ n.label }}</span></button></sc-for>
+</nav>
+</sc-if>
+</div>
+
+<sc-if value="{{ ov.show }}" hint-placeholder-val="{{ false }}">
+<div class="ov {{ ov.cls }}">
+<div class="bd" onClick="{{ close }}"></div>
+
+<sc-if value="{{ ov.isPop }}" hint-placeholder-val="{{ false }}">
+<div class="pop {{ ov.popCls }}" style="top: {{ ov.top }}px; right: {{ ov.right }}px" role="menu" aria-label="{{ ov.title }}" onKeyDown="{{ menuKey }}">
+<h2>{{ ov.title }}</h2>
+<sc-for list="{{ ov.items }}" as="it" hint-placeholder-count="4"><button class="tile {{ it.cls }}" role="menuitem" onClick="{{ it.go }}"><sc-if value="{{ it.plus }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true">＋</span></sc-if><span class="grow">{{ it.t }}<sc-if value="{{ it.hasD }}" hint-placeholder-val="{{ false }}"><small>{{ it.d }}</small></sc-if></span></button></sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ ov.isPal }}" hint-placeholder-val="{{ false }}">
+<div class="dlg pal" role="dialog" aria-modal="true" aria-label="Search">
+<input aria-label="Search the project" placeholder="Search steps, subtasks, people, files…" value="{{ palQ }}" onChange="{{ setPalQ }}" onKeyDown="{{ palKey }}" ref="{{ palRef }}">
+<button class="round x" onClick="{{ close }}" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+<div class="results">
+<sc-for list="{{ pal.sections }}" as="sec" hint-placeholder-count="3"><section><small>{{ sec.name }}</small><sc-for list="{{ sec.items }}" as="it" hint-placeholder-count="3"><button class="tile {{ it.cls }}" onClick="{{ it.go }}">{{ it.t }}<small>{{ it.d }}</small></button></sc-for></section></sc-for>
+<sc-if value="{{ pal.empty }}" hint-placeholder-val="{{ false }}"><p class="emptyc">No matches found</p></sc-if>
+</div>
+<small>↑ ↓ Navigate · ↵ Open · Esc Close</small>
+</div>
+</sc-if>
+
+<sc-if value="{{ ov.isDlg }}" hint-placeholder-val="{{ false }}">
+<div class="dlg" role="dialog" aria-modal="true" aria-label="{{ ov.title }}">
+<div class="row dh"><h2 style="margin: 0">{{ ov.title }}</h2><button class="round" onClick="{{ close }}" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+<sc-if value="{{ ov.k.edit }}" hint-placeholder-val="{{ false }}">
+<div class="form1">
+<label>Subtask<input value="{{ form.title }}" onChange="{{ setF.title }}" placeholder="What needs doing?"></label>
+<label>Owner<select value="{{ form.owner }}" onChange="{{ setF.owner }}"><option value="0">Sara</option><option value="1">Omar</option><option value="2">Noor</option><option value="3">Yousef</option></select></label>
+<label>Status<select value="{{ form.status }}" onChange="{{ setF.status }}"><option value="0">To do</option><option value="1">Doing</option><option value="2">For review</option><option value="3">Approved</option></select></label>
+<label>Due<input type="date" value="{{ form.due }}" onChange="{{ setF.due }}"></label>
+<sc-if value="{{ form.hasWork }}" hint-placeholder-val="{{ false }}"><label>Your work so far<span class="tile" style="margin: 0; font-weight: 500; color: var(--ink)">{{ form.work }}</span></label></sc-if>
+<p class="sm">{{ formErr }}</p>
+<div class="row wrap"><button class="pill" onClick="{{ askAi }}">Ask your AI about this</button><button class="pill" onClick="{{ sendToDoc }}">Send to the Doc</button><button class="primary" onClick="{{ saveTask }}">Save subtask</button></div>
+</div>
+</sc-if>
+<sc-if value="{{ ov.k.event }}" hint-placeholder-val="{{ false }}">
+<div class="form1">
+<label>Title<input value="{{ form.title }}" onChange="{{ setF.title }}" placeholder="Team meeting"></label>
+<label>Date<input type="date" value="{{ form.date }}" onChange="{{ setF.date }}"></label>
+<label>Kind<select value="{{ form.kind }}" onChange="{{ setF.kind }}"><option>Meeting</option><option>Deadline</option><option>Supervisor</option><option>Data</option></select></label>
+<div class="form2" style="margin: 0"><label>From<input type="time" value="{{ form.from }}" onChange="{{ setF.from }}"></label><label>To<input type="time" value="{{ form.to }}" onChange="{{ setF.to }}"></label></div>
+<p class="sm" aria-live="polite">{{ formErr }}</p>
+<button class="primary" onClick="{{ saveEvent }}">Save event</button>
+</div>
+</sc-if>
+<sc-if value="{{ ov.k.invite }}" hint-placeholder-val="{{ false }}">
+<div class="form1">
+<label>Name<input value="{{ form.title }}" onChange="{{ setF.title }}" placeholder="Full name"></label>
+<label>Email<input type="email" placeholder="name@uni.example"></label>
+<label>Role<select value="{{ form.kind }}" onChange="{{ setF.kind }}"><option>Member</option><option>Supervisor</option></select></label>
+<label>Hours a week for research<select><option>2</option><option>4</option><option selected>6</option><option>10</option></select></label>
+<p class="sm" aria-live="polite">{{ formErr }}</p>
+<p>An email invite goes out when you save. A supervisor can approve steps; a member cannot.</p>
+<button class="primary" onClick="{{ saveInvite }}">Send invite</button>
+</div>
+</sc-if>
+<sc-if value="{{ ov.k.upload }}" hint-placeholder-val="{{ false }}">
+<div class="form1">
+<label>Files<input type="file" multiple style="padding: 28px; border: 1px dashed var(--sub)"></label>
+<label>Or paste a Google Drive link<input placeholder="https://drive.google.com/…"></label>
+<label>Step<select><option>Step 05 · Variables and data tools</option><option>Step 04 · Sample size</option><option>Step 06 · Analysis plan</option></select></label>
+<button class="primary" onClick="{{ saveUpload }}">Add to files</button>
+</div>
+</sc-if>
+<sc-if value="{{ ov.k.ailog }}" hint-placeholder-val="{{ false }}">
+<div class="form1">
+<label>Which AI<select value="{{ ai_ }}" onChange="{{ setAi }}"><option>Claude</option><option>ChatGPT</option><option>Gemini</option></select></label>
+<label>What did it do?<input value="{{ logText }}" onChange="{{ setLogText }}" placeholder="For example: checked our data dictionary for missing units"></label>
+<label class="chk"><input type="checkbox" checked="{{ logChecked }}" onChange="{{ toggleLogChecked }}">I checked the output myself</label>
+<button class="primary" onClick="{{ addLog }}">Add to AI-use log</button>
+</div>
+</sc-if>
+<sc-if value="{{ ov.k.shortcuts }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ shortcuts }}" as="x" hint-placeholder-count="6"><div class="tile">{{ x }}</div></sc-for>
+</sc-if>
+<sc-if value="{{ ov.k.leave }}" hint-placeholder-val="{{ false }}">
+<p>You will stop seeing this project. Your work stays with the team. The leader can invite you back.</p>
+<div class="save"><button class="pill" onClick="{{ close }}">Stay</button><button class="primary" onClick="{{ confirmLeave }}">Leave project</button></div>
+</sc-if>
+<sc-if value="{{ ov.k.agree }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ wiz.authors }}" as="a" hint-placeholder-count="5"><div class="tile row"><span class="avatar s28">{{ a.pos }}</span><span class="grow"><b style="margin: 0">{{ a.name }}</b><small>{{ a.roles }}</small></span><span class="tag {{ a.cls }}">{{ a.agree }}</span></div></sc-for>
+</sc-if>
+<sc-if value="{{ ov.k.tl }}" hint-placeholder-val="{{ false }}">
+<p>{{ tlInfo.meta }}</p><strong>{{ tlInfo.range }}</strong>
+<div class="row start wrap"><button class="pill" onClick="{{ tlInfo.earlier }}">← 1 week</button><button class="pill" onClick="{{ tlInfo.later }}">1 week →</button><button class="primary" onClick="{{ tlInfo.open }}">Open step</button></div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ ov.isDrw }}" hint-placeholder-val="{{ false }}">
+<div class="drw {{ ov.drwCls }}" style="translate: 0 {{ dragY }}px" role="dialog" aria-modal="true" aria-label="{{ ov.title }}">
+<div class="row dh grip" onPointerDown="{{ gripDown }}" onPointerMove="{{ gripMove }}" onPointerUp="{{ gripUp }}" onPointerCancel="{{ gripUp }}"><h2 style="margin: 0; font-size: 20px">{{ ov.title }}</h2><button class="round" onClick="{{ close }}" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg></button></div>
+<sc-if value="{{ ov.k.step }}" hint-placeholder-val="{{ false }}">
+<p>{{ dstep.phase }}</p>
+<div class="pstats"><sc-for list="{{ dstep.stats }}" as="x" hint-placeholder-count="3"><div><small>{{ x.k }}</small><h2>{{ x.v }}</h2></div></sc-for></div>
+<small>WHERE IT STANDS</small>
+<div class="stages"><sc-for list="{{ dstep.stages }}" as="x" hint-placeholder-count="4"><small class="{{ x.cls }}"><b>{{ x.mark }}</b>{{ x.label }}</small></sc-for></div>
+<div class="row mt"><span>Time used</span><span>{{ dstep.used }}%</span></div><div class="track"><i style="width: {{ dstep.used }}%"></i></div>
+<h2 class="mt">Team</h2>
+<sc-for list="{{ dstep.team }}" as="p" hint-placeholder-count="2"><button class="tile row" onClick="{{ p.open }}" style="justify-content: flex-start"><span class="avatar s28 {{ p.av }}">{{ p.ini }}</span>{{ p.name }}</button></sc-for>
+<h2 class="mt">Subtasks</h2>
+<sc-for list="{{ dstep.tasks }}" as="t" hint-placeholder-count="3"><button class="tile" onClick="{{ t.open }}"><small>{{ t.id }} · {{ t.statusLabel }}</small><b style="margin-bottom: 0">{{ t.title }}</b></button></sc-for>
+<sc-if value="{{ dstep.noTasks }}" hint-placeholder-val="{{ false }}"><p class="emptyc">{{ dstep.noTaskText }}</p></sc-if>
+<button class="primary mt" onClick="{{ dstep.go }}">Open step page →</button>
+</sc-if>
+<sc-if value="{{ ov.k.person }}" hint-placeholder-val="{{ false }}">
+<p>{{ dperson.role }} · {{ dperson.credit }}</p>
+<div class="track"><i style="width: {{ dperson.load }}%"></i></div><small>{{ dperson.loadNote }}</small>
+<h2 class="mt">Assigned subtasks</h2>
+<sc-for list="{{ dperson.tasks }}" as="t" hint-placeholder-count="3"><button class="tile" onClick="{{ t.open }}"><small>Step {{ t.step }} · {{ t.statusLabel }}</small><b style="margin-bottom: 0">{{ t.title }}</b></button></sc-for>
+<button class="pill mt" onClick="{{ goTeamChat }}">Message in team discussion</button>
+</sc-if>
+<sc-if value="{{ ov.k.more }}" hint-placeholder-val="{{ false }}">
+<sc-for list="{{ moreItems }}" as="it" hint-placeholder-count="5"><button class="tile row" onClick="{{ it.go }}" style="justify-content: flex-start"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ it.icon }}"></path></svg>{{ it.label }}</button></sc-for>
+<h2 class="mt">Theme</h2>
+<sc-for list="{{ themes }}" as="t" hint-placeholder-count="3"><button class="tile {{ t.cls }}" onClick="{{ t.pick }}">{{ t.label }}</button></sc-for>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ toast.show }}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{ toast.msg }}<sc-if value="{{ toast.hasUndo }}" hint-placeholder-val="{{ false }}"><button onClick="{{ doUndo }}">Undo</button></sc-if></div></sc-if>
+<sc-if value="{{ reveal.show }}" hint-placeholder-val="{{ false }}"><div class="reveal" style="--rx: {{ reveal.x }}px; --ry: {{ reveal.y }}px; --rr: {{ reveal.r }}px; background: {{ reveal.bg }}"></div></sc-if>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"device": {"editor": "enum", "options": ["pc", "phone"], "default": "phone"}, "screen": {"editor": "enum", "options": ["start", "home", "steps", "step", "cal", "paper", "team", "progress", "library", "settings", "help"], "default": "paper"}, "theme": {"editor": "enum", "options": ["Light", "Dark", "Match system"], "default": "Light"}, "tab": {"editor": "text", "default": ""}, "open": {"editor": "text", "default": ""}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const w = typeof window !== 'undefined' ? window : null;
+    this.mq = w && w.matchMedia ? w.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    this.dq = w && w.matchMedia ? w.matchMedia('(prefers-color-scheme: dark)') : null;
+    this.D = this.data();
+    const P0 = this.props || {};
+    const DEF = {"device": "phone", "screen": "paper", "theme": "Light", "tab": "", "open": ""};
+    const P = {};
+    Object.keys(DEF).forEach((k) => { P[k] = P0[k] != null && P0[k] !== '' ? P0[k] : DEF[k]; });
+    this.P = P;
+    const tab = P.tab || '';
+    const SET = ['Profile', 'Project', 'Notifications', 'Appearance', 'AI connections', 'Data'];
+    this.state = {
+      screen: P.screen || 'home', theme: P.theme || 'Light', sysDark: !!(this.dq && this.dq.matches),
+      compact: false, leaving: false,
+      stepsTab: tab === 'Files' ? 'Files' : 'Steps', teamTab: tab === 'Workload' ? 'Workload' : 'Members',
+      calTab: tab === 'Timeline' ? 'Timeline' : 'Calendar', setTab: SET.indexOf(tab) >= 0 ? tab : 'Profile', helpTab: 'Guides',
+      q: '', phaseF: 0, sortBy: 'due', fileStep: 'all', fileKind: 'all', fileMode: 'List',
+      board: 'Board', mine: false, supView: false, stageTab: 1, sel: '05.4', dragId: null, overCol: -1,
+      ai: 'Claude', copied: false, logText: '', logChecked: true, logs: this.D.logs.slice(),
+      tasks: this.D.tasks.map((t) => Object.assign({}, t)),
+      tl: this.D.tl.map((b) => Object.assign({}, b)), tlMode: 'Timeline', tlMine: false, tlDrag: null,
+      homeMine: false, calY: 2026, calM: 11, calD: 18, calKind: 'All', events: this.D.events.slice(),
+      metric: 0, weeks: 12, count: 1, prev: null, lineHover: -1, barHover: -1,
+      teamF: 'Everyone', invites: [], msgs: this.D.msgs.slice(), msgText: '',
+      secSel: 3, secs: this.D.secs.map((s) => Object.assign({}, s, { items: s.items.map((i) => Object.assign({}, i)) })),
+      syncing: false, synced: 'Synced 2 min ago', libF: 'All',
+      alerts: { Mentions: true, Deadlines: true, 'Supervisor replies': true, 'Every upload': false, 'Morning digest': false },
+      conn: { claude: true, chatgpt: false, google: true }, unread: 3,
+      modal: P.open ? this.initialModal(P.open) : null, modalOut: false, palQ: '', palCur: 0,
+      dragY: 0, sheetDrag: false, sheetGone: false, toast: null, busy: {}, wiz: 0,
+      idea: 'Does poor sleep make medical students do worse in exams?',
+      pico: ['Medical students, years 1 to 6, at our university', 'Poor sleep quality (PSQI score above 5)', 'Good sleep quality (PSQI 5 or less)', 'Score in the last end-of-term exam'],
+      dq: [0, 0, 0], form: {}, formErr: '', reveal: null
+    };
+    this.rootRef = (el) => { this.root = el; };
+    this.scrollRef = (el) => { this.scroller = el; };
+    this.palRef = (el) => { if (el && el !== this.palEl) { this.palEl = el; try { el.focus({ preventScroll: true }); } catch (e) {} } };
+  }
+
+  initialModal(k) {
+    if (k === 'step') return { kind: 'step', code: '05' };
+    if (k === 'new' || k === 'notif' || k === 'account') return { kind: k, top: 62, right: 14 };
+    if (k === 'edit') return { kind: 'edit', id: '05.4' };
+    return { kind: k };
+  }
+
+  data() {
+    const people = [
+      { id: 0, ini: 'SH', name: 'Sara Haddad', first: 'Sara', role: 'Leader', kind: 'Students', av: '', email: 'sara@uni.example', credit: 'Conceptualization, project lead, writing (first draft)', hours: 28, load: 70 },
+      { id: 1, ini: 'OK', name: 'Omar Khalil', first: 'Omar', role: 'Member', kind: 'Students', av: 'av1', email: 'omar@uni.example', credit: 'Methodology, data collection tools', hours: 24, load: 60 },
+      { id: 2, ini: 'NS', name: 'Noor Saleh', first: 'Noor', role: 'Member', kind: 'Students', av: 'av2', email: 'noor@uni.example', credit: 'Data curation, formal analysis', hours: 30, load: 82 },
+      { id: 3, ini: 'YA', name: 'Yousef Amin', first: 'Yousef', role: 'Member', kind: 'Students', av: '', email: 'yousef@uni.example', credit: 'Investigation, writing (review and editing)', hours: 20, load: 45 },
+      { id: 4, ini: 'LM', name: 'Dr Lina Mansour', first: 'Dr Lina', role: 'Supervisor', kind: 'Supervisor', av: 'av1', email: 'l.mansour@hospital.example', credit: 'Supervision. Approves steps with one tap.', hours: 4, load: 25 }
+    ];
+    const phases = ['Set up', 'Question', 'Design and plan', 'Approvals', 'Conduct', 'Analysis', 'Writing', 'Submission', 'After'];
+    // code, name, phase, status, pct, due, owner, used, subDone, subAll
+    const S = [
+      ['00', 'Team, supervisor and authorship', 0, 'ok', 100, '2 Oct', 0, 100, 4, 4],
+      ['01', 'Question', 1, 'ok', 100, '16 Oct', 0, 100, 5, 5],
+      ['02', 'Literature', 1, 'ok', 100, '6 Nov', 3, 100, 6, 6],
+      ['03', 'Design and reporting guideline', 2, 'ok', 100, '27 Nov', 1, 100, 4, 4],
+      ['04', 'Sample and sample size', 2, 'wait', 90, '11 Dec', 2, 95, 2, 3],
+      ['05', 'Variables and data tools', 2, 'doing', 50, '28 Dec', 0, 65, 4, 8],
+      ['06', 'Analysis plan and data plan', 2, 'doing', 10, '8 Jan', 2, 20, 0, 2],
+      ['07', 'Protocol', 2, 'todo', 0, '15 Jan', 0, 0, 0, 5],
+      ['08', 'Ethics and permissions', 3, 'todo', 0, '29 Jan', 1, 0, 0, 6],
+      ['09', 'Registration and pilot', 3, 'todo', 0, '12 Feb', 3, 0, 0, 4],
+      ['10', 'Data gathering', 4, 'todo', 0, '12 Mar', 1, 0, 0, 5],
+      ['11', 'Analysis', 5, 'todo', 0, '2 Apr', 2, 0, 0, 6],
+      ['12', 'Interpretation', 5, 'todo', 0, '16 Apr', 0, 0, 0, 3],
+      ['13', 'Choose a journal', 6, 'todo', 0, '23 Apr', 3, 0, 0, 3],
+      ['14', 'Write', 6, 'todo', 0, '21 May', 0, 0, 0, 8],
+      ['15', 'Submit', 7, 'todo', 0, '4 Jun', 0, 0, 0, 4],
+      ['16', 'Peer review', 7, 'todo', 0, 'Aug', 0, 0, 0, 3],
+      ['17', 'Share', 8, 'todo', 0, 'Sep', 3, 0, 0, 3]
+    ];
+    const steps = S.map((x, i) => ({ code: x[0], name: x[1], phase: x[2], st: x[3], pct: x[4], due: x[5], owner: x[6], used: x[7], subDone: x[8], subAll: x[9], order: i }));
+    const T = [
+      ['05.1', '05', 'List every variable from your question', 0, 3, '2026-12-14', 'Outcome: exam score (0 to 100). Exposure: PSQI global score. Confounders: year of study, sex, caffeine, screen time, study hours, paid job.', 'List every variable we need for this question: outcome, exposure and possible confounders. Explain each in one line.'],
+      ['05.2', '05', 'Write the data dictionary', 2, 3, '2026-12-15', '18 variables defined in the sheet "data dictionary v2". Missing answers coded as 99.', 'Check our data dictionary for missing variables, unclear coding or units. Here is a summary of it: [paste a summary, no participant data].'],
+      ['05.3', '05', 'Pick a validated sleep scale and check its licence', 1, 2, '2026-12-16', 'PSQI, 19 items, validated in student groups. Free for non-commercial research with citation.', 'Compare validated sleep quality scales for students (for example PSQI) on length, validation and licence. Say if you are unsure about a licence.'],
+      ['05.4', '05', 'Decide how exam scores are collected', 0, 1, '2026-12-20', 'Option A: students type their score (fast, may be wrong). Option B: faculty records with consent (accurate, needs permission). Leaning to B.', 'List the pros and cons of self-reported exam scores versus official faculty records, including bias and the permissions each needs.'],
+      ['05.5', '05', 'Draft the questionnaire in order', 3, 1, '2026-12-23', 'Consent page, then demographics, then PSQI, then confounders, exam score last.', 'Suggest a question order for a student survey on sleep and exam scores, and say where people tend to stop answering.'],
+      ['05.6', '05', 'Add confounder questions', 2, 1, '2026-12-22', 'Dr Lina: add caffeine and paid work questions, keep it under 10 minutes.', 'Write short, neutral survey questions for caffeine intake, screen time before bed and paid work hours.'],
+      ['05.7', '05', 'Choose an approved form platform', 1, 0, '2026-12-24', '', 'List what to ask our university before using an online form tool for health research data.'],
+      ['05.8', '05', 'Plan the pilot', 0, 0, '2026-12-28', '', 'Make a short plan to pilot a 10-minute student survey with 10 people, and what to measure in the pilot.'],
+      ['04.2', '04', 'Sample size sheet', 2, 2, '2026-12-11', '220 students needed for 80% power.', 'Explain how to check a sample size for comparing mean exam scores between two groups.'],
+      ['04.1', '04', 'Agree the sampling frame', 0, 3, '2026-12-04', 'All students in years 1 to 6.', ''],
+      ['06.1', '06', 'Write the analysis plan (SAP)', 2, 1, '2027-01-08', '', 'Draft a statistical analysis plan outline for a cross-sectional survey with a continuous outcome.'],
+      ['06.2', '06', 'Data management plan', 1, 0, '2027-01-08', '', '']
+    ];
+    const tasks = T.map((x) => ({ id: x[0], step: x[1], title: x[2], owner: x[3], status: x[4], due: x[5], work: x[6], prompt: x[7], back: x[0] === '05.6' }));
+    const events = [
+      ['2026-11-13', 'Literature search done', 'Deadline', '', '', '02'],
+      ['2026-11-27', 'Dr Lina approved Step 02', 'Supervisor', '', '', '02'],
+      ['2026-12-04', 'Dr Lina approved Step 03', 'Supervisor', '', '', '03'],
+      ['2026-12-11', 'Step 04 due · sample size', 'Deadline', '', '', '04'],
+      ['2026-12-14', 'Team meeting', 'Meeting', '19:00', '20:00', ''],
+      ['2026-12-16', 'PSQI sent for review', 'Supervisor', '', '', '05'],
+      ['2026-12-18', 'Team call', 'Meeting', '19:00', '19:45', ''],
+      ['2026-12-20', 'Exam score decision due', 'Deadline', '', '', '05'],
+      ['2026-12-22', 'Dr Lina office hour', 'Supervisor', '13:00', '13:30', ''],
+      ['2026-12-23', 'Questionnaire draft due', 'Deadline', '', '', '05'],
+      ['2026-12-28', 'Step 05 due', 'Deadline', '', '', '05'],
+      ['2026-12-30', 'Pilot planning', 'Meeting', '18:00', '19:00', ''],
+      ['2027-01-08', 'Step 06 due · analysis plan', 'Deadline', '', '', '06'],
+      ['2027-01-11', 'Faculty office: exam records', 'Data', '10:00', '10:30', '10'],
+      ['2027-01-29', 'Ethics application due', 'Deadline', '', '', '08']
+    ].map((e) => ({ date: e[0], t: e[1], kind: e[2], from: e[3], to: e[4], code: e[5] }));
+    const tl = [
+      { code: '04', start: 0, len: 1, st: 'wait' }, { code: '05', start: 0, len: 4, st: 'doing' },
+      { code: '06', start: 3, len: 3, st: 'doing' }, { code: '07', start: 6, len: 2, st: 'plan' },
+      { code: '08', start: 8, len: 3, st: 'plan' }, { code: '09', start: 11, len: 2, st: 'plan' },
+      { code: '10', start: 13, len: 3, st: 'plan' }
+    ];
+    const links = [['05', '07'], ['06', '07'], ['07', '08'], ['08', '09'], ['09', '10']];
+    const I = (h, src, text, st) => ({ h, src, text, st });
+    const secs = [
+      { name: 'Title', src: 'From Step 01', status: 'Done', tag: 't-ok', words: 14, target: 20, items: [I('Title', 'From Step 01', 'Sleep quality and exam performance among medical students: a cross-sectional survey', 'indoc')] },
+      { name: 'Abstract', src: 'Written last', status: 'Not started', tag: 't-todo', words: 0, target: 250, items: [I('Structured abstract', 'After Step 12', 'Background, methods, results and conclusion, about 250 words.', 'wait')] },
+      { name: 'Introduction', src: 'Steps 01 and 02', status: 'Drafting', tag: 't-doing', words: 420, target: 600, items: [I('What is known', 'From Step 02', 'Poor sleep is common among medical students, and studies from other countries link it to lower grades.', 'indoc'), I('The gap', 'From Step 01', 'No study has looked at students at our university, where exams cluster in two short periods.', 'indoc'), I('Aim', 'From Step 01', 'To find whether poor sleep quality is linked to lower end-of-term exam scores.', 'ready')] },
+      { name: 'Methods', src: 'Steps 03 to 08', status: 'Drafting', tag: 't-doing', words: 610, target: 1200, items: [I('Study design', 'From Step 03', 'Cross-sectional survey of medical students at [UNIVERSITY] between [MONTH] and [MONTH] 2027.', 'indoc'), I('Participants', 'From Step 04', 'All students in years 1 to 6 were invited. We needed 220 students, based on the sample size sheet.', 'indoc'), I('Variables', 'From subtasks 05.1 to 05.3', 'Sleep quality was measured with the Pittsburgh Sleep Quality Index (PSQI); a global score above 5 meant poor sleep.', 'ready'), I('Statistical analysis', 'Waits for Step 06', 'Fills in when the analysis plan is approved.', 'wait'), I('Ethics', 'Waits for Step 08', 'Committee name and approval number go here.', 'wait')] },
+      { name: 'Results', src: 'After Step 11', status: 'Not started', tag: 't-todo', words: 0, target: 900, items: [I('Results tables', 'After Step 11', 'Table shells from your analysis plan, ready to fill.', 'wait')] },
+      { name: 'Discussion', src: 'After Step 12', status: 'Not started', tag: 't-todo', words: 0, target: 1000, items: [I('Discussion', 'After Step 12', 'Main finding, strengths and limits, and what it means for students.', 'wait')] },
+      { name: 'Declarations', src: 'Step 00 and the AI-use log', status: 'For review', tag: 't-wait', words: 150, target: 300, items: [I('Author contributions', 'From Step 00', 'CRediT roles as agreed: Sara Haddad (conceptualization, writing), Omar Khalil (methodology), Noor Saleh (data curation, analysis), Yousef Amin (investigation, editing), Lina Mansour (supervision).', 'ready'), I('AI use', 'From the AI-use log', 'Drafted from the log entries. See the disclosure card.', 'ready'), I('Funding and conflicts', 'From Step 00', 'No funding. No conflicts of interest.', 'indoc')] }
+    ];
+    const logs = [
+      { who: 'Noor', tool: 'ChatGPT', when: 'Today 10:05', what: 'Checked the data dictionary for missing units' },
+      { who: 'Sara', tool: 'Claude', when: 'Yesterday', what: 'Listed ways to collect exam scores, and their bias' }
+    ];
+    const msgs = [
+      { p: 3, when: '11:30', text: 'Should the exam score question come last? People may stop early.' },
+      { p: 4, when: '12:02', text: 'Yes, last. And records are better than self-report if the faculty agrees.' },
+      { p: 0, when: '12:10', text: '@Omar can you check if REDCap is approved for us?' }
+    ];
+    const files = [
+      ['Manuscript', 'DOC', '14', 0, '10 min ago', 'live'], ['Questionnaire draft v3.docx', 'DOCX', '05', 3, '2 h ago', '48 KB'],
+      ['Data dictionary v2.xlsx', 'XLSX', '05', 2, 'Yesterday', '22 KB'], ['PSQI licence note.pdf', 'PDF', '05', 1, '2 days ago', '180 KB'],
+      ['Sample size sheet.xlsx', 'XLSX', '04', 2, '4 days ago', '15 KB'], ['Ethics form template.docx', 'DOCX', '08', 1, '1 week ago', '60 KB'],
+      ['Search strategy (PubMed).docx', 'DOCX', '02', 3, '3 weeks ago', '30 KB'], ['Authorship agreement.pdf', 'PDF', '00', 0, '6 weeks ago', '95 KB']
+    ].map((f) => ({ name: f[0], ext: f[1], step: f[2], by: f[3], when: f[4], size: f[5] }));
+    const lib = [
+      ['Study designs', 'Cross-sectional study', 'Measure exposure and outcome at one point in time. Good for how common, and for links.', 'yours'],
+      ['Study designs', 'Cohort study', 'Follow people over time to see if an exposure comes before an outcome.', ''],
+      ['Study designs', 'Case-control study', 'Start from people with the outcome and look back at exposures.', ''],
+      ['Study designs', 'Randomized controlled trial', 'You assign the treatment. The strongest test of cause.', ''],
+      ['Study designs', 'Systematic review', 'Find, appraise and combine every study on one question.', ''],
+      ['Tools', 'Sample size calculator', 'Two groups, proportions or means. Saves into Step 04.', 'yours'],
+      ['Tools', 'PICO builder', 'Turn an idea into a clear question.', ''],
+      ['Tools', 'Literature search', 'Search PubMed, Europe PMC and OpenAlex. Export to Zotero.', ''],
+      ['Tools', 'PRISMA 2020 flow diagram', 'For reviews. Paste counts from Rayyan or Covidence.', ''],
+      ['Templates', 'Statistical analysis plan (SAP)', 'Write the analysis before you see data, with empty table shells.', 'new'],
+      ['Templates', 'Data management plan', 'Where data live, who sees them, coding key, backups, sharing.', 'new'],
+      ['Templates', 'AI-use disclosure', 'A ready statement built from your AI-use log.', 'new'],
+      ['Templates', 'Authorship agreement', 'ICMJE criteria and CRediT roles, signed at the start.', ''],
+      ['Templates', 'Supervisor email and cover letter', 'Ready wording for the first ask and for submission.', ''],
+      ['Guidelines', 'STROBE', 'Reporting checklist for observational studies.', 'yours'],
+      ['Guidelines', 'CROSS', 'Reporting checklist for survey studies.', 'yours'],
+      ['Guidelines', 'CONSORT 2025 and SPIRIT 2025', 'Trials and trial protocols, new item numbers.', 'upd'],
+      ['Guidelines', 'PROBAST+AI and ROBINS-I v2', 'Updated risk-of-bias tools, 2025.', 'upd'],
+      ['Glossary', 'Confounder', 'A third factor linked to both exposure and outcome that can fake or hide a link.', ''],
+      ['Glossary', 'Effect size and 95% CI', 'How big the difference is, and how sure we are. Report it, not only p.', '']
+    ].map((x) => ({ kind: x[0], t: x[1], d: x[2], tag: x[3] }));
+    const series = [
+      [3, 5, 4, 6, 8, 5, 7, 9, 6, 8, 10, 12], [60, 70, 65, 72, 80, 75, 78, 82, 79, 85, 88, 90],
+      [22, 30, 26, 35, 41, 33, 38, 44, 36, 40, 47, 52], [0, 0, 120, 300, 150, 400, 250, 500, 380, 620, 540, 780]
+    ];
+    const dates = ['28 Sep', '5 Oct', '12 Oct', '19 Oct', '26 Oct', '2 Nov', '9 Nov', '16 Nov', '23 Nov', '30 Nov', '7 Dec', '14 Dec'];
+    const heat = [[4, 5, 3, 6, 4], [3, 4, 5, 4, 2], [5, 6, 6, 5, 4], [2, 3, 4, 3, 3], [0.5, 0, 1, 0, 0.5]];
+    const homeBlocks = [
+      { p: 0, d0: 3, len: 3, task: '05.4', st: 'doing' }, { p: 0, d0: 0, len: 1, task: '05.1', st: 'done' },
+      { p: 1, d0: 1, len: 2, task: '05.3', st: 'wait' }, { p: 1, d0: 4, len: 3, task: '05.7', st: 'plan' },
+      { p: 2, d0: 0, len: 2, task: '05.2', st: 'done' }, { p: 2, d0: 3, len: 3, task: '05.6', st: 'doing' },
+      { p: 3, d0: 2, len: 5, task: '05.5', st: 'doing' }
+    ];
+    const icons = {
+      home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', steps: 'M4 20h4v-4h4v-4h4V8h4V4',
+      cal: 'M3 5h18v16H3zM3 10h18M7 3v4M17 3v4', paper: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+      team: 'M9 3a4 4 0 1 0 .1 0M2 20q7-13 14 0M16 4q7 4 0 8M18 14l4 6', lib: 'M4 4h5v16H4zM10 4h5v16h-5zM16.5 5.2l3.8-1 3 14.6-3.8 1z',
+      prog: 'M2 21h20M6 17V9M12 17V3M18 17v-6', more: 'M5 12h.01M12 12h.01M19 12h.01',
+      set: 'M12 8.5a3.5 3.5 0 1 0 .1 0M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1',
+      help: 'M12 3a9 9 0 1 0 .1 0M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14M12 17.5v.5'
+    };
+    return { people, phases, steps, tasks, events, tl, links, secs, logs, msgs, files, lib, series, dates, heat, homeBlocks, icons };
+  }
+
+  componentDidMount() {
+    this.onDq = () => this.setState({ sysDark: !!(this.dq && this.dq.matches) });
+    this.onMq = () => this.forceUpdate();
+    try { if (this.dq) this.dq.addEventListener('change', this.onDq); if (this.mq) this.mq.addEventListener('change', this.onMq); } catch (e) {}
+    const s = this.state.screen;
+    if (s === 'home' || s === 'progress' || (s === 'team' && this.state.teamTab === 'Workload')) this.startCount(null);
+  }
+  componentWillUnmount() {
+    try { if (this.dq) this.dq.removeEventListener('change', this.onDq); if (this.mq) this.mq.removeEventListener('change', this.onMq); } catch (e) {}
+    [this.lt, this.mT, this.tT, this.rvT, this.bT, this.sT].forEach((t) => clearTimeout(t));
+    if (this.raf) cancelAnimationFrame(this.raf);
+  }
+
+  reduced() { return !!(this.mq && this.mq.matches); }
+  phone() { return this.P.device === 'phone'; }
+  isDark(s) { return s.theme === 'Dark' || (s.theme === 'Match system' && s.sysDark); }
+  scale() { if (!this.root || !this.root.offsetWidth) return 1; return this.root.getBoundingClientRect().width / this.root.offsetWidth || 1; }
+
+  startCount(prev) {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    if (this.reduced() || typeof requestAnimationFrame === 'undefined') { this.setState({ count: 1, prev: null }); return; }
+    const begin = performance.now();
+    this.setState({ count: 0, prev });
+    const tick = (now) => {
+      const t = Math.min(1, Math.max(0, (now - begin) / 710));
+      this.setState({ count: 1 - Math.pow(1 - t, 4) });
+      if (t < 1) this.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+
+  go(screen, extra) {
+    const s = this.state;
+    const ex = extra || {};
+    if (screen === s.screen && !Object.keys(ex).length) { if (s.modal) this.close(); return; }
+    const apply = () => {
+      this.setState(Object.assign({ screen, leaving: false, modal: null, modalOut: false, q: '', phaseF: 0, teamF: 'Everyone', libF: 'All', lineHover: -1, barHover: -1 }, ex));
+      if (this.scroller) this.scroller.scrollTop = 0;
+      const tt = ex.teamTab || s.teamTab;
+      if (screen === 'home' || screen === 'progress' || (screen === 'team' && tt === 'Workload')) this.startCount(null);
+    };
+    clearTimeout(this.lt);
+    if (this.reduced() || screen === s.screen) { apply(); return; }
+    this.setState({ leaving: true, modal: null, modalOut: false });
+    this.lt = setTimeout(apply, 150);
+  }
+
+  open(kind, extra) {
+    clearTimeout(this.mT);
+    this.palEl = null;
+    this.setState({ modal: Object.assign({ kind }, extra || {}), modalOut: false, dragY: 0, sheetGone: false, sheetDrag: false, palQ: '', palCur: 0, formErr: '' });
+  }
+  close() {
+    const s = this.state;
+    if (!s.modal || s.modalOut) return;
+    if (this.reduced()) { this.setState({ modal: null }); return; }
+    const k = s.modal.kind;
+    const ms = ['step', 'person', 'more'].indexOf(k) >= 0 ? (this.phone() ? 240 : 300) : ['new', 'notif', 'account'].indexOf(k) >= 0 ? 120 : 175;
+    this.setState({ modalOut: true });
+    this.mT = setTimeout(() => this.setState({ modal: null, modalOut: false, dragY: 0, sheetGone: false }), ms);
+  }
+  openPop(kind, e) {
+    if (this.state.modal && this.state.modal.kind === kind && !this.state.modalOut) { this.close(); return; }
+    let top = 62, right = 14;
+    const el = e && e.currentTarget;
+    if (el && this.root) {
+      const r = el.getBoundingClientRect(), rr = this.root.getBoundingClientRect();
+      const sc = this.scale();
+      top = Math.round((r.bottom - rr.top) / sc + 8);
+      right = Math.max(10, Math.round((rr.right - r.right) / sc));
+      if (!this.phone() && typeof window !== 'undefined') { top = Math.round(r.bottom / sc + 8); right = Math.max(10, Math.round((rr.right - r.right) / sc)); }
+    }
+    this.open(kind, { top, right });
+  }
+
+  toast(msg, undo) {
+    clearTimeout(this.tT);
+    this.undoFn = undo || null;
+    this.setState({ toast: null }, () => this.setState({ toast: { msg, undo: !!undo } }));
+    this.tT = setTimeout(() => this.setState({ toast: null }), 5000);
+  }
+  busyFor(key, ms, done) {
+    this.setState({ busy: Object.assign({}, this.state.busy, { [key]: true }) });
+    clearTimeout(this.bT);
+    this.bT = setTimeout(() => { this.setState({ busy: Object.assign({}, this.state.busy, { [key]: false }) }); if (done) done(); }, ms);
+  }
+
+  setTheme(value, e) {
+    const s = this.state;
+    const next = Object.assign({}, s, { theme: value });
+    const changed = this.isDark(next) !== this.isDark(s);
+    const el = e && e.currentTarget;
+    if (!changed || !el || this.reduced()) { this.setState({ theme: value }); return; }
+    const r = el.getBoundingClientRect();
+    const doc = typeof document !== 'undefined' ? document : null;
+    if (doc && doc.startViewTransition) {
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const W = window.innerWidth, H = window.innerHeight;
+      const rad = Math.hypot(Math.max(x, W - x), Math.max(y, H - y));
+      const root = doc.documentElement;
+      root.style.setProperty('--reveal-origin', x + 'px ' + y + 'px');
+      root.style.setProperty('--reveal-end', rad + 'px');
+      root.classList.add('rs-revealing');
+      try {
+        const t = doc.startViewTransition(() => new Promise((res) => this.setState({ theme: value }, res)));
+        t.finished.finally(() => root.classList.remove('rs-revealing'));
+      } catch (err) { root.classList.remove('rs-revealing'); this.setState({ theme: value }); }
+      return;
+    }
+    const rr = this.root ? this.root.getBoundingClientRect() : { left: 0, top: 0 };
+    const sc = this.scale();
+    const x = (r.left + r.width / 2 - rr.left) / sc, y = (r.top + r.height / 2 - rr.top) / sc;
+    const W = this.root ? this.root.offsetWidth : 1440, H = this.root ? this.root.offsetHeight : 900;
+    const rad = Math.hypot(Math.max(x, W - x), Math.max(y, H - y));
+    this.setState({ reveal: { x, y, r: rad, bg: this.isDark(next) ? '#0d0d0d' : '#e5e5e2' } });
+    clearTimeout(this.rvT);
+    this.rvT = setTimeout(() => this.setState({ theme: value, reveal: null }), 450);
+  }
+
+  shift(rows, idx, delta) {
+    const W = 16;
+    const R = rows.map((r) => Object.assign({}, r));
+    const by = {};
+    R.forEach((r) => { by[r.code] = r; });
+    const L = this.D.links;
+    const end = (r) => r.start + r.len;
+    const latest = (r) => { const succ = L.filter((l) => l[0] === r.code).map((l) => latest(by[l[1]])); return Math.min.apply(null, [W].concat(succ)) - r.len; };
+    const me = R[idx];
+    const min = Math.max.apply(null, [0].concat(L.filter((l) => l[1] === me.code).map((l) => end(by[l[0]]))));
+    me.start = Math.max(min, Math.min(latest(me), me.start + delta));
+    const push = (r) => { L.forEach((l) => { if (l[0] === r.code) { const t = by[l[1]]; if (t.start < end(r)) { t.start = end(r); push(t); } } }); };
+    push(me);
+    return R;
+  }
+  moveBlock(idx, delta) {
+    const old = this.state.tl;
+    const rows = this.shift(old, idx, delta);
+    if (rows[idx].start === old[idx].start) { this.toast('Step ' + rows[idx].code + ' cannot move further'); return; }
+    this.setState({ tl: rows, tlDrag: null });
+    this.toast('Step ' + rows[idx].code + ' now starts ' + this.weekLabel(rows[idx].start), () => this.setState({ tl: old }));
+  }
+  weekLabel(w) {
+    const d = new Date(2026, 10, 30 + w * 7);
+    return d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' });
+  }
+
+  fmtDue(iso) {
+    const d = new Date(iso + 'T00:00:00');
+    const days = Math.round((d - new Date(2026, 11, 18)) / 86400000);
+    const label = d.toLocaleString('en', { weekday: 'short' }) + ' ' + d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' });
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Tomorrow';
+    return label;
+  }
+  daysLeft(iso) { return Math.round((new Date(iso + 'T00:00:00') - new Date(2026, 11, 18)) / 86400000); }
+
+  sw(key, opts, cur, set, cls) {
+    const n = opts.length;
+    const i = Math.max(0, opts.indexOf(cur));
+    return {
+      n, gw: 'calc((100% - 6px) / ' + n + ')', gx: i * 100,
+      opts: opts.map((o, j) => ({ label: o, on: j === i, cls: j === i ? 'on' : '', pick: () => set(o, j) }))
+    };
+  }
+  tabs(opts, cur, set) { return opts.map((o) => ({ label: o, on: o === cur, cls: o === cur ? 'on' : '', pick: () => set(o) })); }
+
+  openTask(id) {
+    const t = this.state.tasks.find((x) => x.id === id);
+    if (!t) return;
+    this.open('edit', { id });
+    this.setState({ form: { title: t.title, owner: String(t.owner), status: String(t.status), due: t.due, work: t.work, hasWork: !!t.work } });
+  }
+  newTask(status) {
+    this.open('edit', { id: null, status: status || 0 });
+    this.setState({ form: { title: '', owner: '0', status: String(status || 0), due: '2026-12-28', work: '', hasWork: false } });
+  }
+
+  renderVals() {
+    const s = this.state, D = this.D;
+    const phone = this.phone();
+    const dark = this.isDark(s);
+    const people = D.people;
+    const COLS = ['To do', 'Doing', 'For review', 'Approved'];
+    const ST = { ok: ['Approved', 't-ok'], wait: ['Waiting for Dr Lina', 't-wait'], doing: ['In progress', 't-doing'], todo: ['Not started', 't-todo'] };
+    const TS = ['To do', 'Doing', 'Waiting for Dr Lina', 'Approved'];
+    const scr = s.screen;
+    const go = (x, ex) => () => this.go(x, ex);
+    const tasks = s.tasks;
+    const stepOf = (code) => D.steps.find((x) => x.code === code);
+
+    // titles
+    const TT = {
+      start: ['Start a project', 'Most groups finish this in under 10 minutes'],
+      home: ['Sleep and exam scores', 'Friday 18 December · 3 subtasks due this week · 2 waiting for Dr Lina'],
+      steps: ['Steps', '18 steps in 9 phases · 4 approved · trimmed for a cross-sectional survey'],
+      step: ['Variables and data tools', 'Step 05 of 18 · Design and plan · ' + tasks.filter((t) => t.step === '05' && t.status === 3).length + ' of 8 approved · due Mon 28 Dec'],
+      cal: ['Calendar', 'Deadlines, meetings, supervisor reviews and data days'],
+      paper: ['Paper', 'Written in your Google Doc · organised here · IMRaD with STROBE and CROSS'],
+      team: ['Team', '4 students and 1 supervisor · 4 of 5 agreed authorship'],
+      progress: ['Progress', 'How the group\u2019s time turns into finished work'],
+      library: ['Library', 'Designs, tools, templates, guidelines and words, in one place'],
+      settings: ['Settings', 'Your account, project, theme and AI connections'],
+      help: ['Help', 'Guides and support for researchsteps']
+    };
+    const tt = TT[scr] || TT.home;
+    const T = { title: tt[0], sub: tt[1], letters: Array.from(tt[0]).map((c, i) => ({ c: c === ' ' ? '\u00a0' : c, i })) };
+
+    // nav
+    const NAV = [['home', 'Home', 'home'], ['steps', 'Steps', 'steps'], ['cal', 'Calendar', 'cal'], ['paper', 'Paper', 'paper'], ['team', 'Team', 'team'], ['library', 'Library', 'lib'], ['progress', 'Progress', 'prog']];
+    const activeKey = scr === 'step' ? 'steps' : scr;
+    let x = 0, gx = 0, gw = 0, found = false;
+    const myOpen = tasks.filter((t) => t.owner === 0 && t.status < 3).length;
+    const navItems = NAV.map((n) => {
+      const hasCnt = n[0] === 'steps';
+      const w = Math.round(57 + n[1].length * 7.3 + (hasCnt ? 26 : 0));
+      const on = n[0] === activeKey;
+      if (on) { gx = x; gw = w; found = true; }
+      x += w + 2;
+      return { label: n[1], icon: D.icons[n[2]], w, cls: on ? 'on' : '', cur: on ? 'page' : 'false', go: go(n[0]), hasCnt, cnt: myOpen };
+    });
+    const navA = { items: navItems, x: gx, w: gw || 80, o: found ? 1 : 0, i: Math.max(0, NAV.findIndex((n) => n[0] === activeKey)) };
+    const PB = [['home', 'Home', 'home'], ['steps', 'Steps', 'steps'], ['cal', 'Calendar', 'cal'], ['paper', 'Paper', 'paper'], ['more', 'More', 'more']];
+    const inMore = ['team', 'library', 'progress', 'settings', 'help'].indexOf(scr) >= 0;
+    let pIdx = PB.findIndex((n) => n[0] === activeKey);
+    const moreOpen = s.modal && s.modal.kind === 'more' && !s.modalOut;
+    if (inMore || moreOpen) pIdx = 4;
+    const pbar = {
+      x: Math.max(0, pIdx) * 100, o: pIdx < 0 ? 0 : 1,
+      items: PB.map((n, i) => ({ label: n[1], icon: D.icons[n[2]], cls: i === pIdx ? 'on' : '', cur: i === pIdx ? 'page' : 'false', go: n[0] === 'more' ? () => (moreOpen ? this.close() : this.open('more')) : go(n[0]) }))
+    };
+    const moreItems = [['team', 'Team', 'team'], ['library', 'Library', 'lib'], ['progress', 'Progress', 'prog'], ['settings', 'Settings', 'set'], ['help', 'Help', 'help']].map((n) => ({ label: n[1], icon: D.icons[n[2]], go: go(n[0]) }));
+
+    const chrome = scr !== 'start';
+    const v = {
+      start: scr === 'start', home: scr === 'home', steps: scr === 'steps', step: scr === 'step', cal: scr === 'cal', paper: scr === 'paper',
+      team: scr === 'team', progress: scr === 'progress', library: scr === 'library', settings: scr === 'settings', help: scr === 'help',
+      stepsGrid: s.stepsTab === 'Steps', stepsFiles: s.stepsTab === 'Files', calMonth: s.calTab === 'Calendar', calTimeline: s.calTab === 'Timeline',
+      teamMembers: s.teamTab === 'Members', teamLoad: s.teamTab === 'Workload'
+    };
+
+    // count-up helper
+    const cnt = (target, i) => { const pv = s.prev && s.prev[i] != null ? s.prev[i] : 0; return pv + (target - pv) * s.count; };
+
+    // progress data
+    const M = ['Subtasks done', 'On time', 'Hours logged', 'Words written'];
+    const plans = [7, 80, 40, 400];
+    const vals = D.series[s.metric].slice(-s.weeks);
+    const dts = D.dates.slice(-s.weeks);
+    const fmt = (n, m) => { const r = Math.round(n); return [r.toLocaleString('en-GB'), r + '%', r + 'h', r.toLocaleString('en-GB')][m == null ? s.metric : m]; };
+    const max = Math.max.apply(null, vals.concat([plans[s.metric]]));
+    const sum = vals.reduce((a, b) => a + b, 0), avg = sum / vals.length;
+    const n = vals.length;
+    const pts = vals.map((val, i) => [(i * 800) / (n - 1), 240 - (209 * val) / max]);
+    let line = 'M0 ' + pts[0][1].toFixed(1);
+    for (let i = 1; i < n; i++) { const mx = ((pts[i][0] + pts[i - 1][0]) / 2).toFixed(1); line += ' C' + mx + ' ' + pts[i - 1][1].toFixed(1) + ' ' + mx + ' ' + pts[i][1].toFixed(1) + ' ' + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1); }
+    const py = (240 - (209 * plans[s.metric]) / max).toFixed(1);
+    const best = vals.indexOf(Math.max.apply(null, vals));
+    const progTargets = [s.metric === 1 ? avg : sum, vals[best], vals[n - 1], s.metric === 0 ? avg / 4 : avg];
+    const lh = s.lineHover, bh = s.barHover;
+    const ch = {
+      name: M[s.metric], line, area: line + ' L800 240 L0 240 Z', plan: 'M0 ' + py + ' L800 ' + py,
+      scale: [0, 1, 2, 3, 4].map((i) => fmt(max * (1 - i / 4))), scale2: [0, 1, 2].map((i) => fmt(max * (1 - i / 2))),
+      dates: dts.filter((d, i) => i % 2 === 0),
+      tip: lh >= 0 && lh < n, tipX: lh >= 0 ? (lh / (n - 1)) * 100 : 0, tipY: lh >= 0 && lh < n ? (1 - (0.871 * vals[lh]) / max) * 100 : 0,
+      tipV: lh >= 0 && lh < n ? fmt(vals[lh]) : '', tipD: lh >= 0 && lh < n ? 'Week of ' + dts[lh] : '',
+      read: bh >= 0 && bh < n ? 'Week of ' + dts[bh] + ' · ' + fmt(vals[bh]) : 'Point at a bar, or tab to it and use the arrow keys',
+      btip: bh >= 0 && bh < n, btX: bh >= 0 ? ((bh + 0.5) / n) * 100 : 0, btY: bh >= 0 && bh < n ? 100 - (90 * vals[bh]) / max : 0,
+      btV: bh >= 0 && bh < n ? fmt(vals[bh]) : '', btD: bh >= 0 && bh < n ? dts[bh] : '',
+      bars: vals.map((val, i) => ({
+        h: ((90 * val) / max).toFixed(1), d: i * 25, td: i * 12, lab: dts[i].split(' ')[0], cls: i === bh ? 'hot' : '',
+        aria: 'Week of ' + dts[i] + ', ' + fmt(val),
+        hover: () => this.setState({ barHover: i }),
+        key: (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + n) % n; this.setState({ barHover: j }); const sib = e.currentTarget.parentElement.querySelectorAll('.bar')[j]; if (sib) sib.focus(); } if (e.key === 'Escape') this.setState({ barHover: -1 }); }
+      }))
+    };
+    const lineMove = (e) => { const r = e.currentTarget.getBoundingClientRect(); const xx = e.clientX - r.left; const i = Math.min(n - 1, Math.max(0, Math.round((xx / r.width) * (n - 1)))); if (i !== this.state.lineHover) this.setState({ lineHover: i }); };
+    const curStatsTargets = () => {
+      if (scr === 'progress') return progTargets;
+      return null;
+    };
+    const setMetric = (o, j) => { const pv = progTargets.slice(); this.setState({ metric: j, lineHover: -1, barHover: -1 }); this.startCount(pv); };
+    const setWeeks = (o, j) => { const pv = progTargets.slice(); this.setState({ weeks: j ? 12 : 6, lineHover: -1, barHover: -1 }); this.startCount(pv); };
+
+    // stats per screen
+    const approved = D.steps.filter((x) => x.st === 'ok').length;
+    const openSubs = tasks.filter((t) => t.status < 3).length;
+    const waiting = tasks.filter((t) => t.status === 2).length;
+    let stats;
+    if (scr === 'progress') {
+      stats = [
+        { label: M[s.metric], value: fmt(cnt(progTargets[0], 0)), final: fmt(progTargets[0]), hasUp: true, up: '6%', note: 'vs the previous period', cls: 'black s0' },
+        { label: 'Best week', value: fmt(cnt(progTargets[1], 1)), final: fmt(progTargets[1]), note: 'Week of ' + dts[best], cls: 's1' },
+        { label: 'Latest week', value: fmt(cnt(progTargets[2], 2)), final: fmt(progTargets[2]), note: 'Most recent week', cls: 's2' },
+        { label: s.metric === 0 ? 'Per student' : 'Weekly average', value: s.metric === 0 ? cnt(progTargets[3], 3).toFixed(1) : fmt(cnt(progTargets[3], 3)), final: s.metric === 0 ? progTargets[3].toFixed(1) : fmt(progTargets[3]), note: 'A week, on average', cls: 's3' }
+      ];
+    } else if (scr === 'team') {
+      stats = [
+        { label: 'Team booked', value: Math.round(68 * s.count) + '%', final: '68%', note: 'This week', cls: 'black s0' },
+        { label: 'Free hours', value: Math.round(22 * s.count) + 'h', final: '22h', note: 'Available', cls: 's1' },
+        { label: 'Over full', value: '0', final: '0', note: 'Across the team', cls: 's2' },
+        { label: 'Team size', value: '5', final: '5', note: '4 students, 1 supervisor', cls: 's3' }
+      ];
+    } else {
+      stats = [
+        { label: 'Group progress', value: Math.round(27 * s.count) + '%', final: '27%', hasUp: true, up: '4%', note: 'this week', cls: 'black s0' },
+        { label: 'Steps approved', value: Math.round(approved * s.count) + ' / 18', final: approved + ' of 18', note: 'Next phase: Approvals', cls: 's1' },
+        { label: 'Open subtasks', value: String(Math.round(openSubs * s.count)), final: String(openSubs), note: 'Across 3 steps', cls: 's2' },
+        { label: 'AI uses logged', value: String(Math.round(s.logs.length * s.count)), final: String(s.logs.length), note: 'Ready for your disclosure', cls: 's3' }
+      ];
+    }
+    stats.forEach((x) => { if (!x.hasUp) { x.hasUp = false; x.up = ''; } });
+
+    // home
+    const nowPct = ((4 + 10.4 / 24) / 7) * 100;
+    const blocks = D.homeBlocks.filter((b) => !s.homeMine || b.p === 0);
+    const week = {
+      days: ['Mon 14', 'Tue 15', 'Wed 16', 'Thu 17', 'Fri 18', 'Sat 19', 'Sun 20'], now: nowPct.toFixed(2),
+      lanes: people.slice(0, 4).filter((p) => !s.homeMine || p.id === 0).map((p) => ({
+        ini: p.ini, av: p.av, first: p.first, booked: blocks.filter((b) => b.p === p.id).length + ' subtasks',
+        blocks: blocks.filter((b) => b.p === p.id).map((b) => {
+          const t = tasks.find((z) => z.id === b.task);
+          return { l: ((b.d0 / 7) * 100).toFixed(2), w: ((b.len / 7) * 100).toFixed(2), cls: b.st, mark: b.st === 'done' ? '✓' : b.st === 'wait' ? '◐' : '↗', name: t ? t.title : b.task, title: t ? t.id + ' · ' + t.title : '', open: () => this.openTask(b.task) };
+        })
+      }))
+    };
+    const nextT = tasks.find((t) => t.id === '05.4');
+    const next = { title: nextT.title, meta: 'Due ' + this.fmtDue(nextT.due) + ' · Step 05 · subtask 4 of 8', open: () => this.go('step', { sel: '05.4' }) };
+    const later = ['05.6', '05.5', '05.7'].map((id) => { const t = tasks.find((z) => z.id === id); return { when: this.fmtDue(t.due), title: t.title, who: people[t.owner].first, open: () => this.openTask(id) }; });
+    const phasePct = D.phases.map((ph, i) => { const st = D.steps.filter((z) => z.phase === i); return Math.round(st.reduce((a, z) => a + z.pct, 0) / st.length); });
+    const phaseBars = D.phases.slice(0, 5).map((ph, i) => ({ name: ph, pct: phasePct[i] }));
+    const overall = (D.steps.reduce((a, z) => a + z.pct, 0) / 18).toFixed(1) + '%';
+    const openStep = (code) => () => this.open('step', { code });
+    const activeSteps = D.steps.filter((z) => z.st === 'wait' || z.st === 'doing').map((z) => ({ code: z.code, name: z.name, statusLabel: ST[z.st][0], pct: z.pct, open: openStep(z.code) }));
+
+    // steps grid
+    const PF = ['All', 'Question', 'Design', 'Approvals', 'Conduct', 'Write'];
+    const PFmap = [null, [0, 1], [2], [3], [4, 5], [6, 7, 8]];
+    const q = s.q.trim().toLowerCase();
+    let sl = D.steps.filter((z) => (!PFmap[s.phaseF] || PFmap[s.phaseF].indexOf(z.phase) >= 0) && (!q || (z.code + ' ' + z.name + ' ' + D.phases[z.phase]).toLowerCase().indexOf(q) >= 0));
+    if (s.sortBy === 'pct') sl = sl.slice().sort((a, b) => b.pct - a.pct);
+    else if (s.sortBy === 'due') sl = sl.slice().sort((a, b) => (a.st === 'ok') - (b.st === 'ok') || a.order - b.order);
+    const stepCards = sl.map((z) => {
+      const behind = z.used - z.pct;
+      const owner = people[z.owner];
+      const help = people[(z.owner + 1) % 4];
+      return {
+        code: z.code, name: z.name, phase: D.phases[z.phase], pct: z.pct, used: z.used, statusLabel: ST[z.st][0],
+        cls: z.code === '05' ? 'black' : '',
+        ownerLine: 'Owner · ' + owner.first + ' · due ' + z.due,
+        subLine: 'Subtask ' + z.subDone + ' of ' + z.subAll,
+        dots: '●'.repeat(z.subDone) + '○'.repeat(Math.max(0, z.subAll - z.subDone)),
+        usedNote: z.used === 0 ? 'Not started yet' : behind > 0 ? behind + '% of time used ahead of the work' : 'On track',
+        av: [owner, help].map((p) => ({ ini: p.ini, cls: p.av })), open: openStep(z.code)
+      };
+    });
+    const fq = q;
+    const files = D.files.filter((f) => (s.fileStep === 'all' || f.step === s.fileStep) && (s.fileKind === 'all' || f.ext === s.fileKind) && (!fq || f.name.toLowerCase().indexOf(fq) >= 0)).map((f) => ({
+      name: f.name, ext: f.ext, step: 'Step ' + f.step, by: people[f.by].first, ini: people[f.by].ini, av: people[f.by].av, when: f.when, size: f.size,
+      open: f.ext === 'DOC' ? () => this.toast('Opens the manuscript in Google Docs') : openStep(f.step)
+    }));
+
+    // board
+    const selT = tasks.find((t) => t.id === s.sel) || tasks[3];
+    const bq = q;
+    const colItems = (j) => tasks.filter((t) => t.step === '05' && t.status === j && (!s.mine || t.owner === 0) && (!bq || t.title.toLowerCase().indexOf(bq) >= 0)).map((t) => {
+      const dl = this.daysLeft(t.due);
+      return {
+        id: t.id, step: t.step, title: t.title, ini: people[t.owner].ini, av: people[t.owner].av,
+        dueLabel: (t.status === 3 ? 'Approved' : this.fmtDue(t.due)) + ' · ' + people[t.owner].first,
+        urgent: t.status < 2 && dl >= 0 && dl <= 2, back: !!t.back && t.status < 2,
+        cls: (s.dragId === t.id ? 'ghost' : '') + (t.id === s.sel ? ' sel' : ''),
+        supActions: s.supView && t.status === 2,
+        open: () => this.openTask(t.id),
+        dragStart: (e) => { this.dragId = t.id; try { e.dataTransfer.setData('text/plain', t.id); e.dataTransfer.effectAllowed = 'move'; } catch (err) {} this.setState({ dragId: t.id }); },
+        dragEnd: () => { this.dragId = null; this.setState({ dragId: null, overCol: -1 }); },
+        approve: () => this.setTask(t.id, { status: 3, back: false }, 'Approved · ' + t.id + ' moved to Approved'),
+        sendBack: () => this.setTask(t.id, { status: 1, back: true }, 'Sent back to ' + people[t.owner].first + ' with a note')
+      };
+    });
+    const cols = COLS.map((name, j) => {
+      const items = colItems(j);
+      return {
+        name, items, count: items.length, empty: !items.length,
+        cls: (s.overCol === j ? 'over' : '') + (j !== s.stageTab && s.board === 'Board' ? ' inactive' : ''),
+        over: (e) => { if (this.dragId == null) return; e.preventDefault(); if (this.state.overCol !== j) this.setState({ overCol: j }); },
+        leave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) this.setState({ overCol: -1 }); },
+        drop: (e) => { e.preventDefault(); const id = this.dragId; this.dragId = null; if (id == null) return; const t = this.state.tasks.find((z) => z.id === id); this.setState({ dragId: null, overCol: -1 }); if (!t || t.status === j) return; this.setTask(id, { status: j, back: j >= 2 ? false : t.back }, 'Moved to ' + name); },
+        add: () => this.newTask(j)
+      };
+    });
+    const AIs = ['Claude', 'ChatGPT', 'Gemini'];
+    const connOn = s.ai === 'Claude' ? s.conn.claude : s.ai === 'ChatGPT' ? s.conn.chatgpt : false;
+    const ai = {
+      selId: selT.id, prompt: 'I am a medical student on a research team. Our study: a cross-sectional survey on sleep quality (PSQI) and end-of-term exam scores. Step 05: variables and data tools.\n\nTask: ' + (selT.prompt || selT.title) + '\n\nUse plain words. Say when you are not sure. Do not invent references.',
+      copyLabel: s.copied ? 'Copied ✓' : 'Copy prompt',
+      href: s.ai === 'Claude' ? 'https://claude.ai/new' : s.ai === 'ChatGPT' ? 'https://chatgpt.com/' : 'https://gemini.google.com/',
+      openLabel: 'Open ' + s.ai + ' ↗',
+      dot: s.ai === 'Gemini' ? '' : connOn ? 'on' : s.ai === 'ChatGPT' ? 'paid' : '',
+      connName: s.ai === 'Gemini' ? 'Gemini · prompts only for now' : s.ai + ' connector · ' + (connOn ? 'connected' : 'not connected'),
+      connNote: s.ai === 'Claude' ? 'Your Claude can read this step and save suggestions you approve.' : s.ai === 'ChatGPT' ? 'Needs a ChatGPT paid plan. Web only.' : 'Copy the prompt, then paste it in Gemini.',
+      connBtn: s.ai === 'Gemini' ? 'How' : connOn ? 'Settings' : 'Connect',
+      connAct: s.ai === 'Gemini' ? () => this.toast('Copy the prompt, open Gemini, paste, then log the use') : connOn ? go('settings', { setTab: 'AI connections' }) : () => this.connect(s.ai === 'Claude' ? 'claude' : 'chatgpt')
+    };
+
+    // calendar
+    const y = s.calY, mo = s.calM;
+    const first = new Date(y, mo, 1), count = new Date(y, mo + 1, 0).getDate();
+    const lead = (first.getDay() + 6) % 7;
+    const key = (d) => y + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    const evOf = (d) => s.events.filter((e) => e.date === key(d) && (s.calKind === 'All' || e.kind === s.calKind));
+    const isToday = (d) => y === 2026 && mo === 11 && d === 18;
+    const cells = [];
+    for (let i = 0; i < lead; i++) cells.push({ n: '', blank: true, cls: '', chips: [], aria: 'Empty', pick: () => {} });
+    for (let d = 1; d <= count; d++) {
+      const ev = evOf(d);
+      cells.push({ n: d, blank: false, cls: (s.calD === d ? 'selected ' : '') + (isToday(d) ? 'today' : ''), aria: d + ' ' + first.toLocaleString('en', { month: 'long' }) + (ev.length ? ', ' + ev.length + ' events' : ''), chips: ev.slice(0, 2).map((e) => ({ t: e.t, cls: e.kind === 'Deadline' ? 'deadline' : '' })), pick: () => this.setState({ calD: d }) });
+    }
+    const dayEv = evOf(s.calD);
+    const cal = {
+      monthLabel: first.toLocaleString('en', { month: 'long', year: 'numeric' }), heads: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], cells,
+      dayTitle: isToday(s.calD) ? 'Today' : new Date(y, mo, s.calD).toLocaleString('en', { weekday: 'long' }),
+      daySub: new Date(y, mo, s.calD).toLocaleString('en', { month: 'long' }) + ' ' + s.calD,
+      dayEvents: dayEv.map((e) => ({ t: e.t, kind: e.kind, time: e.from ? e.from + ' to ' + e.to : 'All day', open: e.code ? openStep(e.code) : () => this.toast(e.t + ' · ' + (e.from || 'all day')) })),
+      dayEmpty: !dayEv.length,
+      deadlines: [['20 Dec', 'Exam score decision', '05'], ['28 Dec', 'Step 05 · Variables', '05'], ['8 Jan', 'Step 06 · Analysis plan', '06'], ['29 Jan', 'Step 08 · Ethics', '08']].map((d) => ({ date: d[0], t: d[1], open: openStep(d[2]) }))
+    };
+    const changeMonth = (k) => { const d = new Date(s.calY, s.calM + k, 1); this.setState({ calY: d.getFullYear(), calM: d.getMonth(), calD: 1 }); };
+
+    // timeline
+    const W = 16;
+    const tlRows = s.tlDrag ? this.shift(s.tl, s.tlDrag.i, s.tlDrag.delta) : s.tl;
+    const rowH = 51;
+    const shown = tlRows.map((r, i) => ({ r, i })).filter((o) => !s.tlMine || stepOf(o.r.code).owner === 0);
+    const posOf = {};
+    shown.forEach((o, k) => { posOf[o.r.code] = k; });
+    const dayLabel = (d) => d.getDate() + ' ' + d.toLocaleString('en', { month: 'short' });
+    const rangeOf = (r) => this.weekLabel(r.start) + ' to ' + dayLabel(new Date(2026, 10, 30 + (r.start + r.len) * 7 - 1));
+    const tlr = shown.map((o) => {
+      const r = o.r, i = o.i, z = stepOf(r.code), p = people[z.owner];
+      const moving = s.tlDrag && s.tlDrag.i === i;
+      return {
+        code: r.code, short: z.name.split(' ')[0], label: z.name, ini: p.ini, av: p.av, range: rangeOf(r),
+        l: ((r.start / W) * 100).toFixed(3), w: ((Math.min(r.len, W - r.start) / W) * 100).toFixed(3),
+        cls: (r.st === 'wait' ? 'wait' : r.st === 'doing' ? 'doing' : r.st === 'ok' ? 'done' : 'plan') + (moving ? ' moving' : ''),
+        mark: r.st === 'wait' ? '◐' : r.st === 'doing' ? '↗' : '○', tag: ST[z.st][1], statusLabel: ST[z.st][0],
+        aria: 'Step ' + r.code + ', ' + z.name + ', ' + rangeOf(r) + '. Arrow keys move it one week.',
+        down: (e) => { if (e.button) return; this.drag = { i, x: e.clientX, w: e.currentTarget.parentElement.getBoundingClientRect().width, moved: false }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {} },
+        move: (e) => { const d = this.drag; if (!d || d.i !== i) return; const dx = e.clientX - d.x; if (!d.moved && Math.abs(dx) < 5) return; d.moved = true; const delta = Math.round(dx / (d.w / W)); if (!this.state.tlDrag || this.state.tlDrag.delta !== delta) this.setState({ tlDrag: { i, delta } }); },
+        up: () => { const d = this.drag; this.drag = null; if (!d || d.i !== i) return; if (d.moved) { this.justDragged = true; const delta = this.state.tlDrag ? this.state.tlDrag.delta : 0; this.setState({ tlDrag: null }); if (delta) this.moveBlock(i, delta); } },
+        cancel: () => { this.drag = null; this.setState({ tlDrag: null }); },
+        key: (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); this.moveBlock(i, e.key === 'ArrowRight' ? 1 : -1); } },
+        click: () => { if (this.justDragged) { this.justDragged = false; return; } this.open('tl', { i }); },
+        info: () => this.open('tl', { i })
+      };
+    });
+    const segs = [];
+    D.links.forEach((l) => {
+      if (posOf[l[0]] == null || posOf[l[1]] == null) return;
+      const a = tlRows.find((r) => r.code === l[0]), b = tlRows.find((r) => r.code === l[1]);
+      const x1 = ((a.start + a.len) / W) * 100, x2 = (b.start / W) * 100;
+      const y1 = posOf[l[0]] * rowH + rowH / 2, y2 = posOf[l[1]] * rowH + rowH / 2;
+      if (x2 - x1 >= 2) {
+        const xm = (x1 + x2) / 2;
+        segs.push({ cls: 'h', l: x1.toFixed(2), t: y1, w: (xm - x1).toFixed(2) + '%', h: '1.5px' });
+        segs.push({ cls: 'v', l: xm.toFixed(2), t: Math.min(y1, y2), w: '1.5px', h: Math.abs(y2 - y1) + 'px' });
+        segs.push({ cls: 'h', l: xm.toFixed(2), t: y2, w: (x2 - xm).toFixed(2) + '%', h: '1.5px' });
+        segs.push({ cls: 'ah', l: x2.toFixed(2), t: y2, w: '0', h: '0' });
+      } else {
+        const xv = x2 + 0.9;
+        segs.push({ cls: 'v', l: xv.toFixed(2), t: y1 + 19, w: '1.5px', h: Math.max(4, y2 - y1 - 38) + 'px' });
+        segs.push({ cls: 'ad', l: xv.toFixed(2), t: y2 - 19, w: '0', h: '0' });
+      }
+    });
+    const tl = { weeks: Array.from({ length: W }, (_, i) => this.weekLabel(i)), rows: tlr, segs, now: ((18 / 7 / W) * 100).toFixed(2) };
+    const ti = s.modal && s.modal.kind === 'tl' ? s.modal.i : 0;
+    const tir = s.tl[ti] || s.tl[0];
+    const tlInfo = {
+      meta: 'Step ' + tir.code + ' · ' + stepOf(tir.code).name + ' · owner ' + people[stepOf(tir.code).owner].first, range: rangeOf(tir),
+      earlier: () => this.moveBlock(ti, -1), later: () => this.moveBlock(ti, 1), open: () => this.go('step')
+    };
+    const tlNums = [['Subtasks due', '4'], ['Meetings', '2'], ['Reviews', String(waiting)], ['AI uses', String(s.logs.length)]].map((x) => ({ k: x[0], v: x[1] }));
+    const room = people.slice(0, 4).map((p) => ({ ini: p.ini, av: p.av, name: p.first, free: 100 - p.load }));
+
+    // team
+    const teamCards = people.filter((p) => (s.teamF === 'Everyone' || p.kind === s.teamF) && (!q || (p.name + ' ' + p.credit).toLowerCase().indexOf(q) >= 0)).map((p) => {
+      const mine = tasks.filter((t) => t.owner === p.id);
+      return {
+        ini: p.ini, av: p.av, name: p.name, role: p.role, credit: p.credit, load: p.load,
+        loadNote: p.load + '% of planned hours booked',
+        mini: [{ v: D.steps.filter((z) => z.owner === p.id && z.st !== 'todo').length, k: 'steps' }, { v: p.id === 4 ? waiting : mine.filter((t) => t.status < 3).length, k: p.id === 4 ? 'to review' : 'open subtasks' }, { v: p.hours + 'h', k: 'this month' }],
+        open: () => this.open('person', { p: p.id })
+      };
+    });
+    const msgs = s.msgs.map((m) => ({ ini: people[m.p].ini, av: people[m.p].av, who: people[m.p].first, when: m.when, text: m.text }));
+    const heat = D.heat.map((row, i) => ({
+      ini: people[i].ini, av: people[i].av, name: people[i].first, total: row.reduce((a, b) => a + b, 0),
+      cells: row.map((h) => ({ v: h, cls: h >= 6 ? 'over' : '', bg: 'color-mix(in srgb, var(--ink) ' + (h >= 6 ? 100 : Math.round(6 + h * 6)) + '%, transparent)' }))
+    }));
+
+    // paper
+    const secs = s.secs.map((x, i) => ({ name: x.name, src: x.src, status: x.status, tag: x.tag, words: x.words, target: x.target, pct: Math.min(100, Math.round((x.words / x.target) * 100)), cls: i === s.secSel ? 'on' : '', pick: () => this.setState({ secSel: i }) }));
+    const cs = s.secs[s.secSel];
+    const sec = {
+      name: cs.name,
+      items: cs.items.map((it, j) => ({
+        h: it.h, src: it.src, text: it.text, canExport: it.st === 'ready',
+        state: it.st === 'indoc' ? 'In the Doc' : it.st === 'ready' ? 'Ready to send' : 'Waiting',
+        tag: it.st === 'indoc' ? 't-ok' : it.st === 'ready' ? 't-doing' : 't-todo',
+        exp: () => this.exportItem(s.secSel, j)
+      }))
+    };
+    const checkList = [['1 Design named in the title', 'Title', 1], ['3 Objectives', 'Introduction', 1], ['5 Setting and dates', 'Methods', 1], ['6 Participants', 'Methods', 1], ['7 Variables defined', 'Methods', s.secs[3].items[2].st === 'indoc' ? 1 : 0], ['8 Measurement (PSQI)', 'Methods', s.secs[3].items[2].st === 'indoc' ? 1 : 0], ['10 Study size', 'Methods', 1], ['12 Statistical methods', 'Step 06', 0], ['CROSS: survey pilot', 'Step 09', 0], ['13 Participant flow', 'After data', 0]];
+    const placed = 12 + checkList.filter((c) => c[2]).length;
+    const checks = checkList.map((c) => ({ t: c[0], where: c[1], cls: c[2] ? 'on' : '' }));
+
+    // library
+    const LK = ['All', 'Study designs', 'Tools', 'Templates', 'Guidelines', 'Glossary'];
+    const TAG = { yours: ['Your project', 't-ok'], new: ['New', 't-doing'], upd: ['Updated', 't-wait'] };
+    const lib = D.lib.filter((it) => (s.libF === 'All' || (s.libF === 'Yours' ? it.tag === 'yours' : it.kind === s.libF)) && (!q || (it.t + ' ' + it.d).toLowerCase().indexOf(q) >= 0)).map((it) => ({
+      kind: it.kind, t: it.t, d: it.d, hasTag: !!it.tag, tag: it.tag ? TAG[it.tag][0] : '', tagCls: it.tag ? TAG[it.tag][1] : '',
+      open: () => this.toast('Opens "' + it.t + '"')
+    }));
+
+    // settings
+    const SET = ['Profile', 'Project', 'Notifications', 'Appearance', 'AI connections', 'Data'];
+    const set = { profile: s.setTab === 'Profile', project: s.setTab === 'Project', notif: s.setTab === 'Notifications', appear: s.setTab === 'Appearance', ai: s.setTab === 'AI connections', data: s.setTab === 'Data' };
+    const ADESC = { Mentions: 'When someone writes @ your name', Deadlines: 'Two days before a subtask or step is due', 'Supervisor replies': 'When Dr Lina approves or sends back', 'Every upload': 'When a teammate adds a file', 'Morning digest': 'One email at 8:00 with the day\u2019s work' };
+    const alerts = Object.keys(s.alerts).map((k) => ({ k, d: ADESC[k], on: !!s.alerts[k], toggle: () => this.setState({ alerts: Object.assign({}, this.state.alerts, { [k]: !this.state.alerts[k] }) }) }));
+    const themes = ['Light', 'Dark', 'Match system'].map((t) => ({ label: t + (s.theme === t ? '  ✓' : ''), cls: s.theme === t ? 'chosen' : '', pick: (e) => this.setTheme(t, e) }));
+    const conns = [
+      { logo: 'C', name: 'Claude connector', tag: s.conn.claude ? 'Connected' : 'Works on Claude Free and paid', tagCls: s.conn.claude ? 't-ok' : 't-todo', note: 'Your Claude reads this project\u2019s steps and saves suggestions that a person approves. Claude Free allows one connector.', btn: s.conn.claude ? 'Disconnect' : 'Connect', btnCls: s.conn.claude ? 'pill' : 'primary', act: () => this.connect('claude') },
+      { logo: 'G', name: 'ChatGPT connector', tag: 'Needs ChatGPT paid plan', tagCls: 't-wait', note: (s.conn.chatgpt ? 'Connected. ' : '') + 'Works on ChatGPT on the web with a paid plan. Your ChatGPT reads steps and saves suggestions that a person approves.', btn: s.conn.chatgpt ? 'Disconnect' : 'Connect', btnCls: s.conn.chatgpt ? 'pill' : 'primary', act: () => this.connect('chatgpt') },
+      { logo: 'Ge', name: 'Gemini', tag: 'Prompts only for now', tagCls: 't-todo', note: 'Copy a prompt from any step and paste it in Gemini. Log each use.', btn: 'Copy prompt pack', btnCls: 'pill', act: () => this.toast('Prompt pack for Step 05 copied') },
+      { logo: 'D', name: 'Google Docs', tag: s.conn.google ? 'Connected' : 'Not connected', tagCls: s.conn.google ? 't-ok' : 't-todo', note: 'Signed in as sara@uni.example. Reads section status and receives work you send from subtasks.', btn: 'Change Doc', btnCls: 'pill', act: go('settings', { setTab: 'Project' }) }
+    ];
+
+    // help
+    const FAQ = [
+      ['Steps', 'How do I move a subtask?', 'Drag its card to another column, or open it and change the status. Undo brings it back.'],
+      ['Calendar', 'What moves when I drag a step on the timeline?', 'Steps that follow it move later too, so nothing overlaps. Undo restores the row.'],
+      ['Paper', 'Where do we write the paper?', 'In your group\u2019s Google Doc. researchsteps tracks each section and sends finished subtask work into the right section.'],
+      ['AI', 'Can we use ChatGPT, Claude or Gemini?', 'Yes. Every step has ready prompts for any AI. Claude and ChatGPT can also connect directly (ChatGPT needs a paid plan). Log each use for your disclosure.'],
+      ['AI', 'What must never go into an AI?', 'Names, student IDs, file numbers or raw answers from participants. Share summaries only.'],
+      ['Team', 'Who can approve a step?', 'Only the supervisor\u2019s account. Dr Lina gets an email with a one-tap Approve.'],
+      ['Phone', 'Does it work on my phone?', 'Yes. On a phone, tap a step on the timeline and use the week buttons instead of dragging.'],
+      ['Data', 'Where is our work saved?', 'Online, in your shared project. Everyone on the team sees changes live.']
+    ];
+    const faq = FAQ.filter((f) => !q || (f[1] + ' ' + f[2]).toLowerCase().indexOf(q) >= 0).map((f, i) => ({ cat: f[0], q: f[1], a: f[2], open: i === 0 }));
+    const help = { guides: s.helpTab === 'Guides', contact: s.helpTab === 'Contact', news: s.helpTab === 'What\u2019s new' };
+
+    // progress table
+    const progRows = D.steps.slice(0, 9).map((z) => ({ code: z.code, name: z.name, phase: D.phases[z.phase], pct: z.pct, used: z.used, due: z.due, left: z.st === 'ok' ? 'Done' : z.code === '04' ? '0 days' : ['05', '06', '07', '08'].indexOf(z.code) >= 0 ? ({ '05': '10 days', '06': '21 days', '07': '28 days', '08': '42 days' })[z.code] : '', open: openStep(z.code) }));
+
+    // drawers
+    const ms = s.modal || {};
+    const dz = stepOf(ms.code || '05') || D.steps[5];
+    const dTasks = tasks.filter((t) => t.step === dz.code);
+    const stIdx = dz.st === 'ok' ? 3 : dz.st === 'wait' ? 2 : dz.st === 'doing' ? 1 : 0;
+    const dstep = {
+      phase: 'Phase ' + dz.phase + ' · ' + D.phases[dz.phase] + ' · owner ' + people[dz.owner].first,
+      stats: [{ k: 'Progress', v: dz.pct + '%' }, { k: 'Subtasks', v: dz.subDone + ' of ' + dz.subAll }, { k: 'Due', v: dz.due }],
+      stages: ['Not started', 'In progress', 'With Dr Lina', 'Approved'].map((lab, j) => ({ label: lab, mark: j < stIdx ? '✓' : j === stIdx ? '◉' : '○', cls: j === stIdx ? 'current' : '' })),
+      used: dz.used,
+      team: [people[dz.owner], people[(dz.owner + 1) % 4]].map((p) => ({ ini: p.ini, av: p.av, name: p.name, open: () => this.open('person', { p: p.id }) })),
+      tasks: dTasks.map((t) => ({ id: t.id, title: t.title, statusLabel: TS[t.status], open: () => this.openTask(t.id) })),
+      noTasks: !dTasks.length, noTaskText: dz.st === 'ok' ? 'All subtasks approved and archived.' : 'Subtasks appear when the step starts.',
+      go: () => this.go('step')
+    };
+    const dp = people[ms.p != null ? ms.p : 0];
+    const dperson = {
+      role: dp.role, credit: dp.credit, load: dp.load, loadNote: dp.load + '% of planned hours booked this week',
+      tasks: tasks.filter((t) => (dp.id === 4 ? t.status === 2 : t.owner === dp.id)).map((t) => ({ step: t.step, title: t.title, statusLabel: TS[t.status], open: () => this.openTask(t.id) }))
+    };
+
+    // palette
+    const pq = s.palQ.trim().toLowerCase();
+    const GO = [['Home', 'home'], ['Steps', 'steps'], ['Calendar', 'cal'], ['Timeline', 'cal', { calTab: 'Timeline' }], ['Paper', 'paper'], ['Team', 'team'], ['Workload', 'team', { teamTab: 'Workload' }], ['Library', 'library'], ['Progress', 'progress'], ['Settings', 'settings'], ['AI connections', 'settings', { setTab: 'AI connections' }], ['Help', 'help']];
+    const rawSecs = [
+      ['Steps', D.steps.map((z) => ({ t: 'Step ' + z.code + ' · ' + z.name, d: D.phases[z.phase] + ' · ' + ST[z.st][0], go: () => this.open('step', { code: z.code }) }))],
+      ['Go to', GO.map((g) => ({ t: g[0], d: 'Page', go: () => this.go(g[1], g[2] || {}) }))],
+      ['People', people.map((p) => ({ t: p.name, d: p.role, go: () => this.open('person', { p: p.id }) }))],
+      ['Subtasks', tasks.map((t) => ({ t: t.title, d: t.id + ' · ' + TS[t.status], go: () => this.openTask(t.id) }))],
+      ['Files', D.files.map((f) => ({ t: f.name, d: 'Step ' + f.step, go: () => this.go('steps', { stepsTab: 'Files' }) }))]
+    ];
+    let flat = [];
+    const palSecs = rawSecs.map((r) => ({ name: r[0], items: r[1].filter((it) => !pq || (it.t + ' ' + it.d).toLowerCase().indexOf(pq) >= 0).slice(0, pq ? 8 : (r[0] === 'Go to' ? 12 : 4)) })).filter((r) => r.items.length);
+    palSecs.forEach((r) => { r.items = r.items.map((it) => { const k = flat.length; flat.push(it); return Object.assign({}, it, { cls: k === s.palCur ? 'pointed' : '' }); }); });
+    this.palFlat = flat;
+    const pal = { sections: palSecs, empty: !flat.length };
+
+    // overlay
+    const mk = ms.kind;
+    const POP = { new: 1, notif: 1, account: 1 }, DRW = { step: 1, person: 1, more: 1 };
+    const isPop = !!POP[mk], isDrw = !!DRW[mk], isPal = mk === 'search', isDlg = !!mk && !isPop && !isDrw && !isPal;
+    const popItems = {
+      new: [['New subtask', () => this.newTask(0)], ['Add event', () => this.openEvent()], ['Upload or link a file', () => this.open('upload')], ['Invite a teammate', () => this.openInvite()], ['Log AI use', () => this.open('ailog')]].map((x) => ({ t: x[0], plus: true, go: x[1] })),
+      notif: [['Mark all read', () => { this.setState({ unread: 0 }); this.close(); this.toast('Notifications cleared'); }, ''],
+        ['Dr Lina approved Step 03 · Design', openStep('03'), 'Yesterday, 18:40'], ['Omar sent the PSQI scale for review', () => this.go('step'), 'Today, 09:12'],
+        ['Noor logged AI use (ChatGPT)', () => this.go('step'), 'Today, 10:05'], ['Questionnaire draft due Wed 23 Dec', () => this.go('cal'), 'Deadline']].map((x) => ({ t: x[0], d: x[2], go: x[1] })),
+      account: [['Light', (e) => this.setTheme('Light', e)], ['Dark', (e) => this.setTheme('Dark', e)], ['Match system', (e) => this.setTheme('Match system', e)], ['Profile', go('settings', { setTab: 'Profile' })], ['Settings', go('settings')], ['Help', go('help')], ['Keyboard shortcuts  ?', () => this.open('shortcuts')]].map((x) => ({ t: x[0] + (s.theme === x[0] ? '  ✓' : ''), go: x[1] }))
+    };
+    const ovItems = (popItems[mk] || []).map((it) => Object.assign({ plus: false, hasD: !!it.d, d: '' }, it));
+    const titles = { new: 'New', notif: 'Notifications', account: 'Sara Haddad', edit: ms.id ? 'Edit subtask ' + ms.id : 'New subtask', event: 'Add event', invite: 'Invite a teammate', upload: 'Upload or link a file', ailog: 'Log AI use', shortcuts: 'Keyboard shortcuts', leave: 'Leave this project?', agree: 'Authorship agreement', tl: 'Move a step', step: 'Step ' + dz.code + ' · ' + dz.name, person: dp.name, more: 'More' };
+    const ov = {
+      show: !!mk, isPop, isDrw, isPal, isDlg, title: titles[mk] || '', items: ovItems,
+      cls: (s.modalOut ? 'out ' : '') + (isPop ? 'clear' : ''), popCls: mk === 'notif' ? 'wide' : '',
+      top: ms.top || 62, right: ms.right || 14,
+      drwCls: s.sheetGone ? 'gone' : s.sheetDrag ? 'dragging' : 'spring',
+      k: { edit: mk === 'edit', event: mk === 'event', invite: mk === 'invite', upload: mk === 'upload', ailog: mk === 'ailog', shortcuts: mk === 'shortcuts', leave: mk === 'leave', agree: mk === 'agree', tl: mk === 'tl', step: mk === 'step', person: mk === 'person', more: mk === 'more' }
+    };
+    const setF = {};
+    ['title', 'owner', 'status', 'due', 'date', 'kind', 'from', 'to'].forEach((f) => { setF[f] = (e) => this.setState({ form: Object.assign({}, this.state.form, { [f]: e.target.value }), formErr: '' }); });
+
+    // wizard
+    const WZ = ['Idea', 'Question', 'Design', 'Team', 'Authorship', 'Ready'];
+    const ok = 't-ok', wait = 't-wait';
+    const wz = s.wiz;
+    const D3 = [['Will you give anyone a treatment?', 'No', 'Yes'], ['Measure once, or follow people over time?', 'Once', 'Over time'], ['Where will the data come from?', 'A survey', 'Records']];
+    const design = s.dq[0] ? 'Randomized trial or quasi-experiment' : s.dq[1] ? 'Cohort study' : 'Cross-sectional survey';
+    const wiz = {
+      mins: Math.max(1, 9 - wz * 2), first: wz === 0, notLast: wz < 5, nextLabel: wz === 4 ? 'Create project' : 'Next →',
+      s0: wz === 0, s1: wz === 1, s2: wz === 2, s3: wz === 3, s4: wz === 4, s5: wz === 5,
+      ideas: ['Burnout in interns', 'Vitamin D in ICU patients', 'Hand hygiene on our wards'].map((t) => ({ t, pick: () => this.setState({ idea: t }) })),
+      pico: ['P · Population', 'E · Exposure', 'C · Comparison', 'O · Outcome'].map((k, i) => ({ k, v: s.pico[i], set: (e) => { const pc = this.state.pico.slice(); pc[i] = e.target.value; this.setState({ pico: pc }); } })),
+      question: 'Among ' + s.pico[0].toLowerCase() + ', is ' + s.pico[1].toLowerCase() + ' linked to a different ' + s.pico[3].toLowerCase() + ' than ' + s.pico[2].toLowerCase() + '?',
+      finer: [['Feasible', ok], ['Interesting', ok], ['Novel? Check for a local study', wait], ['Ethical', ok], ['Relevant', ok]].map((x) => ({ t: x[0], cls: x[1] })),
+      dq: D3.map((d, i) => ({ q: d[0], a0: d[1], a1: d[2], gx: s.dq[i] * 100, c0: s.dq[i] ? '' : 'on', c1: s.dq[i] ? 'on' : '', p0: () => { const a = this.state.dq.slice(); a[i] = 0; this.setState({ dq: a }); }, p1: () => { const a = this.state.dq.slice(); a[i] = 1; this.setState({ dq: a }); } })),
+      design, designNote: design === 'Cross-sectional survey' ? 'Report with STROBE + CROSS. Your steps are trimmed to fit this design.' : 'Your steps and checklists change to fit this design.',
+      authors: [['1', 'Sara Haddad', 'Idea, project lead, writing first draft', 'Agreed', ok], ['2', 'Omar Khalil', 'Methods, data collection tools', 'Agreed', ok], ['3', 'Noor Saleh', 'Data curation, formal analysis', 'Agreed', ok], ['4', 'Yousef Amin', 'Literature, review and editing', 'Waiting', wait], ['Last', 'Dr Lina Mansour', 'Supervision', 'Agreed', ok]].map((a) => ({ pos: a[0], name: a[1], roles: a[2], agree: a[3], cls: a[4] })),
+      summary: [['Idea', s.idea], ['Question', 'Poor vs good sleep (PSQI) and end-of-term exam score'], ['Design', design + (design === 'Cross-sectional survey' ? ' · STROBE + CROSS' : '')], ['Team', 'Sara, Omar, Noor, Yousef + Dr Lina (supervisor)'], ['Authorship', 'Order and CRediT roles agreed']].map((r, i) => ({ k: r[0], v: i < wz || (i === 0 && wz === 0) ? r[1] : 'Not yet', cls: i < wz ? 'on' : '' }))
+    };
+    const wizSw = this.sw('wiz', WZ, WZ[wz], (o, j) => this.setState({ wiz: j }));
+
+    const sp = (st) => Object.assign({}, st);
+    return {
+      rootRef: this.rootRef, scrollRef: this.scrollRef, palRef: this.palRef,
+      rootCls: (phone ? 'phone' : 'pc') + (dark ? ' dark' : '') + (s.compact ? ' compact' : ''),
+      frameCls: chrome ? '' : 'bare', mainCls: s.leaving ? 'leaving' : '',
+      showHdr: !phone && chrome, showPhdr: phone && chrome, showPbar: phone && chrome,
+      navA, pbar, moreItems, v, T, stats, week, next, later, overall, phaseBars, activeSteps,
+      stepCards, noSteps: !stepCards.length, files, fileList: s.fileMode === 'List' && files.length > 0, filePrev: s.fileMode === 'Previews' && files.length > 0, noFiles: !files.length,
+      fileStep: s.fileStep, fileKind: s.fileKind, sortBy: s.sortBy, q: s.q,
+      cols, boardCls: s.board === 'List' ? 'list' : '', sel: s.sel, ai, logs: s.logs, logText: s.logText, logChecked: s.logChecked, logCount: s.logs.length,
+      cal, tl, tlInfo, tlNums, room, tlIsTimeline: s.tlMode === 'Timeline', tlIsAgenda: s.tlMode === 'Agenda',
+      teamCards, noPeople: !teamCards.length, msgs, msgText: s.msgText, invites: s.invites, noInvites: !s.invites.length, heat,
+      secs, sec, checks, placed, placedPct: Math.round((placed / 33) * 100), synced: s.synced, syncing: s.syncing,
+      ch, lineMove, lineLeave: () => this.setState({ lineHover: -1 }), barLeave: () => this.setState({ barHover: -1 }), progRows,
+      lib, noLib: !lib.length, set, alerts, themes, compactCls: s.compact ? 'chosen' : '', compactMark: s.compact ? '  ✓' : '', conns,
+      faq, noFaq: !faq.length, help, shortcuts: ['⌘ / Ctrl K or /  ·  Search', 'N  ·  New', '← →  ·  Move a step on the timeline', 'Esc  ·  Close', '?  ·  Shortcuts', 'G then H  ·  Home', 'G then S  ·  Steps', 'G then C  ·  Calendar', 'G then P  ·  Paper', 'G then T  ·  Team', 'G then L  ·  Library', 'G then R  ·  Progress'],
+      dstep, dperson, pal, palQ: s.palQ, ov, form: sp(s.form), formErr: s.formErr, setF, dragY: s.dragY,
+      toast: { show: !!s.toast, msg: s.toast ? s.toast.msg : '', hasUndo: !!(s.toast && s.toast.undo) },
+      reveal: { show: !!s.reveal, x: s.reveal ? s.reveal.x : 0, y: s.reveal ? s.reveal.y : 0, r: s.reveal ? s.reveal.r : 0, bg: s.reveal ? s.reveal.bg : 'transparent' },
+      busy: { steps: !!s.busy.steps, tl: !!s.busy.tl, paper: !!s.busy.paper, csv: !!s.busy.csv, all: !!s.busy.all },
+      hasUnread: s.unread > 0, unread: s.unread, isDark: dark, idea: s.idea, wiz, people: people.map((p) => ({ ini: p.ini, av: p.av, name: p.name + (p.id === 0 ? ' (you)' : ''), email: p.email, role: p.role, roleTag: p.id === 4 ? 't-ok' : p.id === 0 ? 't-doing' : 't-todo' })),
+      ai_: s.ai,
+      // switches
+      wizSw, homeSw: this.sw('h', ['Everyone', 'Mine'], s.homeMine ? 'Mine' : 'Everyone', (o) => this.setState({ homeMine: o === 'Mine' })),
+      phaseSw: this.sw('p', PF, PF[s.phaseF], (o, j) => this.setState({ phaseF: j })),
+      fileSw: this.sw('f', ['List', 'Previews'], s.fileMode, (o) => this.setState({ fileMode: o })),
+      mineSw: this.sw('m', ['Everyone', 'Mine'], s.mine ? 'Mine' : 'Everyone', (o) => this.setState({ mine: o === 'Mine' })),
+      viewSw: this.sw('vw', ['Sara\u2019s view', 'Dr Lina\u2019s view'], s.supView ? 'Dr Lina\u2019s view' : 'Sara\u2019s view', (o, j) => this.setState({ supView: j === 1 })),
+      boardSw: this.sw('b', ['Board', 'List'], s.board, (o) => this.setState({ board: o })),
+      stageSw: this.sw('st', ['To do', 'Doing', 'Review', 'Approved'], ['To do', 'Doing', 'Review', 'Approved'][s.stageTab], (o, j) => this.setState({ stageTab: j })),
+      aiSw: this.sw('ai', AIs, s.ai, (o) => this.setState({ ai: o, copied: false })),
+      calSw: this.sw('c', ['All', 'Deadline', 'Meeting', 'Supervisor', 'Data'], s.calKind, (o) => this.setState({ calKind: o })),
+      tlMineSw: this.sw('tm', ['All steps', 'Mine'], s.tlMine ? 'Mine' : 'All steps', (o) => this.setState({ tlMine: o === 'Mine' })),
+      tlModeSw: this.sw('tmo', ['Timeline', 'Agenda'], s.tlMode, (o) => this.setState({ tlMode: o })),
+      teamSw: this.sw('t', ['Everyone', 'Students', 'Supervisor'], s.teamF, (o) => this.setState({ teamF: o })),
+      metricSw: this.sw('mt', M, M[s.metric], setMetric), weeksSw: this.sw('wk', ['6 weeks', '12 weeks'], s.weeks === 6 ? '6 weeks' : '12 weeks', setWeeks),
+      libSw: this.sw('l', LK.concat(['Yours']), s.libF, (o) => this.setState({ libF: o })),
+      stepsTabs: this.tabs(['Steps', 'Files'], s.stepsTab, (o) => this.setState({ stepsTab: o, q: '' })),
+      calTabs: this.tabs(['Calendar', 'Timeline'], s.calTab, (o) => this.setState({ calTab: o })),
+      teamTabs: this.tabs(['Members', 'Workload'], s.teamTab, (o) => { this.setState({ teamTab: o, q: '' }); if (o === 'Workload') this.startCount(null); }),
+      setTabs: this.tabs(SET, s.setTab, (o) => this.setState({ setTab: o })),
+      helpTabs: this.tabs(['Guides', 'Contact', 'What\u2019s new'], s.helpTab, (o) => this.setState({ helpTab: o, q: '' })),
+      // handlers
+      onKey: (e) => this.onKey(e), close: () => this.close(), doUndo: () => { const f = this.undoFn; this.undoFn = null; if (f) f(); this.toast('Undone'); },
+      goHome: go('home'), goStep: go('step'), goSteps: go('steps'),
+      openSearch: () => this.open('search'), openNotif: (e) => this.openPop('notif', e), openAccount: (e) => this.openPop('account', e), openNew: (e) => this.openPop('new', e),
+      toggleTheme: (e) => this.setTheme(dark ? 'Light' : 'Dark', e), toggleCompact: () => this.setState({ compact: !s.compact }),
+      newTask: () => this.newTask(0), openEvent: () => this.openEvent(), openInvite: () => this.openInvite(), openShortcuts: () => this.open('shortcuts'),
+      openAgreement: () => this.open('agree'), openLeave: () => this.open('leave'),
+      confirmLeave: () => { this.close(); this.toast('You left the project (preview only)'); },
+      copyInvite: () => this.toast('Invite link copied'),
+      setQ: (e) => this.setState({ q: e.target.value }), setSort: (e) => this.setState({ sortBy: e.target.value }),
+      setFileStep: (e) => this.setState({ fileStep: e.target.value }), setFileKind: (e) => this.setState({ fileKind: e.target.value }),
+      clearFilters: () => this.setState({ q: '', phaseF: 0, fileStep: 'all', fileKind: 'all', teamF: 'Everyone', libF: 'All' }),
+      setSel: (e) => this.setState({ sel: e.target.value, copied: false }), setAi: (e) => this.setState({ ai: e.target.value }),
+      copyPrompt: () => { try { if (navigator.clipboard) navigator.clipboard.writeText(ai.prompt).catch(() => {}); } catch (err) {} this.setState({ copied: true }); this.toast('Prompt copied. Paste it in ' + s.ai + '.'); },
+      setLogText: (e) => this.setState({ logText: e.target.value }), toggleLogChecked: () => this.setState({ logChecked: !s.logChecked }),
+      addLog: () => this.addLog(),
+      calPrev: () => changeMonth(-1), calNext: () => changeMonth(1), calToday: () => this.setState({ calY: 2026, calM: 11, calD: 18 }),
+      exportSteps: () => this.busyFor('steps', 700, () => this.toast('steps.csv saved')),
+      exportTimeline: () => this.busyFor('tl', 700, () => this.toast('timeline.csv saved')),
+      exportCsv: () => this.busyFor('csv', 700, () => this.toast('progress.csv saved')),
+      downloadAll: () => this.busyFor('all', 900, () => this.toast('Project data saved as a .zip')),
+      exportAll: () => this.exportAll(), syncNow: () => this.syncNow(),
+      insertDisclosure: () => this.toast('Disclosure added to Declarations › AI use in the Google Doc', () => {}),
+      setMsg: (e) => this.setState({ msgText: e.target.value }),
+      sendMsg: () => { const t = this.state.msgText.trim(); if (!t) { this.toast('Write a message first'); return; } this.setState({ msgs: this.state.msgs.concat([{ p: 0, when: 'now', text: t }]), msgText: '' }); },
+      goTeamChat: go('team', { teamTab: 'Members' }),
+      libYours: () => this.setState({ libF: 'Yours' }),
+      discard: () => this.toast('Changes discarded'), savePrefs: () => this.toast('Saved for the whole team'),
+      saveDraft: () => this.toast('Draft saved'), sendHelp: () => this.toast('Sent to Dr Lina'),
+      setPalQ: (e) => this.setState({ palQ: e.target.value, palCur: 0 }), palKey: (e) => this.palKey(e), menuKey: (e) => this.menuKey(e),
+      gripDown: (e) => this.gripDown(e), gripMove: (e) => this.gripMove(e), gripUp: (e) => this.gripUp(e),
+      saveTask: () => this.saveTask(), askAi: () => { const id = (this.state.modal || {}).id; this.close(); if (id) this.go('step', { sel: id }); },
+      sendToDoc: () => { this.close(); this.toast('Sent to Methods › Variables in the Google Doc', () => {}); },
+      saveEvent: () => this.saveEvent(), saveInvite: () => this.saveInvite(), saveUpload: () => { this.close(); this.toast('File added to Step 05'); },
+      wizNext: () => this.setState({ wiz: Math.min(5, wz + 1) }), wizBack: () => this.setState({ wiz: Math.max(0, wz - 1) }),
+      setIdea: (e) => this.setState({ idea: e.target.value })
+    };
+  }
+
+  setTask(id, patch, msg) {
+    const old = this.state.tasks;
+    this.setState({ tasks: old.map((t) => (t.id === id ? Object.assign({}, t, patch) : t)) });
+    this.toast(msg, () => this.setState({ tasks: old }));
+  }
+  saveTask() {
+    const s = this.state, f = s.form, m = s.modal || {};
+    if (!f.title || !f.title.trim()) { this.setState({ formErr: 'Give the subtask a name.' }); return; }
+    const old = s.tasks;
+    if (m.id) {
+      this.setState({ tasks: old.map((t) => (t.id === m.id ? Object.assign({}, t, { title: f.title, owner: +f.owner, status: +f.status, due: f.due || t.due }) : t)) });
+    } else {
+      const nid = '05.' + (old.filter((t) => t.step === '05').length + 1);
+      this.setState({ tasks: old.concat([{ id: nid, step: '05', title: f.title, owner: +f.owner, status: +f.status, due: f.due || '2026-12-28', work: '', prompt: '', back: false }]) });
+    }
+    this.close();
+    this.toast(m.id ? 'Subtask saved' : 'Subtask added to Step 05', () => this.setState({ tasks: old }));
+  }
+  openEvent() {
+    const s = this.state;
+    this.open('event');
+    this.setState({ form: { title: '', date: s.calY + '-' + String(s.calM + 1).padStart(2, '0') + '-' + String(s.calD).padStart(2, '0'), kind: 'Meeting', from: '19:00', to: '20:00' } });
+  }
+  saveEvent() {
+    const f = this.state.form;
+    if (!f.title || !f.title.trim()) { this.setState({ formErr: 'Give the event a title.' }); return; }
+    if (f.from >= f.to) { this.setState({ formErr: 'The end time must come after the start time.' }); return; }
+    const old = this.state.events;
+    const parts = (f.date || '2026-12-18').split('-').map(Number);
+    this.setState({ events: old.concat([{ date: f.date, t: f.title, kind: f.kind, from: f.from, to: f.to, code: '' }]), calY: parts[0], calM: parts[1] - 1, calD: parts[2], calKind: 'All' });
+    this.close();
+    if (this.state.screen !== 'cal') this.go('cal', { calTab: 'Calendar' });
+    this.toast('Event added for the team', () => this.setState({ events: old }));
+  }
+  openInvite() { this.open('invite'); this.setState({ form: { title: '', kind: 'Member' } }); }
+  saveInvite() {
+    const f = this.state.form;
+    if (!f.title || !f.title.trim()) { this.setState({ formErr: 'Add the person\u2019s name.' }); return; }
+    this.setState({ invites: this.state.invites.concat([{ name: f.title, role: f.kind }]) });
+    this.close();
+    if (this.state.screen !== 'team') this.go('team', { teamTab: 'Members' });
+    this.toast('Invite sent to ' + f.title);
+  }
+  addLog() {
+    const s = this.state;
+    if (!s.logText.trim()) { this.toast('Say in a few words what the AI did'); return; }
+    if (!s.logChecked) { this.toast('Check the output yourself first, then tick the box'); return; }
+    const old = s.logs;
+    this.setState({ logs: [{ who: 'Sara', tool: s.ai, when: 'Just now', what: s.logText.trim() }].concat(old), logText: '' });
+    if (s.modal && s.modal.kind === 'ailog') this.close();
+    this.toast('Added to the AI-use log', () => this.setState({ logs: old }));
+  }
+  connect(which) {
+    const c = Object.assign({}, this.state.conn);
+    c[which] = !c[which];
+    this.setState({ conn: c });
+    const name = which === 'claude' ? 'Claude' : 'ChatGPT';
+    this.toast(c[which] ? name + ' connected (preview)' + (which === 'chatgpt' ? ' · needs a paid plan' : '') : name + ' disconnected');
+  }
+  exportItem(si, j) {
+    const old = this.state.secs;
+    const secs = old.map((x, i) => (i !== si ? x : Object.assign({}, x, { words: x.words + 60, items: x.items.map((it, k) => (k === j ? Object.assign({}, it, { st: 'indoc' }) : it)) })));
+    this.setState({ secs });
+    this.toast('Added to ' + old[si].name + ' › ' + old[si].items[j].h + ' in the Google Doc', () => this.setState({ secs: old }));
+  }
+  exportAll() {
+    const old = this.state.secs;
+    let n = 0;
+    const secs = old.map((x) => { const r = x.items.filter((it) => it.st === 'ready').length; n += r; return Object.assign({}, x, { words: x.words + r * 60, items: x.items.map((it) => (it.st === 'ready' ? Object.assign({}, it, { st: 'indoc' }) : it)) }); });
+    this.busyFor('paper', 800, () => { this.setState({ secs }); this.toast(n ? n + ' pieces sent to the Google Doc' : 'Nothing ready to send yet', n ? () => this.setState({ secs: old }) : null); });
+  }
+  syncNow() {
+    this.setState({ syncing: true });
+    clearTimeout(this.sT);
+    this.sT = setTimeout(() => {
+      const secs = this.state.secs.map((x, i) => (i === 3 ? Object.assign({}, x, { words: x.words + 35 }) : x));
+      this.setState({ syncing: false, synced: 'Synced just now', secs });
+      this.toast('Status read from the Google Doc');
+    }, 900);
+  }
+  palKey(e) {
+    const flat = this.palFlat || [];
+    if (e.key === 'Escape') { e.preventDefault(); this.close(); return; }
+    if (!flat.length) return;
+    if (e.key === 'Enter') { e.preventDefault(); const it = flat[this.state.palCur]; if (it) it.go(); return; }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const c = (this.state.palCur + (e.key === 'ArrowDown' ? 1 : -1) + flat.length) % flat.length;
+      this.setState({ palCur: c }, () => { try { const el = this.root && this.root.querySelector('.pal .tile.pointed'); if (el) el.scrollIntoView({ block: 'nearest' }); } catch (err) {} });
+    }
+  }
+  menuKey(e) {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = Array.prototype.slice.call(e.currentTarget.querySelectorAll('.tile'));
+    const i = items.indexOf(document.activeElement);
+    const j = i < 0 ? (e.key === 'ArrowDown' ? 0 : items.length - 1) : (i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+    if (items[j]) items[j].focus();
+  }
+  onKey(e) {
+    const tag = (e.target && e.target.tagName) || '';
+    const typing = /INPUT|SELECT|TEXTAREA/.test(tag);
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); this.open('search'); return; }
+    if (e.key === 'Escape') { if (this.state.modal) { e.preventDefault(); this.close(); } return; }
+    if (typing || this.state.modal || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = (e.key || '').toLowerCase();
+    const G = { h: 'home', s: 'steps', c: 'cal', p: 'paper', t: 'team', l: 'library', r: 'progress' };
+    if (Date.now() - (this.gAt || 0) < 1200 && G[k]) { this.gAt = 0; this.go(G[k]); return; }
+    if (k === 'g') { this.gAt = Date.now(); return; }
+    if (e.key === '?') this.open('shortcuts');
+    else if (k === 'n') this.open('new', { top: 62, right: 14 });
+    else if (e.key === '/') { e.preventDefault(); this.open('search'); }
+  }
+  gripDown(e) {
+    if (!this.phone() || e.button || (e.target.closest && e.target.closest('button'))) return;
+    this.gy = e.clientY; this.gsc = this.scale();
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    this.setState({ sheetDrag: true, dragY: 0 });
+  }
+  gripMove(e) { if (!this.state.sheetDrag) return; this.setState({ dragY: Math.max(0, (e.clientY - this.gy) / (this.gsc || 1)) }); }
+  gripUp(e) {
+    if (!this.state.sheetDrag) return;
+    const dy = this.state.dragY;
+    if (e.type === 'pointerup' && dy > 84) {
+      this.setState({ sheetDrag: false, sheetGone: true });
+      clearTimeout(this.mT);
+      this.mT = setTimeout(() => this.setState({ modal: null, dragY: 0, sheetGone: false }), this.reduced() ? 0 : 205);
+    } else this.setState({ sheetDrag: false, dragY: 0 });
+  }
+}
+
+</script>
+</body>
+</html>
