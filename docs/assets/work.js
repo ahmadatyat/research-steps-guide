@@ -21,7 +21,7 @@
   function copyText(text, btn, root) {
     var status = $('[data-status]', root), box = $('.tool-code', root), ta = box && $('textarea', box);
     var done = function (ok) {
-      if (status) status.textContent = ok ? 'Copied. Paste it into a new chat at claude.ai.' : 'Select the text below and copy it.';
+      if (status) status.textContent = ok ? 'Copied. Paste it into a new chat in your AI.' : 'Select the text below and copy it.';
       if (!ok && box) { box.classList.add('open'); ta.value = text; ta.focus(); ta.select(); }
     };
     if (ta) ta.value = text;
@@ -110,17 +110,19 @@
     }
     var onChange = function (e) {
       if (e && e.target === topicIn) { set('topic', topicIn.value.trim()); searches(); return; }
+      if (e && e.target && e.target.hasAttribute && e.target.hasAttribute('data-ai-ok')) return;
       save(); paint();
+      try { document.dispatchEvent(new CustomEvent('rs-subs-changed')); } catch (x) {}
     };
     box.addEventListener('input', onChange);
     box.addEventListener('change', onChange);
     $('[data-subs-ai]', box).addEventListener('click', function (e) {
       var cur = read();
-      var msg = 'I am working on a medical research project. Please review my work on this step: ' + info.step + '.\n' +
+      var msg = 'I am a medical student working on a research project. Please review my work on this step: ' + info.step + '.\n' +
         'The step should end with this output: ' + info.output + '.\n\n' +
         'For each subtask, say whether my work is Ready, Nearly there or Not yet, and give one specific fix for each one that is not Ready. Be direct; do not rewrite the whole thing. Do not add references I did not give you; mark any claim you cannot check as "unverified".\n\nSubtasks and my work:\n' +
         info.subs.map(function (x, j) { var m = cur[x.id] || {}; return (j + 1) + '. ' + x.t + (m.d ? ' (I ticked this as done)' : '') + '\n   ' + x.box + ': ' + ((m.t || '').trim() || '(nothing written yet)'); }).join('\n');
-      copyText(msg, e.currentTarget, box);
+      if (window.RS_AI) window.RS_AI.copy(msg, e.currentTarget, box, $('[data-status]', box)); else copyText(msg, e.currentTarget, box);
     });
     var clr = $('[data-subs-clear]', box);
     clr.addEventListener('click', function () {

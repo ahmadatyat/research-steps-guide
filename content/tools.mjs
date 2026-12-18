@@ -110,6 +110,21 @@ export const tools = [
     refs: [R.drummond, R.cheers, R.stinnett],
   },
   {
+    slug: 'reference-check', abbr: 'RC', name: 'Reference checker',
+    net: true,
+    short: 'Paste your reference list. Every DOI and PubMed ID is looked up, and anything that cannot be found is flagged.',
+    lede: 'Paste your reference list, one reference per line. Each DOI or PubMed ID is looked up in PubMed, OpenAlex and Europe PMC. A reference that cannot be found, or whose DOI belongs to a different paper, is flagged. It catches made-up references, whoever or whatever wrote them.',
+    steps: ['journey/literature-review', 'journey/writing', 'journey/journal-submission', 'systematic-review/reporting'],
+    notes: [
+      'Only the DOI, the PubMed ID or, for a reference with neither, its words go from your browser to PubMed, OpenAlex and Europe PMC, and only when you press Check. Nothing goes to researchsteps.',
+      'Found means a paper with that DOI or PubMed ID exists and its title matches your reference. It does not mean the paper says what you cite it for. Read every paper you cite.',
+      'A reference without a DOI or PubMed ID is searched by its words. If a paper with that title is found, add its DOI and check again.',
+      'Books, reports and web pages often have no DOI. They show as "Cannot confirm": check those by hand.',
+      'AI tools can make up references that look real. ICMJE asks authors to take responsibility for every reference, so check the list before you submit.',
+    ],
+    refs: [R.icmjeAuthors, R.eutils, R.europePmc, R.openAlex],
+  },
+  {
     slug: 'timeline', abbr: 'TL', name: 'Research timeline planner',
     short: 'Spread your steps between a start date and a deadline and get a dated plan you can copy.',
     lede: 'Pick the pathway, your start date and your deadline. The planner gives each step a share of the time, with the long steps (ethics, data gathering, peer review) getting more. Change any step\'s weeks to fit your project.',

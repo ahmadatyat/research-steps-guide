@@ -7,6 +7,7 @@ const root = resolve(process.argv[2] || 'docs');
 const js = readFileSync(join(root, 'assets/main.js'), 'utf8');
 const fitJs = readFileSync(join(root, 'assets/fit-data.js'), 'utf8');
 const workJsAll = readFileSync(join(root, 'assets/work.js'), 'utf8');
+const pageJs = ['ai-text.js', 'ai.js'].map((f) => [f, readFileSync(join(root, 'assets', f), 'utf8')]);
 const fails = [];
 // Subtask ids of every step, and a ready-made rs.sub value: seedSub({ 'journey/ethics': 1, 'journey/sampling': 0.5 }).
 const SUBS = JSON.parse(fitJs.replace(/^window\.RS_FIT = /, '').replace(/;\s*$/, '')).subs;
@@ -36,7 +37,7 @@ function open(path, search = '', hash = '') {
   w.print = () => { w.__printed = true; };
   w.confirm = () => { throw new Error('confirm() is blocked in preview frames and must not be used'); };
   w.alert = () => { throw new Error('alert() is blocked in preview frames and must not be used'); };
-  try { w.eval(fitJs); w.eval(js); if (/assets\/work\.js/.test(html)) w.eval(workJsAll); } catch (e) { errors.push('throw: ' + e.message); }
+  try { w.eval(fitJs); w.eval(js); if (/assets\/work\.js/.test(html)) w.eval(workJsAll); for (const [f, src] of pageJs) if (html.includes('assets/' + f)) w.eval(src); } catch (e) { errors.push('throw: ' + e.message); }
   const save = () => { storage = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); storage[k] = w.localStorage.getItem(k); } };
   return { w, d: w.document, errors, save };
 }
@@ -84,6 +85,7 @@ storage = {};
   d.querySelector('[data-print]').click();
   ok(w.__printed, 'print button calls print');
   // the review request holds the subtasks and the written work, and asks the AI not to invent references
+  { const tk = d.querySelector('#subtasks [data-ai-ok]'); tk.checked = true; tk.dispatchEvent(new w.Event('change', { bubbles: true })); }
   d.querySelector('[data-subs-ai]').click();
   const msg = d.querySelector('.subs .tool-code textarea').value;
   ok(/Students say they are exhausted/.test(msg) && /Question sheet/.test(msg) && /unverified/.test(msg), 'review request carries the work and the output');
@@ -510,7 +512,7 @@ let exampleCount = 0, subtaskCount = 0;
   {
     const b = open('journey/sampling/').d;
     const order = [...b.querySelectorAll('article > section, article > details')].map((e) => e.id);
-    ok(order[0] === 'subtasks' && order.indexOf('tool') === 1, 'a step opens with the subtask list, then its tool: ' + order.join(','));
+    ok(order[0] === 'subtasks' && order[1] === 'ai' && order[2] === 'tool', 'a step opens with the subtask list, then Use your AI, then its tool: ' + order.join(','));
     ok(order.indexOf('mistakes') > order.indexOf('subtasks') && order.indexOf('more-detail') > order.indexOf('by-design'), 'teaching folds follow the list, more detail near the end');
     ok(b.querySelectorAll('#more-detail .decide li').length === 3 && /STROBE 10/.test(b.querySelector('#more-detail .items').textContent) && /CONSORT 2025 16a/.test(b.querySelector('#more-detail .items').textContent), 'more detail lists decisions and reporting items (STROBE 10, CONSORT 2025 16a): ' + b.querySelector('#more-detail .items').textContent);
     ok(['why', 'insights', 'tips', 'mistakes', 'by-design', 'references', 'example', 'more-detail'].every((id) => !b.getElementById(id) || (b.getElementById(id).matches('details') && !b.getElementById(id).open)), 'every explanation is a closed fold');
@@ -810,6 +812,7 @@ let exampleCount = 0, subtaskCount = 0;
     const box = t.d.querySelector('[data-subs]');
     const ta = box.querySelector('[data-sub-text]'); ta.value = 'Recruited 120 of 200 participants so far; 3 deviations logged.'; fire(t.w, ta);
     const c = clip(t.w);
+    { const tk = box.querySelector('[data-ai-ok]'); tk.checked = true; fire(t.w, tk, 'change'); }
     box.querySelector('[data-subs-ai]').click();
     await settle();
     ok(/Subtasks and my work:\n1\. /.test(c.text) && /Recruited 120 of 200/.test(c.text) && /Locked dataset/.test(c.text) && /\(nothing written yet\)/.test(c.text), 'the review request holds every subtask, the work and the output');
@@ -866,6 +869,7 @@ let exampleCount = 0, subtaskCount = 0;
     const c = clip(off.w);
     off.d.querySelector('[data-copy-all]').click(); await settle();
     ok(/Step 01: .+\(Done\)\. Output: Question sheet/.test(c.text) && /\[x\] 01\.1 .+\(owner: Sara\)\n\s+Does early mobilisation/.test(c.text), 'copy all: lists steps with state, output, subtasks, owner and work: ' + c.text.slice(0, 260));
+    { const tk = off.d.querySelector('#use-ai [data-ai-ok]'); tk.checked = true; fire(off.w, tk, 'change'); }
     off.d.querySelector('[data-claude-all]').click(); await settle();
     ok(/which step I am really at/.test(c.text) && /early mobilisation/.test(c.text), 'whole-project request for Claude holds the project');
     const P = off.w.RS_project, b = P.bundle();
@@ -1099,6 +1103,135 @@ let exampleCount = 0, subtaskCount = 0;
   }
   console.log('Step fit checked: pickers, notes, step bar, tiles, Where am I, My progress and design pages.');
   storage = {};
+}
+
+// 24. Use your AI (work order 05): prompts per step, the privacy check, the AI use log, the disclosure draft, the reference checker
+{
+  const aiTextJs = readFileSync(join(root, 'assets/ai-text.js'), 'utf8');
+  const refJs = readFileSync(join(root, 'assets/refcheck.js'), 'utf8');
+  const fire = (w, el, t = 'input') => el.dispatchEvent(new w.Event(t, { bubbles: true }));
+  const clip = (w) => { const c = { text: '' }; Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (x) => { c.text = x; return Promise.resolve(); } }, configurable: true }); return c; };
+  const settle = async () => { for (let i = 0; i < 30; i++) await new Promise((r) => setTimeout(r, 0)); };
+  storage = {};
+  // every step has the box, 5 to 10 prompts, and the three AI-at-this-step lists
+  const counts = [];
+  for (const key of Object.keys(SUBS)) {
+    const { d, errors } = open(`${key}/`);
+    ok(!errors.length, `${key}: AI script errors ${errors.join(' | ')}`);
+    const box = d.querySelector('#ai[data-ai]');
+    ok(box, `${key}: no Use your AI box`);
+    if (!box) continue;
+    const n = box.querySelectorAll('[data-ai-prompt] option').length;
+    counts.push(`${key.replace('systematic-review/', 'review/').replace('journey/', '')} ${n}`);
+    ok(n >= 5 && n <= 10, `${key}: ${n} prompts`);
+    ok(['may', 'check', 'never'].every((c) => box.querySelector(`.ai-col.${c} li`)) && box.querySelector('.ai-where').textContent.length > 30, `${key}: the AI at this step lists are incomplete`);
+    ok(box.querySelector('[data-ai-text]').textContent.includes('Use only the sources I give you'), `${key}: the prompt does not carry the source rule`);
+    ok(box.querySelector('[data-ai-ok]') && d.querySelector('#subtasks [data-ai-ok]'), `${key}: a copy button without the privacy tick`);
+  }
+  console.log('Prompts per step: ' + counts.join(', ') + '.');
+  ok(open('journey/peer-review/').d.querySelector('#ai .tool-warn') && /confidentiality/.test(open('journey/peer-review/').d.querySelector('#ai .tool-warn').textContent), 'the peer review step warns about confidentiality');
+  for (const p of all) ok(!/claude\.ai/.test(readFileSync(join(root, p, 'index.html'), 'utf8')), `${p || 'home'}: still sends people to claude.ai only`);
+  for (const f of ['work.js', 'drive.js', 'ai.js']) ok(!/new chat at claude\.ai/.test(readFileSync(join(root, 'assets', f), 'utf8')), `assets/${f}: copy text still names claude.ai only`);
+
+  // the privacy scan: 20 made-up identifiers, and ordinary study text that must not warn
+  {
+    const w = new JSDOM('', { runScripts: 'outside-only' }).window; w.eval(aiTextJs); const T = w.RS_AI_TEXT;
+    const seeded = ['Email the results to sara.haddad@uni-example.edu', 'Call the ward on +44 20 7946 0958', 'Mobile 0791 234 5678', 'Patient MRN 48213077', 'Hospital number: 7734 2210', 'NHS number 943 476 5919', 'DOB 03/04/1999', 'Seen on 12/07/2025 in clinic', 'Admitted 2025-03-14', 'Discharged on 5 March 2024', 'Visit on March 5, 2024', 'Record no. A1234567', 'Passport ID X9921034', 'Mr Haddad reported chest pain', 'Mrs Lopez, 54, smoker', 'Contact: omar.k@example.org', 'File #22-4471-9', 'Phone (555) 123-4567', 'Born on 1 January 1980', 'Case ID 2024-0193'];
+    const hit = seeded.filter((x) => T.scan(x).length).length;
+    ok(hit >= 18, `privacy warning fires on ${hit} of 20 seeded identifiers (needs at least 90%)`);
+    const clean = ['We will survey 340 students in 2025 using the PSQI.', 'Page MJ et al. BMJ. 2021;372:n71. doi:10.1136/bmj.n71 PMID: 33782057', 'Sample size 385 with 10% non-response gives 428.', 'Burnout was high in 45% (95% CI 40% to 50%).'];
+    ok(clean.every((x) => !T.scan(x).length), 'ordinary study text, references and PubMed IDs do not warn');
+    console.log(`Privacy warning: ${hit} of 20 seeded identifiers, 0 of ${clean.length} clean texts.`);
+    const long = T.assemble('Prompt.', 'x '.repeat(20000), 'My work');
+    ok(long.length <= 14000 && /cut to fit/.test(long), 'a prompt with long work stays under 14,000 characters: ' + long.length);
+    const none = T.disclosure([]);
+    ok(none.none && /did not use/.test(none.cover), 'an empty log drafts "we did not use" with a warning to check');
+    const d = T.disclosure([{ tool: 'Tool A', version: 'v1', date: '2026-02-01', kind: 'analysis', what: 'Suggested R code for the logistic model', prompt: 'Write R code...', checked: false }, { tool: 'Tool B', date: '2026-03-01', kind: 'writing', what: 'Checked grammar', checked: true }]);
+    ok(/Tool A \(v1\) and Tool B/.test(d.cover) && /Methods and the Acknowledgements/.test(d.cover) && /No AI tool is listed as an author/.test(d.cover), 'the cover letter line names every tool and where the use is described');
+    ok(/Tool A \(v1\) was used on 2026-02-01/.test(d.methods) && /supplementary/.test(d.methods) && /Write R code/.test(d.prompts) && /Checked grammar|checked grammar/.test(d.ack) && /1 log entry is not marked as checked/.test(d.note) && /GAMER/.test(d.note), 'analysis goes in the methods with its prompt, writing help in the acknowledgements, unchecked output is flagged');
+  }
+
+  // a prompt with the student's own work, the privacy check, then the log
+  {
+    const t = open('journey/research-question/');
+    const box = t.d.querySelector('#ai');
+    const sel = box.querySelector('[data-ai-prompt]');
+    const data = JSON.parse(box.querySelector('[data-ai-data]').textContent);
+    const withSub = data.prompts.find((p) => p.sub);
+    sel.value = withSub.id; fire(t.w, sel, 'change');
+    const subBox = t.d.querySelector(`.sub[data-sub="${withSub.sub}"] [data-sub-text]`);
+    subBox.value = 'Burnout in our clinical-year students; ask Mrs Lopez at sara.haddad@uni-example.edu'; fire(t.w, subBox);
+    ok(box.querySelector('[data-ai-text]').textContent.includes('Burnout in our clinical-year students'), 'the prompt carries the work from that subtask box');
+    const c = clip(t.w);
+    const btn = box.querySelector('[data-ai-copy]');
+    ok(/Copy for Claude/.test(btn.textContent), 'the copy button names the chosen AI: ' + btn.textContent);
+    const toolSel = box.querySelector('[data-ai-tool]'); toolSel.value = 'chatgpt'; fire(t.w, toolSel, 'change');
+    ok(/Copy for ChatGPT/.test(btn.textContent), 'choosing ChatGPT changes the button');
+    btn.click(); await settle();
+    ok(!c.text && /Tick the privacy box first/.test(box.querySelector('[data-ai-status]').textContent), 'nothing is copied before the privacy box is ticked');
+    const tick = box.querySelector('[data-ai-ok]'); tick.checked = true; fire(t.w, tick, 'change');
+    btn.click(); await settle();
+    const warn = box.querySelector('[data-ai-warn]');
+    ok(!c.text && !warn.hidden && /email address/.test(warn.textContent) && /title and a name/.test(warn.textContent) && btn.textContent === 'Copy anyway', 'an email and a name in the work stop the copy and are named: ' + warn.textContent.slice(0, 120));
+    btn.click(); await settle();
+    ok(c.text.includes('Burnout in our clinical-year students') && /Paste it into a new chat in ChatGPT/.test(box.querySelector('[data-ai-status]').textContent), 'pressing again copies, and the status names ChatGPT');
+    const f = box.querySelector('[data-ai-log-form]');
+    ok(f.querySelector('[name="tool"]').value === 'ChatGPT' && /^\d{4}-\d\d-\d\d$/.test(f.querySelector('[name="date"]').value) && f.querySelector('[name="prompt"]').value === withSub.p, 'copying fills the log form with the tool, today and the prompt');
+    f.querySelector('[name="version"]').value = 'test version';
+    f.querySelector('[name="what"]').value = 'Suggested three narrower questions';
+    f.querySelector('[name="checked"]').checked = true;
+    f.dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+    t.save();
+    const log = JSON.parse(storage['rs.ailog'])['journey/research-question'];
+    ok(log.length === 1 && log[0].tool === 'ChatGPT' && log[0].kind === 'planning' && log[0].checked && box.querySelectorAll('.ai-log-item').length === 1, 'the use is saved in the AI use log of that step');
+    ok(JSON.parse(storage['rs.ai-tool']) === 'chatgpt', 'the chosen AI is remembered');
+    // the subtask review request goes through the same check
+    const sb = t.d.querySelector('[data-subs-ai]'); const c2 = clip(t.w); sb.click(); await settle();
+    ok(!c2.text && /Tick the privacy box first/.test(t.d.querySelector('#subtasks [data-status]').textContent), 'the subtask review request also needs the privacy tick');
+  }
+  // the writing step drafts the statement from every step's log
+  {
+    const t = open('journey/writing/');
+    const dis = t.d.querySelector('[data-ai-disclose]');
+    ok(dis && /ChatGPT \(test version\)/.test(dis.textContent) && /Acknowledgements/.test(dis.textContent) && /Suggested three narrower questions|suggested three narrower questions/.test(dis.textContent), 'the writing step drafts the AI-use statement from the log on another step');
+    ok(open('journey/journal-submission/').d.querySelector('[data-ai-disclose]') && open('systematic-review/reporting/').d.querySelector('[data-ai-disclose]') && !open('journey/ethics/').d.querySelector('[data-ai-disclose]'), 'the statement is on the writing, submission and review reporting steps only');
+    const ex = open('examples/survey/').d.querySelector('#journal-submission .ex-ai');
+    ok(ex && /Claude \(Sonnet 5\.5\)/.test(ex.textContent) && /Acknowledgements/.test(ex.textContent), 'the worked example shows the statement drafted from its log');
+    const disAi = open('journey/writing/').d.querySelector('#ai [data-ai-data]');
+    const p = JSON.parse(disAi.textContent).prompts.find((x) => x.id === 'ai-disclosure');
+    ok(p, 'the writing step has a prompt that tidies the disclosure');
+    storage = {};
+  }
+
+  // the reference checker, with mocked PubMed, OpenAlex and Europe PMC
+  {
+    const t = open('tools/reference-check/');
+    const known = { '10.1136/bmj.n71': 'The PRISMA 2020 statement: an updated guideline for reporting systematic reviews' };
+    const pubmed = { '24609605': 'Better reporting of interventions: template for intervention description and replication (TIDieR) checklist and guide' };
+    const urls = [];
+    t.w.fetch = async (u) => {
+      urls.push(u);
+      const url = new URL(u);
+      const r = (o, status = 200) => ({ ok: status === 200, status, json: async () => o });
+      if (/esummary/.test(u)) { const id = url.searchParams.get('id'); return r({ result: pubmed[id] ? { [id]: { title: pubmed[id] } } : { [id]: { error: 'cannot get document summary' } } }); }
+      if (/api\.openalex\.org\/works\/https/.test(u)) { const doi = decodeURI(url.pathname.split('doi.org/')[1]); return known[doi] ? r({ title: known[doi] }) : r({}, 404); }
+      if (/api\.openalex\.org\/works\?/.test(u)) return r({ results: [] });
+      if (/europepmc/.test(u)) return r({ resultList: { result: [] } });
+      return r({}, 404);
+    };
+    t.w.eval(refJs);
+    const ta = t.d.querySelector('[data-tool="refcheck"] textarea');
+    ta.value = ['Page MJ, McKenzie JE, et al. The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. BMJ. 2021;372:n71. doi:10.1136/bmj.n71', 'Smith J, Lee K. Coffee intake and exam scores in medical students. J Imaginary Med. 2024. doi:10.9999/jim.2024.00123', 'Nguyen T, Baker L. Mobile phone reminders and clinic attendance in adolescents with asthma. BMJ. 2021;372:n71. doi:10.1136/bmj.n71', 'Hoffmann TC, Glasziou PP, et al. Better reporting of interventions: template for intervention description and replication (TIDieR) checklist and guide. BMJ. 2014. PMID: 24609605', 'Alvarez M, Chen W. Glucose patches and anxiety in nursing students in rural Patagonia. J Stud Health. 2022;8:44-51.'].join('\n');
+    t.d.querySelector('[data-tool="refcheck"] form').dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true }));
+    await settle(); await settle();
+    const tags = [...t.d.querySelectorAll('.ref-item')].map((li) => li.querySelector('.ref-tag').textContent);
+    ok(tags.join('|') === 'Found|Not found|Different paper|Found|Cannot confirm', 'checker verdicts: ' + tags.join('|'));
+    ok(/2 of 5 found\. 3 need your attention/.test(t.d.querySelector('[data-tool="refcheck"] [data-status]').textContent), 'checker summary: ' + t.d.querySelector('[data-tool="refcheck"] [data-status]').textContent);
+    ok(urls.every((u) => /^https:\/\/(eutils\.ncbi\.nlm\.nih\.gov|api\.openalex\.org|www\.ebi\.ac\.uk)\//.test(u)), 'the checker asks only PubMed, OpenAlex and Europe PMC');
+    ok(open('journey/writing/').d.querySelector('[data-tool="refcheck"]') && open('systematic-review/reporting/').d.querySelector('[data-tool="refcheck"]'), 'the checker sits on the writing and review reporting steps');
+  }
+  storage = {};
+  console.log('Use your AI checked: prompts on 27 steps, AI choice, privacy tick and warning, AI use log, disclosure draft, reference checker (mocked).');
 }
 
 // 21. Literature search: PubMed, Europe PMC and OpenAlex in one list, with mocked answers (the sandbox cannot reach the live services)

@@ -204,8 +204,9 @@
   var cl = $('[data-claude-all]');
   if (cl) cl.addEventListener('click', function () {
     var msg = 'I am doing a medical research project and track it with the researchsteps guide. Below is where I am.\n\n' +
-      'Please tell me: 1) which step I am really at, 2) the biggest risk or gap, especially anything done out of order, and 3) my next three actions, each one specific.\n\n' + asText();
-    window.RS_copyTo(msg, cl.closest('section'), $('[data-claude-status]'), 'Copied. Paste it into a new chat at claude.ai.');
+      'Please tell me: 1) which step I am really at, 2) the biggest risk or gap, especially anything done out of order, and 3) my next three actions, each one specific. Use plain language and do not invent references.\n\n' + asText().replace(/^(researchsteps project), \d{4}-\d\d-\d\d/, '$1');
+    if (window.RS_AI) window.RS_AI.copy(msg, cl, cl.closest('section'), $('[data-claude-status]'));
+    else window.RS_copyTo(msg, cl.closest('section'), $('[data-claude-status]'), 'Copied. Paste it into a new chat in your AI.');
   });
   window.RS_copyTo = window.RS_copyTo || function (text, root, st, okMsg) {
     var bx = $('.tool-code', root), ta = bx && $('textarea', bx);

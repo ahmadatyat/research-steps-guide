@@ -119,16 +119,17 @@
   Array.prototype.slice.call(document.querySelectorAll('[data-tool="refcheck"]')).forEach(function (root) {
     var form = $('form', root), ta = $('textarea[name="refs"]', root), out = $('[data-out]', root), status = $('[data-status]', root), btn = $('[data-refcheck-go]', root);
     var KEY = 'rs.tool.refcheck';
+    var empty = out.innerHTML;
     try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved && typeof saved.refs === 'string') ta.value = saved.refs; } catch (e) {}
     ta.addEventListener('input', function () { try { localStorage.setItem(KEY, JSON.stringify({ refs: ta.value.slice(0, 60000) })); } catch (e) {} });
     function row(k, e, r) {
-      return '<li class="ref-item ref-' + (r ? r.v : 'wait') + '" data-ref="' + k + '"><span class="ref-tag">' + (r ? LABEL[r.v] : 'Checking') + '</span><div><p class="ref-raw">' + esc(e.raw) + '</p>' +
+      return '<li class="ref-item ref-v-' + (r ? r.v : 'wait') + '" data-ref="' + k + '"><span class="ref-tag">' + (r ? LABEL[r.v] : 'Checking') + '</span><div><p class="ref-raw">' + esc(e.raw) + '</p>' +
         (r ? '<p class="ref-msg small">' + esc(r.msg) + '</p>' + (r.title && r.v !== 'ok' ? '<p class="ref-title small"><span class="k">The record says</span> ' + esc(String(r.title).replace(/<[^>]+>/g, '')) + '</p>' : '') : '') + '</div></li>';
     }
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var list = parse(ta.value);
-      if (!list.length) { status.textContent = 'Paste your reference list first, one reference per line.'; out.innerHTML = ''; return; }
+      if (!list.length) { status.textContent = 'Paste your reference list first, one reference per line.'; out.innerHTML = empty; return; }
       btn.disabled = true;
       status.textContent = 'Checking ' + list.length + ' reference' + (list.length === 1 ? '' : 's') + '…';
       out.innerHTML = '<ol class="ref-list" role="list">' + list.map(function (e, k) { return row(k, e, null); }).join('') + '</ol>';
@@ -142,7 +143,7 @@
       });
     });
     var clr = $('[data-tool-reset]', root);
-    if (clr) clr.addEventListener('click', function () { ta.value = ''; out.innerHTML = ''; status.textContent = ''; try { localStorage.removeItem(KEY); } catch (e) {} });
+    if (clr) clr.addEventListener('click', function () { ta.value = ''; out.innerHTML = empty; status.textContent = ''; try { localStorage.removeItem(KEY); } catch (e) {} });
     var ex = $('[data-tool-example]', root);
     if (ex) ex.addEventListener('click', function () {
       ta.value = 'Page MJ, McKenzie JE, Bossuyt PM, et al. The PRISMA 2020 statement: an updated guideline for reporting systematic reviews. BMJ. 2021;372:n71. doi:10.1136/bmj.n71\nSmith J, Lee K. Coffee intake and exam scores in medical students: a made-up example. J Imaginary Med. 2024;12:1-9. doi:10.9999/jim.2024.00123';

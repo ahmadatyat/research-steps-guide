@@ -1,6 +1,6 @@
 // Builds the static site into ./docs (served by GitHub Pages from main:/docs).
 // No dependencies: run with `node scripts/build.mjs`.
-import { mkdirSync, writeFileSync, rmSync, copyFileSync, readdirSync, cpSync } from 'node:fs';
+import { mkdirSync, writeFileSync, rmSync, copyFileSync, readdirSync, cpSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,6 +18,10 @@ import { guideOut } from '../content/guides-out.mjs';
 import { fit, fitKinds } from '../content/fit.mjs';
 import { R as Refs } from '../content/refs.mjs';
 import { kit } from '../content/workspace.mjs';
+import { aiJourneyA } from '../content/ai-journey-a.mjs';
+import { aiJourneyB } from '../content/ai-journey-b.mjs';
+import { aiReview } from '../content/ai-review.mjs';
+import vm from 'node:vm';
 import { roles as teamRoles, parts as teamParts } from '../content/teams.mjs';
 import { pyramid, selfTests, pubmedFilters, phases, timelineWeights, templates, practice, similarSites } from '../content/borrowed.mjs';
 
@@ -468,13 +472,79 @@ ${items}
 <div class="subs-foot"><span class="plan-time" data-time-left data-weeks="${k.weeks.join(',')}">Typical time: ${esc(fmtWeeks(k.weeks))}</span></div>
 <div class="subs-done" data-subs-done hidden><span class="tick">${tickSvg}</span><div><strong>Step ${n} is done.</strong><span class="small">Every subtask is ticked. You have: ${esc(k.output.name)}.</span></div>${nextHtml}</div>
 <div class="subs-legacy" data-subs-legacy hidden><span class="k">Your earlier notes for this step</span><p class="small soft">Written in the old work box. Copy what you need into the boxes above.</p><pre data-subs-legacy-text></pre></div>
-<div class="btns"><button type="button" class="btn btn-line btn-sm" data-subs-ai>Copy a review request for Claude</button><button type="button" class="btn btn-ghost btn-sm" data-print>Print this step</button><button type="button" class="btn btn-ghost btn-sm" data-subs-clear>Clear this step</button></div>
+${privacyHtml()}
+<div class="btns"><button type="button" class="btn btn-line btn-sm" data-subs-ai data-ai-guard>Copy a review request for Claude</button><button type="button" class="btn btn-ghost btn-sm" data-print>Print this step</button><button type="button" class="btn btn-ghost btn-sm" data-subs-clear>Clear this step</button></div>
 <p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div>
 <script type="application/json" data-subs-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </section>`;
   return { id: 'subtasks', title: 'Subtasks', html };
 }
 const KINDS = ['Do', 'Search', 'Write', 'Check', 'Ask'];
+// ---------- Use your AI (work order 05): prompts, the AI at this step box, the privacy check and the AI use log ----------
+const aiByStep = { ...aiJourneyA, ...aiJourneyB, ...aiReview };
+// The browser's text helpers (privacy scan, prompt assembly, disclosure draft) run here too, so the worked example shows a real draft.
+const aiText = (() => { const ctx = { globalThis: {} }; ctx.window = ctx; vm.runInNewContext(readFileSync(join(root, 'assets/ai-text.js'), 'utf8'), ctx); return ctx.RS_AI_TEXT; })();
+const AI_TOOLS = [['claude', 'Claude'], ['chatgpt', 'ChatGPT'], ['gemini', 'Gemini'], ['other', 'Another AI']];
+const aiToolSelect = (label = 'Your AI') => `<label class="f ai-tool"><span>${esc(label)}</span><select data-ai-tool>${AI_TOOLS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>`;
+// The privacy check sits next to every button that copies work for an AI.
+const privacyHtml = () => `<label class="f-check ai-ok"><input type="checkbox" data-ai-ok><span>Nothing here has names, record numbers, dates of birth or raw participant data.</span></label><p class="tool-warn" data-ai-warn hidden></p>`;
+const stepNames = () => Object.fromEntries(pathways.flatMap((pw) => pw.steps.map((s, i) => [`${pw.base}/${s.slug}`, `${pw.base === 'journey' ? 'Step' : 'Review step'} ${no(pw, i)}, ${s.short}`])));
+const DISCLOSE_AT = new Set(['journey/writing', 'journey/journal-submission', 'systematic-review/reporting']);
+const KIND_OF = { 'journey/literature-review': 'literature', 'systematic-review/search': 'literature', 'systematic-review/screening': 'literature', 'systematic-review/extraction': 'literature', 'journey/data-gathering': 'analysis', 'journey/data-analysis': 'analysis', 'systematic-review/risk-of-bias': 'analysis', 'systematic-review/synthesis': 'analysis', 'systematic-review/certainty': 'analysis', 'journey/writing': 'writing', 'journey/journal-submission': 'writing', 'journey/peer-review': 'writing', 'journey/dissemination': 'writing', 'systematic-review/reporting': 'writing' };
+const defaultKind = (key) => KIND_OF[key] || 'planning';
+function disclosureBox(depth) {
+  return `<div class="ai-disclose" data-ai-disclose><h3>Your AI-use statement, drafted from the log</h3><p class="small soft">Built from every entry in the AI use log, on every step. ICMJE asks you to describe AI use in the cover letter and in the paper: writing help in the acknowledgements, and AI used for data collection, analysis or figures in the methods, with the tool, version, date and prompt. The <a href="${rel('templates/', depth)}#tpl-ai-disclosure-box">AI-use disclosure template</a> has the same parts.</p><div class="ai-disc" data-ai-disclose-out></div>${privacyHtml()}<div class="btns"><button type="button" class="btn btn-dark btn-sm" data-ai-disclose-copy>Copy the statement</button></div><p class="tool-status" data-ai-disclose-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Statement to copy"></textarea></div><script type="application/json" data-ai-names>${JSON.stringify({ names: stepNames() }).replace(/</g, '\\u003c')}</script></div>`;
+}
+function aiSection(pw, i, depth, where) {
+  const s = pw.steps[i], key = `${pw.base}/${s.slug}`, a = aiByStep[key], k = kit[key], n = no(pw, i);
+  if (!a) { errors.push(`No AI prompts for ${key}`); return null; }
+  if (a.prompts.length < 5 || a.prompts.length > 10) errors.push(`${key} has ${a.prompts.length} AI prompts; it needs 5 to 10`);
+  const subs = (k?.subtasks || []).map((x, j) => ({ id: x.id, n: `${n}.${j + 1}`, box: x.box, t: x.t.replace(/[*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\.$/, '') }));
+  const ids = new Set();
+  const prompts = a.prompts.map((p) => {
+    if (!p.id || ids.has(p.id)) errors.push(`Repeated AI prompt id ${p.id} in ${key}`);
+    ids.add(p.id);
+    if (p.sub && !subs.find((x) => x.id === p.sub)) errors.push(`AI prompt ${p.id} in ${key} names unknown subtask ${p.sub}`);
+    const sub = subs.find((x) => x.id === p.sub);
+    if (p.p.length > 4000) errors.push(`AI prompt ${p.id} in ${key} is too long`);
+    return { id: p.id, t: p.t, p: p.p, sub: p.sub || null, n: sub ? sub.n : '' };
+  });
+  const col = (h, list, cls) => `<div class="ai-col ${cls}"><span class="k">${h}</span><ul>${list.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
+  const opts = prompts.map((p) => `<option value="${esc(p.id)}">${p.n ? `${p.n} · ` : 'Whole step · '}${esc(p.t)}</option>`).join('');
+  const chips = prompts.map((p) => `<button type="button" class="chip" data-ai-pick="${esc(p.id)}">${esc(p.t)}</button>`).join('');
+  const peer = s.slug === 'peer-review' ? `<p class="tool-warn"><strong>Check the journal's rules first.</strong> WAME says giving a manuscript to a chatbot breaches confidentiality for editors and reviewers, and some journals restrict sharing reviewer reports. Read your journal's policy before you paste reviewer comments or the manuscript into any AI.</p>` : '';
+  const data = { key, kind: defaultKind(key), names: stepNames(), subs, prompts };
+  const kindOpts = Object.entries(aiText.KINDS).map(([v, l]) => `<option value="${v}"${v === data.kind ? ' selected' : ''}>${esc(l)}</option>`).join('');
+  const html = `<section class="block card ai-box" id="ai" data-ai="${key}" aria-labelledby="ai-h">
+<div class="subs-head"><div><span class="k">Works with Claude, ChatGPT or Gemini</span><h2 id="ai-h">Use your AI</h2></div><span class="subs-count">${prompts.length} prompts</span></div>
+<div class="ai-rules" aria-label="AI at this step">${col('AI may help with', a.may, 'may')}${col('You must check', a.check, 'check')}${col('Never', a.never, 'never')}</div>
+<p class="small ai-where"><strong>Where to say you used it:</strong> ${esc(a.disclose)}</p>
+${peer}
+<div class="ai-pick">${aiToolSelect()}<label class="f ai-prompt-sel"><span>Prompt</span><select data-ai-prompt>${opts}</select></label></div>
+<div class="ai-chips">${chips}</div>
+<pre class="ai-prompt" data-ai-text></pre>
+<p class="small soft" data-ai-len></p>
+${privacyHtml()}
+<div class="btns"><button type="button" class="btn btn-dark btn-sm" data-ai-copy data-ai-copy-label>Copy for Claude</button></div>
+<p class="tool-status" data-ai-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Prompt to copy"></textarea></div>
+${qhelp('Why is there no "Open in" button?', '<p>A link that opens an AI chat with the prompt already typed only works for some AIs, and none of them could be tested here. Copy works with every AI: press Copy, open a new chat, paste.</p>')}
+<h3 class="ai-log-h">AI use log</h3>
+<p class="small soft">Write down each time an AI helped on this step. Journals ask for the tool, version, date and what it did; for analysis, also the full prompt.</p>
+<form class="ai-log-form" data-ai-log-form novalidate>
+<div class="ai-log-row"><label class="f"><span>AI tool</span><input name="tool" type="text" autocomplete="off" placeholder="e.g. Claude"></label><label class="f"><span>Version or model</span><input name="version" type="text" autocomplete="off" placeholder="as the app shows it"></label><label class="f"><span>Date</span><input name="date" type="date"></label></div>
+<label class="f"><span>What kind of use</span><select name="kind">${kindOpts}</select></label>
+<label class="f"><span>What it did</span><input name="what" type="text" autocomplete="off" placeholder="e.g. suggested clearer wording for the consent form"></label>
+<label class="f"><span>The prompt (needed for analysis)</span><textarea name="prompt" rows="2"></textarea></label>
+<label class="f-check"><input type="checkbox" name="checked"><span>I checked the output myself</span></label>
+<div class="btns"><button type="submit" class="btn btn-line btn-sm">Add to the AI use log</button></div>
+<p class="tool-status" data-ai-log-status role="status"></p>
+</form>
+<ul class="ai-log" data-ai-log-list role="list"></ul>
+${DISCLOSE_AT.has(key) ? disclosureBox(depth) : ''}
+<script type="application/json" data-ai-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+</section>`;
+  return { id: 'ai', title: 'Use your AI', html };
+}
 function detailSection(key, depth) {
   const p = detailSteps[key];
   if (!p) { errors.push(`No detail notes for ${key}`); return null; }
@@ -509,7 +579,8 @@ function stepPage(pw, i) {
   S.example = exampleLinkSection(pw, s, depth);
   S.detail = detailSection(key, depth);
   if (templatesFor[key]) S.templates = closed('templates', 'Is there a template for this?', templatesFor[key].map((t) => tplHtml(t, where, depth)).join('') + `<p class="small soft">All templates are on the <a href="${rel('templates/', depth)}">templates page</a>.</p>`, plural(templatesFor[key].length, 'template', 'templates'));
-  const sections = [S.subs, ...stepTools.sections, S.templates, S.example, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.detail, S.refs].filter(Boolean);
+  S.ai = aiSection(pw, i, depth, where);
+  const sections = [S.subs, S.ai, ...stepTools.sections, S.templates, S.example, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.detail, S.refs].filter(Boolean);
 
   const prev = i > 0 ? pw.steps[i - 1] : null;
   const next = i < pw.steps.length - 1 ? pw.steps[i + 1] : null;
@@ -535,7 +606,7 @@ function stepPage(pw, i) {
     ${tocHtml(sections)}
   </div>
 </div>`;
-  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, i, depth), scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/team.js', ...termScripts()] }));
+  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, i, depth), scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/ai-text.js', 'assets/ai.js', 'assets/team.js', ...termScripts()] }));
 }
 
 // ---------- pathway overview ----------
@@ -786,7 +857,7 @@ function aboutPage() {
 const toolBySlug = Object.fromEntries(tools.map((t) => [t.slug, t]));
 const toolsForPage = {};
 for (const t of tools) for (const k of t.steps) (toolsForPage[k] ||= []).push(t);
-const toolScripts = (list) => (list.some((t) => t.slug === 'sample-size') ? ['assets/vendor/sample_size_calculators.js', 'assets/tools.js'] : ['assets/tools.js']);
+const toolScripts = (list) => [...(list.some((t) => t.slug === 'sample-size') ? ['assets/vendor/sample_size_calculators.js'] : []), 'assets/tools.js', ...(list.some((t) => t.slug === 'reference-check') ? ['assets/refcheck.js'] : [])];
 // The working tool sits on the page that needs it: the first one open, any others folded.
 function toolEmbeds(key, depth) {
   const list = toolsForPage[key];
@@ -913,6 +984,11 @@ const toolForms = {
     <div class="btns"><button type="submit" class="btn btn-accent">Calculate</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear</button></div>
   </form>
   <section class="card flat block tool-result" aria-live="polite"><h2>Results</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div>`,
+  'reference-check': () => `<div data-tool="refcheck" class="tool tool-ref"><form class="tool-form card flat block" novalidate>
+    <label class="f"><span>Your reference list, one reference per line</span><textarea name="refs" rows="8" placeholder="Page MJ, McKenzie JE, Bossuyt PM, et al. The PRISMA 2020 statement. BMJ. 2021;372:n71. doi:10.1136/bmj.n71"></textarea><small>Include the DOI or PubMed ID where there is one. Up to 200 references.</small></label>
+    <div class="btns"><button type="submit" class="btn btn-dark btn-sm" data-refcheck-go>Check references</button><button type="button" class="btn btn-line btn-sm" data-tool-example>Load an example</button><button type="button" class="btn btn-ghost btn-sm" data-tool-reset>Clear</button></div>
+    <p class="tool-status" data-status role="status" aria-live="polite"></p>
+  </form><div class="tool-result card flat block" data-out aria-live="polite"><p class="soft small">Paste your list and press Check references. Each reference shows Found, Not found, Different paper or Cannot confirm.</p></div></div>`,
   'literature-search': () => `<div data-tool="litsearch" class="tool tool-lit"><form class="tool-form card flat block" role="search" novalidate>
     <div class="tool-example"><span>Try an example: SGLT2 inhibitors and heart failure.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <fieldset><legend>Your search</legend>
@@ -1120,7 +1196,14 @@ function exampleStep(ex, pw, i, depth) {
   const why = `<div class="prose">${st.why.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`;
   if (!st.detail) errors.push(`Worked example ${ex.slug}/${s.slug} has no detail note`);
   const reasoning = `<details class="qhelp ex-why"><summary>Why did they do it this way?</summary><div class="qhelp-body">${why}</div></details><details class="qhelp ex-fold"><summary>More detail: the expert note</summary><div class="qhelp-body"><p>${inline(st.detail || '', depth, where)}</p>${items}</div></details>`;
-  return { id: s.slug, title: `${n} ${s.short}`, html: `<section class="block card ex-step" id="${s.slug}"><div class="ex-head"><span class="n" aria-hidden="true">${n}</span><div><span class="k">Step ${n} · ${esc(pw.name)}</span><h2><a href="${stepHref}">${esc(s.title)}</a></h2></div></div><p class="ex-decided">${inline(st.decided, depth, where)}</p><h3>What they wrote down</h3>${filled}${tool}${notes}${reasoning}</section>` };
+  let aiStatement = '';
+  if (s.slug === 'journal-submission' && ex.aiLog) {
+    const names = stepNames();
+    const d = aiText.disclosure(ex.aiLog.map((e) => ({ ...e, step: names[e.step] || e.step })));
+    const part = (h, t) => (t ? `<div class="ai-disc-part"><span class="k">${h}</span><p>${esc(t)}</p></div>` : '');
+    aiStatement = `<div class="ai-disclose ex-ai"><h3>Their AI-use statement, drafted by the site from their AI use log</h3><ul class="small">${ex.aiLog.map((e) => `<li>${esc(names[e.step] || e.step)}: ${esc(e.tool)} ${esc(e.version)}, ${esc(e.date)}. ${esc(e.what)}.</li>`).join('')}</ul>${part('Cover letter', d.cover)}${part('Methods', d.methods)}${part('Acknowledgements', d.ack)}<p class="small">${esc(d.note)}</p></div>`;
+  }
+  return { id: s.slug, title: `${n} ${s.short}`, html: `<section class="block card ex-step" id="${s.slug}"><div class="ex-head"><span class="n" aria-hidden="true">${n}</span><div><span class="k">Step ${n} · ${esc(pw.name)}</span><h2><a href="${stepHref}">${esc(s.title)}</a></h2></div></div><p class="ex-decided">${inline(st.decided, depth, where)}</p><h3>What they wrote down</h3>${filled}${tool}${aiStatement}${notes}${reasoning}</section>` };
 }
 
 function examplePage(ex, idx) {
@@ -1374,21 +1457,24 @@ function progressPage() {
       <div class="btns"><button type="button" class="btn btn-line btn-sm" data-download data-export>Download a backup file</button><label class="btn btn-line btn-sm file-btn">Restore from a backup file<input type="file" accept="application/json,.json" data-import></label><button type="button" class="btn btn-line btn-sm" data-copy-all>Copy everything as text</button></div>
       <p class="tool-status" data-file-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div>
     </section>
-    <section class="card flat block" id="use-claude"><h2>Use your Claude subscription</h2>
+    <section class="card flat block" id="use-ai"><h2>Use your AI</h2>
       ${qhelp('How does this work without an API key?', `<ol class="prose">
-        <li><strong>One step at a time.</strong> On any step, fill in the subtask boxes and press <em>Copy a review request for Claude</em>. Paste it into a new chat at claude.ai.</li>
-        <li><strong>The whole project.</strong> Save to Google Drive above. In Claude, connect Google Drive, then ask it to review your <em>researchsteps – my project</em> document. Or press the button below and paste the result into a chat.</li>
+        <li><strong>One step at a time.</strong> Every step has a <em>Use your AI</em> box with ready-made prompts. Pick one, press Copy, and paste it into a new chat in Claude, ChatGPT or Gemini.</li>
+        <li><strong>The whole project.</strong> Press the button below and paste the result into a chat. Or save to Google Drive above and, if your AI can read Google Drive, ask it to review your <em>researchsteps – my project</em> document.</li>
+        <li><strong>Say what it did.</strong> Add each use to the AI use log on the step. The writing and submission steps turn the log into your AI-use statement.</li>
       </ol>`)}
-      <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-claude-all>Copy a whole-project review request</button></div>
+      ${aiToolSelect()}
+      ${privacyHtml()}
+      <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-claude-all data-ai-guard>Copy a whole-project review request</button></div>
       <p class="tool-status" data-claude-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div>
-      ${qhelp('Can Claude connect to the site directly?', '<p>Not yet. A researchsteps connector you add to Claude as a custom connector would let Claude read your plan and write feedback into it. It needs a small online server, so it is not live yet.</p>')}
+      ${qhelp('Can an AI connect to the site directly?', '<p>Not yet. A researchsteps connector for Claude and ChatGPT is planned. It needs accounts and a small online server first.</p>')}
     </section>
     <section class="card flat block"><h2>Self-tests and practice</h2>${testList}<div class="btns"><button type="button" class="btn btn-line btn-sm" data-tests-clear>Clear self-test results</button></div><p class="small soft">To clear step ticks, use Reset progress on the <a href="${rel('journey/', depth)}">research journey</a> or <a href="${rel('systematic-review/', depth)}">systematic review</a> page.</p></section>
   </div>
 </div>`;
   const pdata = pathways.map((pw) => ({ name: pw.name, steps: pw.steps.map((st, i) => { const key = `${pw.base}/${st.slug}`; return { key, n: no(pw, i), title: st.title, output: kit[key]?.output?.name || '', subs: (kit[key]?.subtasks || []).map((x) => ({ id: x.id, t: x.t.replace(/[*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') })) }; }) }));
   const withData = body.replace(/<\/div>\s*$/, `  <script type="application/json" data-project-data>${JSON.stringify(pdata).replace(/</g, '\\u003c')}</script>\n</div>`);
-  write('progress', layout({ title: 'My progress', description: 'Your steps, subtasks and saved work, with Google Drive save and load.', depth, body: withData, active: 'progress', scripts: ['assets/learn.js', 'assets/config.js', 'assets/drive.js'] }));
+  write('progress', layout({ title: 'My progress', description: 'Your steps, subtasks and saved work, with Google Drive save and load.', depth, body: withData, active: 'progress', scripts: ['assets/learn.js', 'assets/config.js', 'assets/drive.js', 'assets/ai-text.js', 'assets/ai.js'] }));
 }
 
 // ---------- library: one page that leads to everything you read rather than do ----------

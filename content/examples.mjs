@@ -13,6 +13,11 @@ export const examples = [
     short: 'A cross-sectional survey at one (made-up) medical school, taken through all 18 steps of the research journey.',
     team: 'Three fourth-year students and a supervisor at Northfield Medical School, a made-up school with 1,200 students.',
     question: 'What proportion of our medical students have high burnout, and is poor sleep quality associated with it?',
+    // Their AI use log, as they kept it on the steps (made up). The submission step shows the statement the site drafts from it.
+    aiLog: [
+      { step: 'journey/data-collection-tools', tool: 'Claude', version: 'Sonnet 5.5', date: '2026-01-20', kind: 'planning', what: 'Suggested plainer wording for two sentences in the consent form', prompt: '', checked: true },
+      { step: 'journey/writing', tool: 'Claude', version: 'Sonnet 5.5', date: '2026-05-12', kind: 'writing', what: 'Checked grammar and suggested shorter sentences in the Discussion', prompt: '', checked: true },
+    ],
     steps: {
       team: {
         decided: 'Three students and one supervisor, with roles and a planned author order written down at the first meeting.',
@@ -123,7 +128,7 @@ export const examples = [
       },
       'journal-submission': {
         decided: 'Declarations prepared, the final version approved by every author, and the paper sent to the first journal on the shortlist only.',
-        filled: [['Declarations', 'Ethics reference, no funding, no conflicts, data available on request as the approval allows, author contributions with CRediT roles.'], ['AI use', 'One AI tool was used to check grammar. It is named in the cover letter and in the acknowledgements.'], ['Approval', 'All four authors approved the final version.'], ['Checklist', 'The filled STROBE checklist, uploaded with the manuscript.'], ['Sent to', 'The first journal on the shortlist, and no other.']],
+        filled: [['Declarations', 'Ethics reference, no funding, no conflicts, data available on request as the approval allows, author contributions with CRediT roles.'], ['AI use', 'One AI tool, used twice: plainer wording for the consent form and a grammar check of the Discussion. Both uses are in their AI use log, which the site turned into the statement below.'], ['Approval', 'All four authors approved the final version.'], ['Checklist', 'The filled STROBE checklist, uploaded with the manuscript.'], ['Sent to', 'The first journal on the shortlist, and no other.']],
         notes: [],
         why: ['A paper can be under consideration at one journal at a time, so the other two on the shortlist wait in reserve.'],
         detail: 'Cover letter states the gap in two sentences and names the STROBE checklist upload.',
