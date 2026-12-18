@@ -1,11 +1,12 @@
 <!doctype html>
-<html lang="en" data-mode="beginner">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Research timeline planner | researchsteps.</title>
 <meta name="description" content="Pick the pathway, your start date and your deadline. The planner gives each step a share of the time, with the long steps (ethics, data gathering, peer review) getting more. Change any step's weeks to fit your project.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#e5e5e2">
+<script>try{var t=JSON.parse(localStorage.getItem('rs.theme')||'null');if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <meta property="og:title" content="Research timeline planner | researchsteps.">
 <meta property="og:description" content="Pick the pathway, your start date and your deadline. The planner gives each step a share of the time, with the long steps (ethics, data gathering, peer review) getting more. Change any step's weeks to fit your project.">
 <meta property="og:type" content="website">
@@ -16,23 +17,21 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="wrap topbar-row">
-    <a class="brand" href="../../" aria-label="researchsteps home"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
-    <div class="mode-switch" role="group" aria-label="Version of the guide"><a href="../../tools/timeline/" data-mode-set="beginner" aria-current="true">Beginner</a><a href="../../pro/tools/timeline/" data-mode-set="pro">Pro</a></div>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <a class="brand" href="../../" aria-label="researchsteps home"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">researchsteps</span></a>
     <nav class="nav" id="site-nav" aria-label="Main">
-      <a href="../../journey/">Research journey</a>
-      <a href="../../designs/">Study designs</a>
-      <a href="../../systematic-review/">Systematic reviews</a>
-      <a href="../../reporting-guidelines/">Reporting guidelines</a>
-      <a href="../../tools/" aria-current="page">Tools</a>
-      <a href="../../guides/">Guides</a>
-      <a href="../../team/">Team</a>
-      <a href="../../search/" class="nav-search" aria-label="Search the guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span></a>
-      <a class="pill-dark" href="../../journey/research-question/">Start step 01</a>
+      <a href="../../" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span class="nl">Home</span></a>
+      <a href="../../journey/" title="Steps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg><span class="nl">Steps</span></a>
+      <a href="../../library/" aria-current="page" title="Library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg><span class="nl">Library</span></a>
+      <a href="../../team/" title="Team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.6A4.6 4.6 0 0 1 21 19"/></svg><span class="nl">Team</span></a>
+      <a href="../../progress/" title="Progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="nl">Progress</span></a>
     </nav>
+    <div class="tools">
+      <a class="round" href="../../search/" aria-label="Search the guide" title="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></a>
+      <button class="round" type="button" data-theme-toggle aria-pressed="false" aria-label="Dark theme" title="Light or dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg></button>
+    </div>
   </div>
-  
 </header>
+
 <main id="main">
 
 <div class="wrap">
@@ -48,14 +47,14 @@
     <fieldset><legend>Your project</legend>
       <label class="f"><span>Pathway</span><select name="pw"><option value="journey" selected>Research journey</option><option value="systematic-review">Systematic review pathway</option></select></label>
       <div class="f-row"><label class="f"><span>Start date</span><input name="start" type="date"></label><label class="f"><span>Deadline</span><input name="end" type="date"></label></div>
-      <label class="f-check"><input type="checkbox" name="credit" checked><span>Count the work I have already done. Steps you finished get no time and partly done steps get less, using your plan ticks, checklists, scores and the <a href="../../where-am-i/">Where am I?</a> answers.</span></label>
+      <label class="f-check"><input type="checkbox" name="credit" checked><span>Count the work I have already done. Steps you finished get no time and partly done steps get less, using your subtask ticks and the <a href="../../where-am-i/">Where am I?</a> answers.</span></label>
     </fieldset>
     <fieldset><legend>Weeks for each step</legend><p class="small soft">Change any number. The dates follow.</p><div class="tl-weeks" data-weeks></div></fieldset>
     <div class="btns"><button type="submit" class="btn btn-accent">Make the plan</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset weeks</button></div>
   </form>
   <section class="card flat block tool-result" aria-live="polite"><h2>Your plan</h2><div class="tool-note" data-note hidden><span>Your progress changed since this plan was made.</span> <button type="button" class="btn btn-ghost btn-sm" data-tl-refresh>Update the plan</button></div><div class="tool-warn" data-warn role="status" hidden></div><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section>
-  <script type="application/json" data-plan>{"journey":{"name":"Research journey","steps":[{"k":"journey/research-question","t":"Find the gap and frame the question","w":3},{"k":"journey/literature-review","t":"Search and review the literature","w":4},{"k":"journey/study-design","t":"Choose the study design","w":2},{"k":"journey/protocol","t":"Write the protocol and register it","w":4},{"k":"journey/ethics","t":"Get ethics approval and plan consent","w":6},{"k":"journey/sampling","t":"Plan sampling and sample size","w":2},{"k":"journey/data-collection-tools","t":"Prepare the data collection tools","w":3},{"k":"journey/data-gathering","t":"Gather and manage the data","w":8},{"k":"journey/data-analysis","t":"Analyse the data","w":4},{"k":"journey/interpretation","t":"Interpret the results honestly","w":2},{"k":"journey/writing","t":"Write the manuscript","w":6},{"k":"journey/journal-submission","t":"Choose a journal and submit","w":2},{"k":"journey/peer-review","t":"Respond to peer review","w":6},{"k":"journey/dissemination","t":"Share and credit the work","w":2}]},"systematic-review":{"name":"Systematic review pathway","steps":[{"k":"systematic-review/question","t":"Set the review question and check it is needed","w":2},{"k":"systematic-review/protocol","t":"Write the protocol and register on PROSPERO","w":3},{"k":"systematic-review/search","t":"Build and run the search strategy","w":3},{"k":"systematic-review/screening","t":"Screen titles, abstracts and full texts","w":6},{"k":"systematic-review/extraction","t":"Extract the data","w":4},{"k":"systematic-review/risk-of-bias","t":"Assess risk of bias","w":3},{"k":"systematic-review/synthesis","t":"Synthesise and meta-analyse","w":4},{"k":"systematic-review/certainty","t":"Rate the certainty of evidence with GRADE","w":2},{"k":"systematic-review/reporting","t":"Write the review with PRISMA 2020","w":5}]}}</script></div></div>
-  <p class="small soft">Also on: <a href="../../journey/protocol/">Research journey: Write the protocol and register it</a> · <a href="../../journey/research-question/">Research journey: Find the gap and frame the question</a> · <a href="../../systematic-review/protocol/">Systematic review pathway: Write the protocol and register on PROSPERO</a></p>
+  <script type="application/json" data-plan>{"journey":{"name":"Research journey","steps":[{"k":"journey/team","t":"Set up the team and agree authorship","w":1},{"k":"journey/research-question","t":"Find the gap and frame the question","w":2},{"k":"journey/literature-review","t":"Search and review the literature","w":4},{"k":"journey/study-design","t":"Choose the study design and reporting guideline","w":2},{"k":"journey/sampling","t":"Plan sampling and sample size","w":2},{"k":"journey/data-collection-tools","t":"Define the variables and draft the tools","w":2},{"k":"journey/analysis-plan","t":"Write the analysis plan and the data plan","w":1},{"k":"journey/protocol","t":"Write the protocol","w":3},{"k":"journey/ethics","t":"Get ethics approval and permissions","w":6},{"k":"journey/registration-pilot","t":"Register the study and run the pilot","w":1},{"k":"journey/data-gathering","t":"Gather and manage the data","w":8},{"k":"journey/data-analysis","t":"Analyse the data","w":4},{"k":"journey/interpretation","t":"Interpret the results honestly","w":2},{"k":"journey/choose-journal","t":"Choose the journal","w":1},{"k":"journey/writing","t":"Write the manuscript","w":6},{"k":"journey/journal-submission","t":"Prepare and submit","w":1},{"k":"journey/peer-review","t":"Respond to peer review","w":6},{"k":"journey/dissemination","t":"Share and credit the work","w":2}]},"systematic-review":{"name":"Systematic review pathway","steps":[{"k":"systematic-review/question","t":"Set the review question and check it is needed","w":2},{"k":"systematic-review/protocol","t":"Write the protocol and register on PROSPERO","w":3},{"k":"systematic-review/search","t":"Build and run the search strategy","w":3},{"k":"systematic-review/screening","t":"Screen titles, abstracts and full texts","w":6},{"k":"systematic-review/extraction","t":"Extract the data","w":4},{"k":"systematic-review/risk-of-bias","t":"Assess risk of bias","w":3},{"k":"systematic-review/synthesis","t":"Synthesise and meta-analyse","w":4},{"k":"systematic-review/certainty","t":"Rate the certainty of evidence with GRADE","w":2},{"k":"systematic-review/reporting","t":"Write the review with PRISMA 2020","w":5}]}}</script></div></div>
+  <p class="small soft">Also on: <a href="../../journey/protocol/">Research journey: Write the protocol</a> · <a href="../../journey/research-question/">Research journey: Find the gap and frame the question</a> · <a href="../../systematic-review/protocol/">Systematic review pathway: Write the protocol and register on PROSPERO</a></p>
   <details class="block card flat fold qa" id="notes"><summary><h2>What should I know before relying on it?</h2><span class="hint">4 points</span></summary><div class="fold-body"><ul class="ticks prose"><li>The starting shares are rough guides for a student project, not rules. Ask your ethics committee how long their review takes, because that is often the slowest step.</li><li>Peer review and journal decisions are outside your control. Leave room for a second round of revisions.</li><li>Steps overlap in real projects: you often write the methods while data comes in. Treat the dates as checkpoints, not walls.</li><li>The plan is saved in this browser only. Copy it into your protocol or a shared document so the team can see it.</li></ul></div></details>
   
 </div>
@@ -64,10 +63,11 @@
   <div class="wrap">
     <div class="footer-row">
       <div>
-        <a class="brand" href="../../"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg><span>researchsteps<span class="dot">.</span></span></a>
+        <a class="brand" href="../../"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">researchsteps</span></a>
         <p class="muted">A clear guide to medical research, one step at a time.</p>
       </div>
       <nav aria-label="Guides"><span class="k">Guides</span>
+        <a href="../../library/">Library</a>
         <a href="../../journey/">Research journey</a>
         <a href="../../systematic-review/">Systematic review pathway</a>
         <a href="../../designs/">Study designs</a>

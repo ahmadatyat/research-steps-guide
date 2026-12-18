@@ -42,16 +42,17 @@ export const tools = [
   },
   {
     slug: 'risk-of-bias', abbr: 'RB', name: 'Risk-of-bias traffic-light chart',
-    short: 'Enter RoB 2 or ROBINS-I judgements and download a traffic-light chart.',
+    short: 'Enter RoB 2 or ROBINS-I (2016 version) judgements and download a traffic-light chart.',
     lede: 'Record your judgements for each study and domain. You get a traffic-light chart to download and a summary of each domain across studies.',
     steps: ['systematic-review/risk-of-bias', 'designs/systematic-review'],
     notes: [
-      'Make the judgements with the full RoB 2 or ROBINS-I tool and its signalling questions first. This chart only presents them.',
+      'Make the judgements with the full tool and its signalling questions first. This chart only presents them.',
+      'The non-randomised chart uses the domain names of ROBINS-I (2016 version). The current tool is ROBINS-I version 2, released in 2025. If you used version 2, check its domain names before you label the chart.',
       'Overall: if you leave it on automatic, the chart shows the worst domain judgement. RoB 2 also lets reviewers judge a study high risk when several domains have some concerns, so set the overall judgement yourself when that applies.',
       'Each judgement has a symbol as well as a colour, so the chart still reads in black and white and for colour-blind readers.',
       'The idea comes from robvis (McGuinness and Higgins, MIT licence). This is a smaller, separate version written for this site.',
     ],
-    refs: [R.rob2, R.robinsI, R.robvis],
+    refs: [R.rob2, R.robinsI, R.robinsI2, R.robvis],
   },
   {
     slug: 'literature-search', abbr: '⌕', name: 'Literature search',
@@ -127,7 +128,7 @@ export const tools = [
 export const credits = [
   { name: 'sample_size_calculators.js', by: 'Sealed Envelope Ltd', url: 'https://github.com/SealedEnvelope/sample_size_calculators.js', license: 'MIT', use: 'Code reused. The file is copied unchanged into assets/vendor with its copyright and licence notice, and powers the two-group sample size calculator.' },
   { name: 'PRISMA2020', by: 'Neal Haddaway and contributors', url: 'https://github.com/prisma-flowdiagram/PRISMA2020', license: 'MIT', use: 'Idea only. The PRISMA 2020 flow diagram tool here is new code that follows the published PRISMA 2020 template.' },
-  { name: 'robvis', by: 'Luke McGuinness and contributors', url: 'https://github.com/mcguinlu/robvis', license: 'MIT', use: 'Idea only. The traffic-light chart here is new code. Domain names follow RoB 2 and ROBINS-I.' },
+  { name: 'robvis', by: 'Luke McGuinness and contributors', url: 'https://github.com/mcguinlu/robvis', license: 'MIT', use: 'Idea only. The traffic-light chart here is new code. Domain names follow RoB 2 and ROBINS-I (2016 version).' },
   { name: 'pico-question-builder', by: 'INRA.AI (Taman Labs LLC)', url: 'https://github.com/inra-ai/pico-question-builder', license: 'MIT', use: 'Idea only. The PICO builder here is new code without AI.' },
   { name: 'statistical-decision-tree', by: 'Valentin Schwind', url: 'https://github.com/valentin-schwind/statistical-decision-tree', license: 'GPL-3.0', use: 'Not used. Its licence would require this whole site to use the GPL, so nothing was copied.' },
   { name: 'flowdoc', by: 'Hsieh-Ting Lin', url: 'https://github.com/htlin222/flowdoc', license: 'MIT', use: 'Not used. It is a command-line tool that needs Node.js, and this site runs only in the browser.' },

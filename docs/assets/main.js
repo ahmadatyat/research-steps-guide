@@ -10,39 +10,38 @@
   // Inside a preview frame, downloads, printing and dialogs are blocked: mark the page so those buttons hide.
   try { if (window.self !== window.top) document.documentElement.classList.add('framed'); } catch (e) { document.documentElement.classList.add('framed'); }
 
-  // Mobile menu
-  var btn = $('.menu-btn'), nav = $('.nav');
-  if (btn && nav) {
-    btn.addEventListener('click', function () {
-      var open = nav.classList.toggle('open');
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  // ---------- light or dark ----------
+  // The choice is kept in this browser. Without one, the page follows the device setting (set in the page head).
+  var root = document.documentElement;
+  function paintTheme() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    $$('[data-theme-toggle]').forEach(function (b) { b.setAttribute('aria-pressed', dark ? 'true' : 'false'); });
+    var meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#0d0d0d' : '#e5e5e2');
+  }
+  var savedTheme = store.get('theme', '');
+  if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
+  else if (!root.getAttribute('data-theme')) root.setAttribute('data-theme', 'light');
+  $$('[data-theme-toggle]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next); store.set('theme', next); paintTheme();
     });
-  }
-
-  // ---------- version: Beginner or Pro ----------
-  // The choice is kept in this browser. The Beginner home page sends someone who chose Pro to the Pro home page.
-  $$('[data-mode-set]').forEach(function (a) { a.addEventListener('click', function () { store.set('mode', a.getAttribute('data-mode-set')); }); });
-  var proChoice = $('.mode-choice [data-mode-set="pro"]');
-  if (proChoice && document.documentElement.getAttribute('data-mode') === 'beginner' && store.get('mode', '') === 'pro') {
-    try { location.replace(proChoice.getAttribute('href')); } catch (e) {}
-  }
+  });
+  paintTheme();
 
   // ---------- progress ----------
-  // A step's progress (0 to 1) is the best of: its checklist ticks, its plan ticks, its "Where am I?" answer and its work score.
-  var checks = store.get('checks', {}) || {};
+  // A step is done when every one of its subtasks is ticked. That is the only meaning of "done".
+  // Ticks, written work and owners are kept under rs.sub: { "journey/ethics": { "subtask-id": { d: 1, t: "text", o: "owner" } } }.
+  // window.RS_FIT.subs (from fit-data.js) lists the subtask ids of every step.
+  function subIds(key) { var F = window.RS_FIT; return (F && F.subs && F.subs[key]) || []; }
+  function subCount(key) {
+    var ids = subIds(key), mine = (store.get('sub', {}) || {})[key] || {}, n = 0;
+    ids.forEach(function (id) { if (mine[id] && mine[id].d) n++; });
+    return [n, ids.length];
+  }
   function fraction(key) {
-    var f = 0, c = checks[key];
-    if (c && c.total && c.done) f = Math.max(f, c.done.length / c.total);
-    var p = (store.get('plan', {}) || {})[key];
-    if (p && p.total && p.done) f = Math.max(f, p.done.length / p.total);
-    var w = (store.get('where', {}) || {})[key];
-    if (typeof w === 'number') f = Math.max(f, w);
-    var wk = (store.get('work', {}) || {})[key];
-    if (wk && wk.scores && wk.scores.length) {
-      var sum = 0; wk.scores.forEach(function (x) { sum += (+x || 0); });
-      f = Math.max(f, sum / (2 * wk.scores.length));
-    }
-    return Math.max(0, Math.min(1, f));
+    var c = subCount(key);
+    return c[1] ? c[0] / c[1] : 0;
   }
   function isDone(key) { return fraction(key) >= 1; }
   // How a step fits the study design saved in this browser (window.RS_FIT comes from fit-data.js).
@@ -57,7 +56,7 @@
   function stepKeys(pw) { return $$('.meter li[data-key], [data-pkey]').map(function (el) { return el.getAttribute('data-key') || el.getAttribute('data-pkey'); }).filter(function (k, i, a) { return k.indexOf(pw + '/') === 0 && a.indexOf(k) === i; }); }
   function doneCount(pw) {
     var keys = stepKeys(pw);
-    if (!keys.length) keys = Object.keys(checks).filter(function (k) { return k.indexOf(pw + '/') === 0; });
+    if (!keys.length) keys = Object.keys((window.RS_FIT && window.RS_FIT.subs) || {}).filter(function (k) { return k.indexOf(pw + '/') === 0; });
     return keys.filter(function (k) { return !notNeeded(k) && isDone(k); }).length;
   }
   function paintFitMarks() {
@@ -84,7 +83,6 @@
   }
 
   function paintProgress() {
-    checks = store.get('checks', {}) || {};
     $$('.meter li[data-key]').forEach(function (li) {
       var f = fraction(li.getAttribute('data-key'));
       li.classList.toggle('done', f >= 1);
@@ -97,37 +95,26 @@
       var skip = stepKeys(pw).filter(notNeeded).length;
       el.textContent = el.getAttribute('data-base') + (skip ? ' · ' + skip + ' not needed for you' : '') + (n ? ' · ' + n + ' done' : '');
     });
-    $$('.tile[data-key]').forEach(function (t) { var f = fraction(t.getAttribute('data-key')); t.classList.toggle('is-done', f >= 1); t.classList.toggle('is-partly', f > 0 && f < 1); });
+    $$('.tile[data-key]').forEach(function (t) {
+      var k = t.getAttribute('data-key'), f = fraction(k), c = subCount(k);
+      t.classList.toggle('is-done', f >= 1); t.classList.toggle('is-partly', f > 0 && f < 1);
+      var ring = $('[data-ring]', t), line = $('[data-sub-line]', t), st = $('[data-step-status]', t), pct = Math.round(f * 100);
+      if (ring) { ring.textContent = pct; ring.setAttribute('data-pct', String(Math.round(pct / 5) * 5)); }
+      if (line) line.textContent = c[0] + ' of ' + c[1] + ' subtasks';
+      if (st) st.textContent = notNeeded(k) ? 'Not needed for you' : f >= 1 ? 'Done' : f > 0 ? 'In progress' : 'Not started';
+    });
     $$('.progress[data-pw]').forEach(function (p) {
       var pw = p.getAttribute('data-pw');
       var keys = $$('.tile[data-key]').map(function (t) { return t.getAttribute('data-key'); }).filter(function (k) { return k.indexOf(pw + '/') === 0 && !notNeeded(k); }).filter(function (k, i, a) { return a.indexOf(k) === i; });
       var total = keys.length || +p.getAttribute('data-total');
       var n = keys.filter(isDone).length, any = keys.some(function (k) { return fraction(k) > 0; });
       $('.bar span', p).style.width = Math.round(100 * n / total) + '%';
+      p.setAttribute('data-any', any ? '1' : '');
       if (any) $('.progress-text', p).textContent = n + ' of ' + total + ' steps done' + (keys.some(function (k) { var f = fraction(k); return f > 0 && f < 1; }) ? ', some partly done' : '') + '. Saved in this browser only.';
       var r = $('[data-reset]', p); if (r) r.hidden = !any;
     });
   }
-  window.RS = { store: store, fraction: fraction, paint: paintProgress, fit: fitFor, notNeeded: notNeeded, armed: function (b) { return armed(b); } };
-
-  $$('.checklist[data-key]').forEach(function (box) {
-    var key = box.getAttribute('data-key'), total = +box.getAttribute('data-total');
-    var inputs = $$('input[type=checkbox]', box);
-    var saved = (checks[key] && checks[key].done) || [];
-    inputs.forEach(function (inp) { inp.checked = saved.indexOf(+inp.getAttribute('data-i')) !== -1; });
-    function update(save) {
-      var done = inputs.filter(function (i) { return i.checked; }).map(function (i) { return +i.getAttribute('data-i'); });
-      if (save) { if (done.length) checks[key] = { done: done, total: total }; else delete checks[key]; store.set('checks', checks); }
-      var c = $('.check-count', box);
-      c.textContent = done.length === total ? 'All ' + total + ' done. This step now shows as done in the step meter.' : done.length + ' of ' + total + ' done';
-      box.classList.toggle('complete', done.length === total);
-      paintProgress();
-    }
-    inputs.forEach(function (i) { i.addEventListener('change', function () { update(true); }); });
-    var clear = $('[data-check-clear]', box);
-    if (clear) clear.addEventListener('click', function () { if (!armed(clear)) return; inputs.forEach(function (i) { i.checked = false; }); update(true); });
-    update(false);
-  });
+  window.RS = { store: store, fraction: fraction, subIds: subIds, subCount: subCount, paint: paintProgress, fit: fitFor, notNeeded: notNeeded, armed: function (b) { return armed(b); } };
 
   // Two presses to clear: the first arms the button, the second clears. (Confirm dialogs are blocked in preview frames.)
   function armed(b) {
@@ -142,12 +129,15 @@
     b.addEventListener('click', function () {
       var pw = b.getAttribute('data-reset');
       if (!armed(b)) return;
-      Object.keys(checks).forEach(function (k) { if (k.indexOf(pw + '/') === 0) delete checks[k]; });
-      store.set('checks', checks);
-      ['plan', 'where'].forEach(function (name) { var o = store.get(name, {}) || {}; Object.keys(o).forEach(function (k) { if (k.indexOf(pw + '/') === 0) delete o[k]; }); store.set(name, o); });
+      var subs = store.get('sub', {}) || {};
+      Object.keys(subs).forEach(function (k) {
+        if (k.indexOf(pw + '/') !== 0) return;
+        Object.keys(subs[k]).forEach(function (id) { if (subs[k][id]) delete subs[k][id].d; });
+      });
+      store.set('sub', subs);
       paintProgress();
       var t = $('.progress[data-pw="' + pw + '"] .progress-text');
-      if (t) t.textContent = 'Progress cleared. Your written work and scores are kept on each step.';
+      if (t) t.textContent = 'Ticks cleared. Your written work and owners are kept on each step.';
     });
   });
   paintProgress();

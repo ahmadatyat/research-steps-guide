@@ -3,7 +3,7 @@ export const site = {
   wordmark: 'researchsteps',
   tagline: 'A clear guide to doing medical research',
   description: 'A clear, step-by-step guide to doing medical research: one page per step, with insights, tips, common mistakes and notes for every study design.',
-  heroLede: 'A free guide that walks you from the first idea to a published paper. One page per step, with insights, tips, common mistakes and notes for every study design.',
+  heroLede: 'A free guide that walks you from the first idea to a published paper. One page per step, each with one list of subtasks and a box for the work, plus tips, common mistakes and notes for every study design.',
   footerLine: 'A clear guide to medical research, one step at a time.',
   basePath: '/research-steps-guide/',
   disclaimer: 'researchsteps. is an independent educational guide. It does not replace your institution\'s ethics committee, your supervisor, a statistician or the official text of any reporting guideline. Reporting guidelines and tools named here belong to their authors.',
@@ -35,9 +35,9 @@ export const site = {
   ],
 
   homeFaq: [
-    { q: 'I have never done research. Where do I start?', a: 'Start at [step 01, the research question](@journey:research-question). Most first projects that fail do so because the question was too broad or not answerable with the time and data available.' },
+    { q: 'I have never done research. Where do I start?', a: 'Start at [step 00, setting up the team](@journey:team), then go to [step 01, the research question](@journey:research-question). Most first projects that fail do so because the question was too broad or not answerable with the time and data available.' },
     { q: 'Which study type should a medical student start with?', a: 'Common first projects are [cross-sectional surveys](@design:cross-sectional), [retrospective chart reviews](@design:cohort), [case reports](@design:case-report), [clinical audits](@design:clinical-audit) and [systematic reviews](@design:systematic-review). Pick the one your question and your supervisor\'s access to data allow, not the one that sounds most impressive.' },
-    { q: 'Do I need ethics approval for a survey or chart review?', a: 'Usually yes. Most institutions require review by their ethics committee (IRB) for any research on people or their data, even when it is low risk. Only the committee can decide that a project is exempt. See [step 05](@journey:ethics).' },
+    { q: 'Do I need ethics approval for a survey or chart review?', a: 'Usually yes. Most institutions require review by their ethics committee (IRB) for any research on people or their data, even when it is low risk. Only the committee can decide that a project is exempt. See the [ethics step](@journey:ethics).' },
     { q: 'Does a systematic review need ethics approval?', a: 'Usually not, because it uses published data. It does need a registered protocol, for example on PROSPERO. See the [systematic review pathway](@sr).' },
     { q: 'Is this guide enough to do a study alone?', a: 'No. It is a map. You still need a supervisor, your institution\'s rules and, for most analytic studies, advice from a statistician before you collect data.' },
   ],
@@ -50,12 +50,12 @@ export const site = {
       'Where a page gives a rule of thumb, it says so. Rules of thumb are starting points for a conversation with your supervisor or statistician, not fixed rules.',
     ],
     structure: [
+      '**Subtasks**: one list of 6 to 10 things to do, in order. Each has a box for the work, an owner and a tick. The step is done when every subtask is ticked.',
+      '**This step makes**: the one document you hold at the end of the step.',
       '**Why this step matters**: what goes wrong when the step is skipped.',
-      '**What to do**: the actions, in order.',
-      '**Insights**: the ideas that change how you work on the step.',
-      '**Tips** and **common mistakes**: practical advice from how research usually goes.',
+      '**Insights**, **tips** and **common mistakes**: practical advice from how research usually goes.',
       '**By study design**: what changes for your design.',
-      '**Before you move on**: a short checklist.',
+      '**More detail**: the decisions to settle and the reporting items the step feeds.',
       '**References**: sources to read next.',
     ],
     limits: [

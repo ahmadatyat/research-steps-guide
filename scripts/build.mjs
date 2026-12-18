@@ -9,10 +9,9 @@ import { journey } from '../content/journey.mjs';
 import { systematicReview } from '../content/systematic-review.mjs';
 import { designs, designFamilies } from '../content/designs.mjs';
 import { guidelines } from '../content/guidelines.mjs';
-import { actionExamples } from '../content/action-examples.mjs';
 import { glossary, glossaryRefs } from '../content/glossary.mjs';
 import { tools, credits } from '../content/tools.mjs';
-import { proSteps, proNotes } from '../content/pro.mjs';
+import { detailSteps, detailNotes } from '../content/detail.mjs';
 import { examples, exampleNotice } from '../content/examples.mjs';
 import { guides, guideNotice } from '../content/guides.mjs';
 import { guideOut } from '../content/guides-out.mjs';
@@ -47,10 +46,9 @@ for (const [slug, f] of Object.entries(fit)) {
 }
 const homeOf = (slug) => fit[slug]?.home || 'journey';
 const fitOf = (slug, base, st) => fit[slug]?.[base]?.[st] || null;
-// Two versions from one source: Beginner at the root, Pro under pro/. Pro pages share the root assets.
-let MODE = 'beginner';
-const PRO = () => MODE === 'pro';
-const PREFIX = () => (PRO() ? 'pro/' : '');
+// Step numbers: the research journey starts at 00 (the team step); the review pathway starts at 01.
+const no = (pw, i) => String(pw.base === 'journey' ? i : i + 1).padStart(2, '0');
+const noRange = (pw) => `${no(pw, 0)} to ${no(pw, pw.steps.length - 1)}`;
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? '')
@@ -74,7 +72,6 @@ function pathFor(token) {
 }
 
 function rel(target, depth) {
-  if (PRO() && target && target.startsWith('assets/')) depth += 1;
   const prefix = depth === 0 ? './' : '../'.repeat(depth);
   const r = target ? prefix + target : prefix;
   return EXPLICIT && r.endsWith('/') ? r + 'index.html' : r;
@@ -105,6 +102,11 @@ const icon = {
   route: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>',
   layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
   grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>',
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg>',
+  people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.6A4.6 4.6 0 0 1 21 19"/></svg>',
+  bars: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>',
+  theme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>',
   list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
 };
 
@@ -112,29 +114,33 @@ const icon = {
 function meterHtml(pathway, currentIndex, depth) {
   const items = pathway.steps.map((s, i) => {
     const state = i === currentIndex ? 'current' : 'todo';
-    const n = String(i + 1).padStart(2, '0');
+    const n = no(pathway, i);
     const aria = i === currentIndex ? ' aria-current="step"' : '';
     return `<li class="${state}" data-key="${pathway.base}/${s.slug}"><a href="${rel(`${pathway.base}/${s.slug}/`, depth)}"${aria} title="Step ${n}: ${esc(s.title)}"><span class="circle">${n}</span><span class="label">${esc(s.short)}</span></a></li>`;
   }).join('');
-  const pos = currentIndex === null ? `${pathway.steps.length} steps` : `Step ${currentIndex + 1} of ${pathway.steps.length}`;
+  const pos = currentIndex === null ? `${pathway.steps.length} steps` : `Step ${no(pathway, currentIndex)} · ${pathway.steps.length} steps`;
   return `<div class="meter-wrap"><div class="wrap"><div class="meter-head"><a href="${rel(`${pathway.base}/`, depth)}">${esc(pathway.name)}</a><span class="meter-pos" data-pw="${pathway.base}" data-total="${pathway.steps.length}">${pos}</span></div><nav class="meter" aria-label="${esc(pathway.name)} steps"><ol>${items}</ol></nav></div></div>`;
 }
 
+// Main navigation: a pill bar at the top on a computer, a floating bar at the bottom on a phone.
+const navItems = [['home', '', 'Home', 'home'], ['steps', 'journey/', 'Steps', 'route'], ['library', 'library/', 'Library', 'book'], ['team', 'team/', 'Team', 'people'], ['progress', 'progress/', 'Progress', 'bars']];
 let lastLayout = null;
 const searchDocs = [];
 function layout({ title, description, depth, body, active = '', meter = '', scripts = [] }) {
   lastLayout = { title, description, body };
   const L = (t) => rel(t, depth);
-  const cur = (k) => (active === k ? ' aria-current="page"' : '');
+  const group = { journey: 'steps', sr: 'library', designs: 'library', guidelines: 'library', tools: 'library', guides: 'library' }[active] || active || (title ? '' : 'home');
+  const cur = (k) => (group === k ? ' aria-current="page"' : '');
   const fullTitle = title ? `${title} | ${site.name}` : `${site.name} ${site.tagline}`;
   return `<!doctype html>
-<html lang="en" data-mode="${MODE}">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(fullTitle)}</title>
-<meta name="description" content="${esc(description || site.description)}">${EXPLICIT && depth === 0 && !title ? '\n<meta name="claude:search" content="Preview of researchsteps., a multi-page website that guides medical students and researchers through doing medical research step by step. Each step has its own page with insights, tips, common mistakes and notes by study design, with a step meter of numbered circles at the top. Grey and white design with rounded cards.">' : ''}
-<meta name="theme-color" content="#ffffff">
+<meta name="description" content="${esc(description || site.description)}">${EXPLICIT && depth === 0 && !title ? '\n<meta name="claude:search" content="Preview of researchsteps., a multi-page website that guides medical students and researchers through doing medical research step by step. Each step has its own page with insights, tips, common mistakes and notes by study design, with a step meter of numbered circles at the top. Each step is one list of subtasks with a box for the work. Grey and white design with rounded cards, light and dark.">' : ''}
+<meta name="theme-color" content="#e5e5e2">
+<script>try{var t=JSON.parse(localStorage.getItem('rs.theme')||'null');if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${esc(description || site.description)}">
 <meta property="og:type" content="website">
@@ -145,23 +151,17 @@ function layout({ title, description, depth, body, active = '', meter = '', scri
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="wrap topbar-row">
-    <a class="brand" href="${L('')}" aria-label="${esc(site.wordmark)} home">${icon.logo}<span>${esc(site.wordmark)}<span class="dot">.</span></span></a>
-    <div class="mode-switch" role="group" aria-label="Version of the guide"><a href="__TO_BEGINNER__" data-mode-set="beginner"${PRO() ? '' : ' aria-current="true"'}>Beginner</a><a href="__TO_PRO__" data-mode-set="pro"${PRO() ? ' aria-current="true"' : ''}>Pro</a></div>
-    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+    <a class="brand" href="${L('')}" aria-label="${esc(site.wordmark)} home"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">${esc(site.wordmark)}</span></a>
     <nav class="nav" id="site-nav" aria-label="Main">
-      <a href="${L('journey/')}"${cur('journey')}>Research journey</a>
-      <a href="${L('designs/')}"${cur('designs')}>Study designs</a>
-      <a href="${L('systematic-review/')}"${cur('sr')}>Systematic reviews</a>
-      <a href="${L('reporting-guidelines/')}"${cur('guidelines')}>Reporting guidelines</a>
-      <a href="${L('tools/')}"${cur('tools')}>Tools</a>
-      <a href="${L('guides/')}"${cur('guides')}>Guides</a>
-      <a href="${L('team/')}"${cur('team')}>Team</a>
-      <a href="${L('search/')}"${cur('search')} class="nav-search" aria-label="Search the guide">${icon.search}<span>Search</span></a>
-      <a class="pill-dark" href="${L('journey/' + journey.steps[0].slug + '/')}">Start step 01</a>
+      ${navItems.map(([k, href, label, ic]) => `<a href="${L(href)}"${cur(k)} title="${label}">${icon[ic]}<span class="nl">${label}</span></a>`).join('\n      ')}
     </nav>
+    <div class="tools">
+      <a class="round" href="${L('search/')}"${cur('search')} aria-label="Search the guide" title="Search">${icon.search}</a>
+      <button class="round" type="button" data-theme-toggle aria-pressed="false" aria-label="Dark theme" title="Light or dark">${icon.theme}</button>
+    </div>
   </div>
-  ${meter}
 </header>
+${meter}
 <main id="main">
 ${body}
 </main>
@@ -169,10 +169,11 @@ ${body}
   <div class="wrap">
     <div class="footer-row">
       <div>
-        <a class="brand" href="${L('')}">${icon.logo}<span>${esc(site.wordmark)}<span class="dot">.</span></span></a>
+        <a class="brand" href="${L('')}"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">${esc(site.wordmark)}</span></a>
         <p class="muted">${esc(site.footerLine)}</p>
       </div>
       <nav aria-label="Guides"><span class="k">Guides</span>
+        <a href="${L('library/')}">Library</a>
         <a href="${L('journey/')}">Research journey</a>
         <a href="${L('systematic-review/')}">Systematic review pathway</a>
         <a href="${L('designs/')}">Study designs</a>
@@ -204,14 +205,10 @@ ${body}
 }
 
 const plain = (h) => h.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
-const up = (n, tail) => { const r = (n ? '../'.repeat(n) : './') + tail; return EXPLICIT && r.endsWith('/') ? r + 'index.html' : r; };
 function write(path, html) {
   if (path && path !== 'search' && lastLayout) searchDocs.push({ p: path + '/', t: lastLayout.title || 'Home', d: lastLayout.description || '', x: plain(lastLayout.body).slice(0, 6000) });
   lastLayout = null;
-  const d = path ? path.split('/').length : 0;
-  const here = path ? path + '/' : '';
-  html = html.replaceAll('__TO_BEGINNER__', PRO() ? up(d + 1, here) : up(d, here)).replaceAll('__TO_PRO__', PRO() ? up(d, here) : up(d, 'pro/' + here));
-  const file = join(out, PREFIX(), path, 'index.html');
+  const file = join(out, path, 'index.html');
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, html);
 }
@@ -257,7 +254,7 @@ function fitNote(d, pw, i, depth, where) {
   if (!e) return `<div class="fit-note k-as" data-fit-for="${d.slug}" hidden><span class="fit-chip">Applies</span><div><strong>Do this step as written.</strong>${awayLine}</div></div>`;
   if (e[0] === 'change') return `<div class="fit-note k-change" data-fit-for="${d.slug}" hidden><span class="fit-chip">Changes</span><div><strong>For you this step is: ${esc(e[1])}</strong><p>${inline(e[2], depth, where)}</p>${awayLine}</div></div>`;
   const j = nextApplying(d.slug, pw, i);
-  const go = j === null ? '' : `<a class="btn btn-dark btn-sm" href="${rel(`${pw.base}/${pw.steps[j].slug}/`, depth)}">Go to step ${String(j + 1).padStart(2, '0')}, the next one you need ${icon.right}</a>`;
+  const go = j === null ? '' : `<a class="btn btn-dark btn-sm" href="${rel(`${pw.base}/${pw.steps[j].slug}/`, depth)}">Go to step ${no(pw, j)}, the next one you need ${icon.right}</a>`;
   const head = e[0] === 'skip' ? 'You can skip this step.' : 'This step is optional for you.';
   return `<div class="fit-note k-${e[0]}" data-fit-for="${d.slug}" hidden><span class="fit-chip">${fitKinds[e[0]].label}</span><div><strong>${head}</strong><p>${inline(e[1], depth, where)}</p>${go ? `<div class="btns">${go}</div>` : ''}${awayLine}</div></div>`;
 }
@@ -273,7 +270,7 @@ function fitList(d, depth, where) {
   const rows = pw.steps.map((st, i) => {
     const e = fitOf(d.slug, pw.base, st.slug), k = e ? e[0] : 'as';
     n[k]++;
-    const num = String(i + 1).padStart(2, '0');
+    const num = no(pw, i);
     const link = `<a href="${rel(`${pw.base}/${st.slug}/`, depth)}">${esc(st.title)}</a>`;
     const what = !e ? '' : e[0] === 'change' ? `<span class="fit-new">${esc(e[1])}</span>` : `<span class="fit-why">${inline(e[1], depth, where)}</span>`;
     return `<li class="fit-li k-${k}"><span class="n">${num}</span><span class="fit-chip">${k === 'as' ? 'Applies' : fitKinds[k].label}</span><span class="fit-t">${link}${what}</span></li>`;
@@ -305,16 +302,15 @@ function evidenceSection(d, depth) {
   const t = tierOf(d.slug);
   const off = pyramid.off.find((o) => o.design === d.slug);
   if (t < 0 && !off) { errors.push(`Design ${d.slug} is neither on the pyramid nor listed off it`); return null; }
-  const notes = PRO() ? pyramid.pro : pyramid.beginner;
   const inner = t >= 0
-    ? `<p>On the usual evidence pyramid, ${esc(d.name.toLowerCase())} ${pyramid.tiers[t].designs.length > 1 ? 'share' : 'sits on'} level ${t + 1} of ${pyramid.tiers.length}, counting from the top.</p>${pyramidHtml(depth, d.slug)}<p class="small soft">${esc(notes[PRO() ? 0 : 2])} <a href="${rel('designs/', depth)}#pyramid">The full pyramid</a>.</p>`
+    ? `<p>On the usual evidence pyramid, ${esc(d.name.toLowerCase())} ${pyramid.tiers[t].designs.length > 1 ? 'share' : 'sits on'} level ${t + 1} of ${pyramid.tiers.length}, counting from the top.</p>${pyramidHtml(depth, d.slug)}<p class="small soft">${esc(pyramid.beginner[2])} <a href="${rel('designs/', depth)}#pyramid">The full pyramid</a>.</p>`
     : `<p><strong>Not on the pyramid.</strong> ${esc(off.why)}</p><p class="small soft">The pyramid ranks designs for questions about treatments and causes. <a href="${rel('designs/', depth)}#pyramid">See where the others sit</a>.</p>`;
   return section('evidence', 'How strong is its evidence?', inner, '', 'closed', t >= 0 ? `level ${t + 1} of ${pyramid.tiers.length}` : 'its own scale');
 }
 function pubmedSection(d, depth) {
   const f = pubmedFilters[d.slug];
   if (!f) { errors.push(`No PubMed filter for ${d.slug}`); return null; }
-  return section('find-studies', 'Find published examples', `<form class="pubmed" data-pubmed="${esc(f.f)}" novalidate><label class="f"><span>Your topic (optional)</span><input type="text" name="topic" placeholder="e.g. asthma in children" autocomplete="off"></label><span class="k">The PubMed search</span><code class="pubmed-q" data-pubmed-q>${esc(f.f)}</code><div class="btns"><a class="btn btn-dark btn-sm" data-pubmed-link href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(f.f)}" target="_blank" rel="noopener">Search PubMed ${icon.arrow}</a></div><p class="small soft">${esc(f.note)} Read two or three published ${esc(d.name.toLowerCase())}${/s$/.test(d.name) ? '' : 's'} in your field before you design your own: you will see what reviewers expect.</p></form>`, '', PRO() ? 'closed' : 'open', 'opens PubMed');
+  return section('find-studies', 'Find published examples', `<form class="pubmed" data-pubmed="${esc(f.f)}" novalidate><label class="f"><span>Your topic (optional)</span><input type="text" name="topic" placeholder="e.g. asthma in children" autocomplete="off"></label><span class="k">The PubMed search</span><code class="pubmed-q" data-pubmed-q>${esc(f.f)}</code><div class="btns"><a class="btn btn-dark btn-sm" data-pubmed-link href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(f.f)}" target="_blank" rel="noopener">Search PubMed ${icon.arrow}</a></div><p class="small soft">${esc(f.note)} Read two or three published ${esc(d.name.toLowerCase())}${/s$/.test(d.name) ? '' : 's'} in your field before you design your own: you will see what reviewers expect.</p></form>`, '', 'open', 'opens PubMed');
 }
 const templatesFor = {};
 for (const t of templates) for (const k of t.steps) (templatesFor[k] ||= []).push(t);
@@ -353,21 +349,15 @@ function instructionsHtml(items, idPrefix, exampleList, depth, where) {
 }
 
 // ---------- version helpers ----------
-const termScripts = () => (PRO() ? [] : ['assets/terms-data.js', 'assets/terms.js']);
+const termScripts = () => ['assets/terms-data.js', 'assets/terms.js'];
 const itemChip = (it) => `<li class="item-chip"><span class="g">${esc(it.g)}${it.n !== '' ? ` ${esc(String(it.n))}` : ''}</span><span>${esc(it.t)}</span></li>`;
-function proFastTrack(key, depth) {
-  const p = proSteps[key];
-  if (!p) { errors.push(`No Pro notes for ${key}`); return null; }
-  const hasConsort = p.items.some((it) => it.g === 'CONSORT 2010');
-  return { id: 'fast', title: 'Fast track', html: `<section class="block card fast" id="fast"><div class="fast-grid"><div><span class="k">Decide</span><ol class="decide">${p.decide.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div><div><span class="k">Reporting items this step feeds</span><ul class="items" role="list">${p.items.map(itemChip).join('')}</ul>${hasConsort ? `<p class="small soft">${esc(proNotes.consort)}</p>` : ''}<a class="more" href="${rel('reporting-guidelines/', depth)}">Which guideline fits ${icon.right}</a></div></div></section>` };
-}
 const exampleFor = (pw) => examples.find((e) => e.pathway === pw.base);
 function exampleLinkSection(pw, s, depth) {
   const ex = exampleFor(pw);
   const st = ex?.steps[s.slug];
   if (!st) { errors.push(`No worked example for ${pw.base}/${s.slug}`); return null; }
   const href = `${rel(`examples/${ex.slug}/`, depth)}#${s.slug}`;
-  const x = section('example', 'What did a real team do here?', `<div class="example-link"><span class="k">Worked example · ${esc(ex.label)}</span><p><strong>${inline(st.decided, depth, `example link ${s.slug}`)}</strong></p>${PRO() ? '' : `<p class="small soft">${esc(ex.title)}. Made up, to show what this step looks like when you do it.</p>`}<a class="more" href="${href}">See it in the example ${icon.right}</a></div>`, '', 'closed', ex.label);
+  const x = section('example', 'What did a real team do here?', `<div class="example-link"><span class="k">Worked example · ${esc(ex.label)}</span><p><strong>${inline(st.decided, depth, `example link ${s.slug}`)}</strong></p><p class="small soft">${esc(ex.title)}. Made up, to show what this step looks like when you do it.</p><a class="more" href="${href}">See it in the example ${icon.right}</a></div>`, '', 'closed', ex.label);
   return x;
 }
 
@@ -381,73 +371,78 @@ const fmtWeeks = ([lo, hi]) => {
   if (lo === hi) return one(lo);
   return lo < 1 ? `half a week to ${one(hi)}` : `${lo} to ${hi} weeks`;
 };
-function planSection(pw, i, depth, where) {
-  const s = pw.steps[i], key = `${pw.base}/${s.slug}`, k = kit[key];
-  if (!k) { errors.push(`No plan for ${key}`); return null; }
-  if (!k.rubric?.length || !k.ask || !k.weeks) errors.push(`Incomplete plan kit for ${key}`);
-  for (const [m] of k.must || []) if (!kit[m]) errors.push(`Unknown prerequisite ${m} in ${key}`);
-  const hasQ = k.plan.some((p) => p.q);
-  const items = k.plan.map((p, j) => {
+// The one list on a step page. Each subtask has a tick, a box for the work and an owner.
+// A step is done when every subtask is ticked: that is the only meaning of "done" on the site.
+const subIds = (key) => (kit[key]?.subtasks || []).map((x) => x.id);
+function subtaskSection(pw, i, depth, where) {
+  const s = pw.steps[i], key = `${pw.base}/${s.slug}`, k = kit[key], n = no(pw, i);
+  if (!k) { errors.push(`No subtasks for ${key}`); return null; }
+  if (!k.subtasks?.length || !k.ask || !k.weeks || !k.output?.name || !k.output?.d) { errors.push(`Incomplete kit for ${key}`); return null; }
+  if (k.subtasks.length < 6 || k.subtasks.length > 10) errors.push(`${key} has ${k.subtasks.length} subtasks; it needs 6 to 10`);
+  const seen = new Set();
+  const order = pw.steps.map((x) => `${pw.base}/${x.slug}`);
+  for (const [m] of k.must || []) { if (!kit[m]) errors.push(`Unknown prerequisite ${m} in ${key}`); else if (order.indexOf(m) < 0 || order.indexOf(m) >= i) errors.push(`${key} depends on ${m}, which is not an earlier step`); }
+  const hasQ = k.subtasks.some((p) => p.q);
+  const items = k.subtasks.map((p, j) => {
+    if (!p.id || !/^[a-z][a-z0-9-]*$/.test(p.id) || seen.has(p.id)) errors.push(`Bad or repeated subtask id "${p.id}" in ${key}`);
+    seen.add(p.id);
+    if (!p.t || !p.d || !p.box || !KINDS.includes(p.k)) errors.push(`Subtask ${p.id} in ${key} needs k, t, d and box`);
     if (p.q && !SEARCH_BASE[p.in]) errors.push(`Unknown search target ${p.in} in ${key}`);
-    if (p.url && !/^https:\/\//.test(p.url)) errors.push(`Non-https plan link in ${key}`);
+    if (p.url && !/^https:\/\//.test(p.url)) errors.push(`Non-https subtask link in ${key}`);
+    const w = `${where} subtask ${p.id}`;
     const extra = p.q
-      ? `<span class="plan-q"><code data-q="${esc(p.q)}">${esc(p.q.replaceAll('{topic}', 'your topic'))}</code><a class="btn btn-ghost btn-sm" data-q-link="${p.in}" href="${SEARCH_BASE[p.in]}" target="_blank" rel="noopener">Search ${SEARCH_NAME[p.in]} ${icon.arrow}</a></span>`
-      : p.url ? `<span class="plan-q"><a class="btn btn-ghost btn-sm" href="${p.url}" target="_blank" rel="noopener">Open ${esc(p.label)} ${icon.arrow}</a></span>` : '';
-    return `<li class="plan-item"><label class="plan-row"><input type="checkbox" data-plan-i="${j}"><span class="num" aria-hidden="true">${j + 1}</span><span class="plan-k k-${p.k.toLowerCase()}">${esc(p.k)}</span><span class="plan-t">${inline(p.t, depth, where)}</span></label>${extra}</li>`;
-  }).join('');
-  const output = (s.facts || []).find((f) => f.k === 'Output');
+      ? `<p class="plan-q"><code data-q="${esc(p.q)}">${esc(p.q.replaceAll('{topic}', 'your topic'))}</code><a class="btn btn-ghost btn-sm" data-q-link="${p.in}" href="${SEARCH_BASE[p.in]}" target="_blank" rel="noopener">Search ${SEARCH_NAME[p.in]} ${icon.arrow}</a></p>`
+      : p.url ? `<p class="plan-q"><a class="btn btn-ghost btn-sm" href="${p.url}" target="_blank" rel="noopener">Open ${esc(p.label)} ${icon.arrow}</a></p>` : '';
+    const title = p.t.replace(/\.\s*$/, '');
+    return `<li class="sub" data-sub="${p.id}" id="sub-${p.id}">
+  <div class="sub-top"><label class="sub-tick"><input type="checkbox" data-sub-done><span class="sr">Done: ${esc(title.replace(/[*[\]]/g, '').replace(/\(@?[^)]*\)/g, ''))}</span></label><span class="sub-n">${n}.${j + 1}</span><div class="sub-main"><span class="plan-k k-${p.k.toLowerCase()}">${esc(p.k)}</span><h3>${inline(title, depth, w)}</h3></div></div>
+  <details class="qhelp sub-how"><summary>How?</summary><div class="qhelp-body"><p>${inline(p.d, depth, w)}</p>${p.ex ? `<p class="do-ex"><span class="k">Example</span><span>${inline(p.ex, depth, w)}</span></p>` : ''}</div></details>${extra}
+  <div class="sub-fields"><label class="f sub-box"><span>${esc(p.box)}</span><textarea rows="2" data-sub-text></textarea></label><label class="f sub-owner"><span>Owner</span><input type="text" data-sub-owner list="sub-owners" autocomplete="off" placeholder="Who does this"></label></div>
+</li>`;
+  }).join('\n');
   const next = pw.steps[i + 1];
-  const nextHtml = next ? ` Next: <a href="${rel(`${pw.base}/${next.slug}/`, depth)}">Step ${String(i + 2).padStart(2, '0')}, ${esc(next.title)}</a>.` : '';
-  const inner = `<div class="plan" data-plan-box="${key}" data-total="${k.plan.length}">
-${qhelp('How does this plan work?', `<p>Do these in order and tick each one when it is done. Your ticks count toward this step on the meter and shorten the time left.${PRO() ? '' : ' Lost? Use <a href="' + rel('where-am-i/', depth) + '">Where am I?</a> to find your step.'}</p>`)}
+  const nextHtml = next ? `<a class="btn btn-dark btn-sm" href="${rel(`${pw.base}/${next.slug}/`, depth)}">Next: step ${no(pw, i + 1)}, ${esc(next.short)} ${icon.right}</a>` : '';
+  const data = { step: `${pw.name}, step ${n}: ${s.title}`, output: k.output.name, subs: k.subtasks.map((p) => ({ id: p.id, t: p.t.replace(/[*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'), box: p.box })) };
+  const html = `<section class="block card subs" id="subtasks" data-subs="${key}" aria-labelledby="subs-h">
+<div class="subs-head"><div><span class="k">Step ${n} · ${k.subtasks.length} subtasks</span><h2 id="subs-h">What to do in this step</h2></div><span class="subs-count" data-subs-count role="status">0 of ${k.subtasks.length} done</span></div>
+<div class="subs-out"><span class="k">This step makes</span><p><strong>${esc(k.output.name)}.</strong> ${inline(k.output.d, depth, where)}</p></div>
+${qhelp('How does this list work?', `<p>Do the subtasks in order. Write the work in each box, put a name on it, and tick it when it is done. The step is done when every subtask is ticked. Everything is saved in this browser; save a copy from <a href="${rel('progress/', depth)}#project-file">Progress</a>.</p>`)}
 ${hasQ ? `<label class="f plan-topic"><span>Your topic, used in the searches below</span><input type="text" data-topic placeholder="e.g. asthma in children" autocomplete="off"></label>` : ''}
-<ol class="plan-list" role="list">${items}</ol>
-<div class="plan-foot"><span class="plan-count" data-plan-count>0 of ${k.plan.length} done</span><span class="plan-time" data-time-left data-weeks="${k.weeks.join(',')}">Typical time: ${esc(fmtWeeks(k.weeks))}</span></div>
-${output ? `<p class="small plan-done"><strong>Done when you have:</strong> ${inline(output.v, depth, where)}.${nextHtml}</p>` : ''}
-</div>`;
-  return section('plan', 'Your plan for this step', inner, '', 'open', `${k.plan.length} actions`);
-}
-function workSection(pw, i, depth, where) {
-  const s = pw.steps[i], key = `${pw.base}/${s.slug}`, k = kit[key];
-  if (!k) return null;
-  const n = String(i + 1).padStart(2, '0');
-  const crit = k.rubric.map((r, j) => `<div class="crit" data-crit="${j}"><p class="crit-c"><span class="n">${j + 1}</span>${esc(r.c)}</p><div class="seg" role="radiogroup" aria-label="Criterion ${j + 1}">${[['0', 'Not yet'], ['1', 'Partly'], ['2', 'Yes']].map(([v, l]) => `<label><input type="radio" name="wr${j}" value="${v}"><span>${l}</span></label>`).join('')}</div></div>`).join('');
-  const inner = `<div class="work" data-work="${key}" data-step="${esc(pw.name)}, step ${n}: ${esc(s.title)}">
-${qhelp('How does scoring work?', `<p>Add what you did, then score it against the ${k.rubric.length} criteria. You get a score, the specific fixes and the time it takes off your plan. It is saved in this browser; save it to Google Drive from <a href="${rel('progress/', depth)}#project-file">My progress</a>.</p>`)}
-<label class="f"><span>What you have done</span><textarea name="text" rows="5" placeholder="Paste your draft, or describe what you did and what is left."></textarea></label>
-<label class="f"><span>Link to your file (optional)</span><input type="url" name="link" placeholder="https://docs.google.com/…" autocomplete="off"></label>
-<fieldset class="rubric"><legend>Score your work</legend>${crit}</fieldset>
-<div class="work-out" data-work-out aria-live="polite"></div>
-<div class="btns"><button type="button" class="btn btn-dark btn-sm" data-work-ai>Copy a review request for Claude</button><button type="button" class="btn btn-line btn-sm" data-work-clear>Clear this step</button></div>
+<ol class="sub-list" role="list">
+${items}
+</ol>
+<datalist id="sub-owners"></datalist>
+<div class="subs-foot"><span class="plan-time" data-time-left data-weeks="${k.weeks.join(',')}">Typical time: ${esc(fmtWeeks(k.weeks))}</span></div>
+<div class="subs-done" data-subs-done hidden><span class="tick">${tickSvg}</span><div><strong>Step ${n} is done.</strong><span class="small">Every subtask is ticked. You have: ${esc(k.output.name)}.</span></div>${nextHtml}</div>
+<div class="subs-legacy" data-subs-legacy hidden><span class="k">Your earlier notes for this step</span><p class="small soft">Written in the old work box. Copy what you need into the boxes above.</p><pre data-subs-legacy-text></pre></div>
+<div class="btns"><button type="button" class="btn btn-line btn-sm" data-subs-ai>Copy a review request for Claude</button><button type="button" class="btn btn-ghost btn-sm" data-print>Print this step</button><button type="button" class="btn btn-ghost btn-sm" data-subs-clear>Clear this step</button></div>
 <p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div>
-<script type="application/json" data-rubric>${JSON.stringify(k.rubric).replace(/</g, '\\u003c')}</script>
-</div>`;
-  return section('your-work', 'Your work and score', inner, '', PRO() ? 'closed' : 'open', `${k.rubric.length} criteria`);
+<script type="application/json" data-subs-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+</section>`;
+  return { id: 'subtasks', title: 'Subtasks', html };
+}
+const KINDS = ['Do', 'Search', 'Write', 'Check', 'Ask'];
+function detailSection(key, depth) {
+  const p = detailSteps[key];
+  if (!p) { errors.push(`No detail notes for ${key}`); return null; }
+  const hasConsort = p.items.some((it) => /^CONSORT/.test(it.g));
+  return closed('more-detail', 'More detail: what to decide, and what it reports', `<div class="fast-grid"><div><span class="k">Decide</span><ol class="decide">${p.decide.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div><div><span class="k">Reporting items this step feeds</span><ul class="items" role="list">${p.items.map(itemChip).join('')}</ul>${hasConsort ? `<p class="small soft">${esc(detailNotes.consort)}</p>` : ''}<a class="more" href="${rel('reporting-guidelines/', depth)}">Which guideline fits ${icon.right}</a></div></div>`, plural(p.decide.length, 'decision', 'decisions'));
 }
 
 function stepPage(pw, i) {
   const s = pw.steps[i];
   const depth = 2;
   const where = `${pw.base}/${s.slug}`;
-  const n = String(i + 1).padStart(2, '0');
-  const sections = [];
-
-  if (s.actions?.length) {
-    const output = (s.facts || []).find((f) => f.k === 'Output');
-    sections.push(guidelineHtml({ heading: `Step ${n} at a glance`, items: s.actions, idPrefix: 'do', detailTitle: 'What to do', doneLabel: "You're done when you have", doneValue: output?.v, after: s.checklist?.length ? `Then tick the <a href="#checklist">checklist</a> to mark this step done.` : '', depth, where, hasExamples: !!actionExamples[`${pw.base}/${s.slug}`] }));
-  }
+  const n = no(pw, i);
   const key = `${pw.base}/${s.slug}`;
+  if (s.actions || s.checklist) errors.push(`${key} still has actions or a checklist; they belong in the subtask list`);
   const stepTools = toolEmbeds(key, depth);
   const S = {};
-  if (s.why?.length) S.why = section('why', 'Why does this step matter?', `<div class="prose">${s.why.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`, '', 'closed', plural(s.why.length, 'paragraph', 'paragraphs'));
-  if (s.actions?.length) {
-    const exList = actionExamples[`${pw.base}/${s.slug}`];
-    if (!exList) errors.push(`No action examples for ${pw.base}/${s.slug}`);
-    S.do = section('do', 'What to do, step by step', instructionsHtml(s.actions, 'do', exList, depth, where));
-  }
+  S.subs = subtaskSection(pw, i, depth, where);
+  S.why = section('why', 'Why does this step matter?', `<div class="prose"><p>${inline(s.lede, depth, where)}</p>${(s.why || []).map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`, '', 'closed', plural((s.why || []).length + 1, 'paragraph', 'paragraphs'));
   if (s.insights?.length) S.insights = closed('insights', 'What do experienced researchers know?', `<div class="insights">${s.insights.map((a) => `<div class="insight"><strong>${inline(a.t, depth, where)}</strong><p>${inline(a.d, depth, where)}</p></div>`).join('')}</div>`, plural(s.insights.length, 'insight', 'insights'));
   if (s.tips?.length) S.tips = closed('tips', 'Any quick tips?', list(s.tips, 'ticks prose', depth, where), plural(s.tips.length, 'tip', 'tips'));
-  if (s.pitfalls?.length) S.mistakes = section('mistakes', 'What mistakes should I avoid?', list(s.pitfalls, `ticks crosses prose${PRO() ? ' compact' : ''}`, depth, where), '', 'closed', plural(s.pitfalls.length, 'mistake', 'mistakes'));
+  if (s.pitfalls?.length) S.mistakes = section('mistakes', 'What mistakes should I avoid?', list(s.pitfalls, 'ticks crosses prose', depth, where), '', 'closed', plural(s.pitfalls.length, 'mistake', 'mistakes'));
   if (s.designNotes?.length) {
     const rows = s.designNotes.map((dn) => {
       const d = designBySlug[dn.design];
@@ -457,38 +452,27 @@ function stepPage(pw, i) {
     }).join('');
     S.byDesign = closed('by-design', 'What changes for my study design?', `<p class="my-design-hint soft" data-my-design-hint></p><div class="design-notes">${rows}</div>`, plural(s.designNotes.length, 'design', 'designs'));
   }
-  if (s.checklist?.length) {
-    const items = s.checklist.map((t, k) => `<li><label><input type="checkbox" data-i="${k}"><span>${inline(t, depth, where)}</span></label></li>`).join('');
-    S.checklist = section('checklist', 'Before you move on', `<div class="checklist" data-key="${pw.base}/${s.slug}" data-total="${s.checklist.length}"><p class="soft small">Tick what is true. All ticked marks this step done.</p><ul class="checks prose">${items}</ul><div class="check-foot"><span class="check-count" aria-live="polite">${s.checklist.length} items</span><span class="btns"><button type="button" class="btn btn-ghost btn-sm" data-print>Print this step</button><button type="button" class="btn btn-line btn-sm" data-check-clear>Clear ticks</button></span></div></div>`);
-  }
   if (s.refs?.length) S.refs = section('references', 'Where does this come from?', refsHtml(s.refs, depth, where), '', 'closed', plural(s.refs.length, 'source', 'sources'));
   S.example = exampleLinkSection(pw, s, depth);
-  S.plan = planSection(pw, i, depth, where);
-  S.work = workSection(pw, i, depth, where);
+  S.detail = detailSection(key, depth);
   if (templatesFor[key]) S.templates = closed('templates', 'Is there a template for this?', templatesFor[key].map((t) => tplHtml(t, where, depth)).join('') + `<p class="small soft">All templates are on the <a href="${rel('templates/', depth)}">templates page</a>.</p>`, plural(templatesFor[key].length, 'template', 'templates'));
-  if (PRO()) {
-    const fast = proFastTrack(key, depth);
-    if (fast) sections.unshift(fast);
-    sections.push(S.plan, S.do, ...stepTools.sections, S.templates, S.work, S.checklist, S.mistakes, S.refs, S.example, S.why, S.insights, S.tips, S.byDesign);
-  } else {
-    sections.push(S.plan, S.do, S.example, ...stepTools.sections, S.templates, S.work, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.checklist, S.refs);
-  }
-  for (let k = sections.length - 1; k >= 0; k--) if (!sections[k]) sections.splice(k, 1);
+  const sections = [S.subs, ...stepTools.sections, S.templates, S.example, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.detail, S.refs].filter(Boolean);
 
   const prev = i > 0 ? pw.steps[i - 1] : null;
   const next = i < pw.steps.length - 1 ? pw.steps[i + 1] : null;
-  const pager = `<nav class="pager" aria-label="Step navigation">${prev ? `<a class="prev" href="${rel(`${pw.base}/${prev.slug}/`, depth)}"><span class="k">← Step ${String(i).padStart(2, '0')}</span><strong>${esc(prev.title)}</strong></a>` : ''}${next ? `<a class="next" href="${rel(`${pw.base}/${next.slug}/`, depth)}"><span class="k">Step ${String(i + 2).padStart(2, '0')} →</span><strong>${esc(next.title)}</strong></a>` : (pw.after ? `<a class="next" href="${rel(pathFor(pw.after.href), depth)}"><span class="k">Next →</span><strong>${esc(pw.after.label)}</strong></a>` : '')}</nav>`;
+  const pager = `<nav class="pager" aria-label="Step navigation">${prev ? `<a class="prev" href="${rel(`${pw.base}/${prev.slug}/`, depth)}"><span class="k">← Step ${no(pw, i - 1)}</span><strong>${esc(prev.title)}</strong></a>` : ''}${next ? `<a class="next" href="${rel(`${pw.base}/${next.slug}/`, depth)}"><span class="k">Step ${no(pw, i + 1)} →</span><strong>${esc(next.title)}</strong></a>` : (pw.after ? `<a class="next" href="${rel(pathFor(pw.after.href), depth)}"><span class="k">Next →</span><strong>${esc(pw.after.label)}</strong></a>` : '')}</nav>`;
 
-  const facts = (s.facts || []).map((f) => `<div class="fact"><span class="k">${esc(f.k)}</span><span class="v">${inline(f.v, depth, where)}</span></div>`).join('');
+  const facts = (s.facts || []).filter((f) => f.k !== 'Output').map((f) => `<div class="fact"><span class="k">${esc(f.k)}</span><span class="v">${inline(f.v, depth, where)}</span></div>`).join('');
+  const outFact = (s.facts || []).find((f) => f.k === 'Output');
+  if (outFact && kit[key] && outFact.v !== kit[key].output.name) errors.push(`${key}: the Output fact "${outFact.v}" is not the step's output "${kit[key].output.name}"`);
 
   const body = `
 <div class="wrap">
   <div class="page-head">
     <div class="crumbs"><a href="${rel('', depth)}">Home</a> / <a href="${rel(`${pw.base}/`, depth)}">${esc(pw.name)}</a> / Step ${n}</div>
-    <div class="eyebrow">Step ${n} of ${pw.steps.length} · ${esc(pw.name)}${phaseOf(pw, i) ? ` · <span class="phase-tag">Phase: ${esc(phaseOf(pw, i).name)}</span>` : ''}</div>
-    <p class="read-time small soft">About ${readTime(sections.map((x) => x.html).join(' '))} min to read</p>
+    <div class="eyebrow">Step ${n} · ${esc(pw.name)}${phaseOf(pw, i) ? ` · <span class="phase-tag">Phase: ${esc(phaseOf(pw, i).name)}</span>` : ''}</div>
     <h1>${esc(s.title)}</h1>
-    <p class="lede">${inline(s.lede, depth, where)}</p>
+    <p class="lede">${inline(s.summary, depth, where)}</p>
     ${facts ? `<div class="facts">${facts}</div>` : ''}
     ${fitBox(pw, i, depth, where)}
     <aside class="team-box card flat" data-team-step-box="${pw.base}/${s.slug}" data-team-title="step ${n} (${esc(s.title)})" hidden aria-label="Your team on this step"><div class="team-box-head"><span class="eyebrow">Your team</span><a class="small" data-team-link href="${rel('team/', depth)}">Open the team page</a></div><div data-team-box-body></div><p class="tool-status" data-team-status role="status"></p></aside>
@@ -502,7 +486,10 @@ function stepPage(pw, i) {
 }
 
 // ---------- pathway overview ----------
-const tileFor = (pw, s, i, depth) => `<a class="tile" data-key="${pw.base}/${s.slug}" href="${rel(`${pw.base}/${s.slug}/`, depth)}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span></a>`;
+const tileFor = (pw, s, i, depth) => {
+  const key = `${pw.base}/${s.slug}`, k = kit[key], ph = phaseOf(pw, i);
+  return `<a class="tile stepc" data-key="${key}" href="${rel(`${key}/`, depth)}"><span class="stepc-top"><span class="n">Step ${no(pw, i)}</span>${ph ? `<span class="tagp">${esc(ph.name)}</span>` : ''}</span><span class="stepc-text"><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span><span class="stepc-meter"><span class="ring" data-ring>0</span><span><span class="sm" data-sub-line>${k?.subtasks?.length || 0} subtasks</span><span class="stepc-status" data-step-status>Not started</span></span></span><span class="stepc-out"><span class="sm">Makes</span>${esc(k?.output?.name || '')}</span></a>`;
+};
 { let at = 1; for (const ph of phases) { if (ph.from !== at) errors.push(`Phase ${ph.name} should start at step ${at}`); at = ph.to + 1; } if (at !== journey.steps.length + 1) errors.push('Phases do not cover every journey step'); }
 function pathwayOverview(pw) {
   const depth = 1;
@@ -515,11 +502,11 @@ function pathwayOverview(pw) {
     <div class="eyebrow">${esc(pw.eyebrow)}</div>
     <h1>${esc(pw.title)}</h1>
     <p class="lede">${inline(pw.lede, depth, where)}</p>
-    <div class="btns"><a class="btn btn-dark" href="${rel(`${pw.base}/${pw.steps[0].slug}/`, depth)}">Start at step 01 ${icon.arrow}</a></div>
+    <div class="btns"><a class="btn btn-dark" href="${rel(`${pw.base}/${pw.steps[0].slug}/`, depth)}">Start at step ${no(pw, 0)} ${icon.arrow}</a></div>
     <div class="fit-box fit-box-sm" data-fit-box><div class="fit-row">${fitSelect()}<p class="fit-sum small soft" data-fit-sum>Pick your study design and the steps that change or drop out for it are marked below.</p></div></div>
-    <div class="progress" data-pw="${pw.base}" data-total="${pw.steps.length}"><div class="bar"><span></span></div><p class="progress-text small soft">Tick the checklist at the end of each step and your progress shows here. It is saved in this browser only.</p><button type="button" class="btn btn-ghost btn-sm" data-reset="${pw.base}" hidden>Reset progress</button></div>
+    <div class="progress" data-pw="${pw.base}" data-total="${pw.steps.length}"><div class="bar"><span></span></div><p class="progress-text small soft">Tick the subtasks on each step and your progress shows here. A step is done when every subtask is ticked. It is saved in this browser only.</p><button type="button" class="btn btn-ghost btn-sm" data-reset="${pw.base}" hidden>Reset progress</button></div>
   </div>
-  ${pw.base === 'journey' ? `<section class="section tight phases" id="phases"><h2 class="sr">The five phases</h2>${phases.map((ph, k) => `<div class="phase card flat"><div class="phase-head"><span class="k">Phase ${k + 1} · Steps ${String(ph.from).padStart(2, '0')}${ph.to > ph.from ? `–${String(ph.to).padStart(2, '0')}` : ''}</span><h3>${esc(ph.name)}</h3><p>${esc(ph.d)}</p><p class="small"><strong>Milestone:</strong> ${esc(ph.milestone)}</p></div><div class="grid tiles">${pw.steps.slice(ph.from - 1, ph.to).map((st, j) => tileFor(pw, st, ph.from - 1 + j, depth)).join('')}</div></div>`).join('')}</section>` : `<section class="section tight">
+  ${pw.base === 'journey' ? `<section class="section tight phases" id="phases"><h2 class="sr">The phases</h2>${phases.map((ph, k) => `<div class="phase card flat"><div class="phase-head"><span class="k">Phase ${k + 1} · Steps ${no(pw, ph.from - 1)}${ph.to > ph.from ? ` to ${no(pw, ph.to - 1)}` : ''}</span><h3>${esc(ph.name)}</h3><p>${esc(ph.d)}</p><p class="small"><strong>Milestone:</strong> ${esc(ph.milestone)}</p></div><div class="grid tiles">${pw.steps.slice(ph.from - 1, ph.to).map((st, j) => tileFor(pw, st, ph.from - 1 + j, depth)).join('')}</div></div>`).join('')}</section>` : `<section class="section tight">
     <div class="grid tiles">${tiles}</div>
   </section>`}
   <p class="small soft">Already started, or worked out of order? <a href="${rel('where-am-i/', depth)}">Find where you are</a>, then plan your dates with the <a href="${rel('tools/timeline/', depth)}">timeline planner</a>. Both count the work you have done.</p>
@@ -547,9 +534,9 @@ function designPage(d) {
   if (d.biases?.length) sections.push(section('bias', 'What can bias it?', `<div class="design-notes">${d.biases.map((b) => `<div class="design-note"><div class="d">${esc(b.t)}</div><p>${inline(b.d, depth, where)}</p></div>`).join('')}</div>`, '', 'closed', plural(d.biases.length, 'bias', 'biases')));
   if (d.insights?.length) sections.push(closed('insights', 'What do experienced researchers know?', `<div class="insights">${d.insights.map((a) => `<div class="insight"><strong>${inline(a.t, depth, where)}</strong><p>${inline(a.d, depth, where)}</p></div>`).join('')}</div>`, plural(d.insights.length, 'insight', 'insights')));
   if (d.tips?.length) sections.push(closed('tips', 'Any quick tips?', list(d.tips, 'ticks prose', depth, where), plural(d.tips.length, 'tip', 'tips')));
-  if (d.pitfalls?.length) sections.push(section('mistakes', 'What mistakes should I avoid?', list(d.pitfalls, `ticks crosses prose${PRO() ? ' compact' : ''}`, depth, where), '', 'closed', plural(d.pitfalls.length, 'mistake', 'mistakes')));
+  if (d.pitfalls?.length) sections.push(section('mistakes', 'What mistakes should I avoid?', list(d.pitfalls, 'ticks crosses prose', depth, where), '', 'closed', plural(d.pitfalls.length, 'mistake', 'mistakes')));
   if (!selfTests[d.slug]) errors.push(`No self-test for ${d.slug}`);
-  else sections.push(section('self-test', 'Can you answer these?', `<p class="soft small">${selfTests[d.slug].length} quick questions. Your best score is kept on <a href="${rel('progress/', depth)}">My progress</a>.</p>${mcqHtml(`designs/${d.slug}`, d.name, selfTests[d.slug])}`, '', PRO() ? 'closed' : 'open', plural(selfTests[d.slug].length, 'question', 'questions')));
+  else sections.push(section('self-test', 'Can you answer these?', `<p class="soft small">${selfTests[d.slug].length} quick questions. Your best score is kept on <a href="${rel('progress/', depth)}">My progress</a>.</p>${mcqHtml(`designs/${d.slug}`, d.name, selfTests[d.slug])}`, '', 'open', plural(selfTests[d.slug].length, 'question', 'questions')));
   sections.push(pubmedSection(d, depth));
   if (d.refs?.length) sections.push(section('references', 'Where does this come from?', refsHtml(d.refs, depth, where), '', 'closed', plural(d.refs.length, 'source', 'sources')));
   for (let k = sections.length - 1; k >= 0; k--) if (!sections[k]) sections.splice(k, 1);
@@ -645,7 +632,7 @@ function designsHub() {
   </div>
   ${quizHtml}
   ${chooser}
-  <section class="card block" id="pyramid"><div class="eyebrow">Evidence pyramid</div><h2>Where each design sits.</h2><p class="soft small">Tap a design to open its guide.</p>${pyramidHtml(depth)}${qhelp('How do I read the pyramid?', `<p>For questions about whether a treatment works or what causes a disease, designs higher up usually carry less risk of bias.</p>${list(PRO() ? pyramid.pro : pyramid.beginner, 'ticks prose', depth, where)}`)}${qhelp('Which designs are not on it, and why?', `<ul class="off-pyramid">${pyramid.off.map((o) => `<li><a href="${rel(`designs/${o.design}/`, depth)}">${esc(designBySlug[o.design]?.name || o.design)}</a><span>${esc(o.why)}</span></li>`).join('')}</ul>`)}${qhelp('Where does this come from?', refsHtml([Refs.muradPyramid, Refs.grade], depth, where))}</section>
+  <section class="card block" id="pyramid"><div class="eyebrow">Evidence pyramid</div><h2>Where each design sits.</h2><p class="soft small">Tap a design to open its guide.</p>${pyramidHtml(depth)}${qhelp('How do I read the pyramid?', `<p>For questions about whether a treatment works or what causes a disease, designs higher up usually carry less risk of bias.</p>${list(pyramid.beginner, 'ticks prose', depth, where)}`)}${qhelp('More detail: what the pyramid leaves out', list(pyramid.pro, 'ticks prose', depth, where))}${qhelp('Which designs are not on it, and why?', `<ul class="off-pyramid">${pyramid.off.map((o) => `<li><a href="${rel(`designs/${o.design}/`, depth)}">${esc(designBySlug[o.design]?.name || o.design)}</a><span>${esc(o.why)}</span></li>`).join('')}</ul>`)}${qhelp('Where does this come from?', refsHtml([Refs.muradPyramid, Refs.grade], depth, where))}</section>
   ${groups}
 </div>`;
   write('designs', layout({ title: 'Study designs', description: 'Guides to every common medical study design, with tips, biases and reporting guidelines.', depth, body, active: 'designs', meter: meterHtml(journey, null, depth) }));
@@ -764,7 +751,7 @@ const anyN = 'type="number" inputmode="decimal" step="any"';
 const cnt = 'type="number" inputmode="numeric" min="0" step="1"';
 // Download works on the published site. Inside a preview frame downloads are blocked, so Copy SVG code takes its place.
 const svgButtons = (name) => `<div class="btns"><button type="button" class="btn btn-dark btn-sm" data-download="${name}">Download SVG</button><button type="button" class="btn btn-dark btn-sm copy-svg" data-copy-svg>Copy SVG code</button><button type="button" class="btn btn-ghost btn-sm" data-print>Print</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="SVG code"></textarea></div>`;
-// Beginner version: three short steps above each tool.
+// Three short steps above each tool.
 const toolGuides = {
   'sample-size': ['Pick what you are planning: comparing two groups, or estimating one proportion.', 'Type the numbers from your literature review, such as the expected rates.', 'Press Calculate, then copy the result and every input into your protocol.'],
   'prisma-flow': ['Type the counts you recorded at each stage of screening.', 'Add one line per full-text exclusion reason, with its number.', 'Press Draw diagram. The totals are worked out for you, with a warning if they do not add up.'],
@@ -776,12 +763,12 @@ const toolGuides = {
   timeline: ['Pick the pathway and type your start date and deadline.', 'Change the weeks for any step that will take longer or shorter in your project.', 'Copy the dated plan into your protocol.'],
   'risk-of-bias': ['Pick the tool that matches your study design.', 'Add each study and choose a judgement for each domain. Hover D1, D2… for its name.', 'Press Show chart. Overall takes the worst domain unless you choose.'],
 };
-const toolGuide = (slug) => (PRO() || !toolGuides[slug] ? '' : qhelp('How do I use this tool?', `<ol class="tool-guide" aria-label="How to use this tool">${toolGuides[slug].map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`, 'tool-help'));
-// Pro version: unequal allocation and clustering for the sample size calculator.
-const ssAdvanced = () => (PRO() ? `<fieldset class="adv"><legend>Advanced</legend>
+const toolGuide = (slug) => (!toolGuides[slug] ? '' : qhelp('How do I use this tool?', `<ol class="tool-guide" aria-label="How to use this tool">${toolGuides[slug].map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`, 'tool-help'));
+// More detail: unequal allocation and clustering for the sample size calculator.
+const ssAdvanced = () => (`<fieldset class="adv"><legend>More detail: unequal groups and clusters</legend>
       <div class="f-row mode-trial">${field('ratio', 'Allocation ratio, experimental to control (k)', anyN + ' min="0.1" value="1"', 'Total ≈ equal-allocation total × (1 + k)² / 4k. Exact for means, approximate for proportions.')}</div>
       <div class="f-row">${field('m', 'Cluster size (m)', anyN + ' min="1"', 'Leave empty if you do not sample or randomise clusters.')}${field('icc', 'Intracluster correlation (ICC)', anyN + ' min="0" max="1"', 'Design effect = 1 + (m − 1) × ICC.')}</div>
-    </fieldset>` : '');
+    </fieldset>`);
 const toolForms = {
   'sample-size': () => `<div data-tool="sample-size" class="tool"><form class="tool-form card flat block" novalidate>
     <div class="tool-example"><span>Filled with an example: 20% vs 30% event rate. Change any number.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
@@ -913,7 +900,7 @@ const toolForms = {
     <fieldset><legend>Your project</legend>
       ${sel('pw', 'Pathway', pathways.map((pw) => [pw.base, pw.name]), 'journey')}
       <div class="f-row">${field('start', 'Start date', 'type="date"')}${field('end', 'Deadline', 'type="date"')}</div>
-      <label class="f-check"><input type="checkbox" name="credit" checked><span>Count the work I have already done. Steps you finished get no time and partly done steps get less, using your plan ticks, checklists, scores and the <a href="${rel('where-am-i/', 2)}">Where am I?</a> answers.</span></label>
+      <label class="f-check"><input type="checkbox" name="credit" checked><span>Count the work I have already done. Steps you finished get no time and partly done steps get less, using your subtask ticks and the <a href="${rel('where-am-i/', 2)}">Where am I?</a> answers.</span></label>
     </fieldset>
     <fieldset><legend>Weeks for each step</legend><p class="small soft">Change any number. The dates follow.</p><div class="tl-weeks" data-weeks></div></fieldset>
     <div class="btns"><button type="submit" class="btn btn-accent">Make the plan</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset weeks</button></div>
@@ -923,7 +910,7 @@ const toolForms = {
   },
   'risk-of-bias': () => `<div data-tool="rob" class="tool tool-rob"><div class="card flat block tool-form">
     <div class="tool-example"><span>Filled with three example trials. Start over to enter your own.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
-    <label class="f"><span>Tool</span><select data-rob-tool><option value="rob2">RoB 2 (randomised trials)</option><option value="robinsi">ROBINS-I (non-randomised studies of interventions)</option></select></label>
+    <label class="f"><span>Tool</span><select data-rob-tool><option value="rob2">RoB 2 (randomised trials)</option><option value="robinsi">ROBINS-I, 2016 version (non-randomised studies of interventions)</option></select></label>
     <p class="soft small">Changing the tool clears judgements, keeps names. Hover D1, D2… for the domain.</p>
     <div data-rob-grid></div>
     <div class="btns"><button type="button" class="btn btn-accent" data-run>Show chart</button><button type="button" class="btn btn-line btn-sm" data-rob-add>Add a study</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Start over</button></div>
@@ -999,7 +986,7 @@ function homePage() {
   const depth = 0;
   const where = 'home';
   const L = (t) => rel(t, depth);
-  const jTiles = journey.steps.map((s, i) => `<a class="tile" data-key="journey/${s.slug}" href="${L(`journey/${s.slug}/`)}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span></a>`).join('');
+  const jTiles = journey.steps.map((s, i) => `<a class="tile" data-key="journey/${s.slug}" href="${L(`journey/${s.slug}/`)}"><span class="n">${no(journey, i)}</span><span><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span></a>`).join('');
   const features = [
     { icon: icon.route, n: '01', t: 'Follow the research journey.', d: `${journey.steps.length} steps from the first idea to a published paper, each with its own page.`, href: 'journey/', link: 'See every step' },
     { icon: icon.layers, n: '02', t: 'Choose your study design.', d: `${designs.length} design guides, from systematic reviews and trials to case reports and qualitative studies.`, href: 'designs/', link: 'Compare designs' },
@@ -1012,11 +999,7 @@ function homePage() {
   <div class="wrap">
     <div class="eyebrow">A clear guide to medical research</div>
     <h1>Do your research<span class="second">one clear step at a time.</span></h1>
-    <p class="lede">${PRO() ? 'The Pro version: for each step, the decisions to settle, the reporting-guideline items it feeds, the pitfalls and the tools. Dense on purpose.' : esc(site.heroLede)}</p>
-    <div class="mode-choice" role="group" aria-label="Choose your version">
-      <a class="choice" href="__TO_BEGINNER__" data-mode-set="beginner"${PRO() ? '' : ' aria-current="true"'}><span class="k">Beginner</span><strong>I am still learning research</strong><span class="s">Plain words, worked examples, common mistakes first, and tools with guided steps.</span></a>
-      <a class="choice" href="__TO_PRO__" data-mode-set="pro"${PRO() ? ' aria-current="true"' : ''}><span class="k">Pro</span><strong>I have published before</strong><span class="s">Decisions, reporting items and pitfalls per step, with advanced tool options.</span></a>
-    </div>
+    <p class="lede">${esc(site.heroLede)}</p>
     <div class="btns">
       <a class="btn btn-dark" href="${L(`journey/${journey.steps[0].slug}/`)}">Start the research journey ${icon.arrow}</a>
       <a class="btn btn-ghost" href="${L('designs/')}">Choose a study design ${icon.arrow}</a>
@@ -1035,13 +1018,13 @@ function homePage() {
   <div class="grid tiles">${[['practice/', 'Q', 'Practice: read a paper', 'Find the question, outcome, hypothesis and design in two abstracts.'], ['templates/', 'T', 'Templates', `${templates.length} fill-in templates, from the first email to a supervisor to the reply to reviewers.`], ['tools/timeline/', 'TL', 'Timeline planner', 'Spread the steps between your start date and deadline.'], ['tools/two-by-two/', '2×2', '2×2 table calculator', 'Sensitivity, predictive values, RR, OR and NNT with confidence intervals.'], ['where-am-i/', '?', 'Where am I?', 'Done some steps already, or out of order? Find your step and the time left.'], ['progress/', '✓', 'My progress', 'Your steps, scores and saved work, with Google Drive.']].map(([h, n, t, x]) => `<a class="tile" href="${L(h)}"><span class="n">${esc(n)}</span><span><strong>${esc(t)}</strong><span class="s">${esc(x)}</span></span></a>`).join('')}</div>
 </div></section>
 <section class="section"><div class="wrap">
-  <div class="section-head"><div><div class="eyebrow">The research journey</div><h2>From a question to a published paper.</h2></div><p>Every step has insights, tips, common mistakes, notes for each study design and a short checklist before you move on.</p></div>
+  <div class="section-head"><div><div class="eyebrow">The research journey</div><h2>From a question to a published paper.</h2></div><p>Every step has insights, tips, common mistakes, notes for each study design and one list of subtasks with a box for the work.</p></div>
   <div class="grid tiles">${jTiles}</div>
 </div></section>
 <section class="section"><div class="wrap">
   <div class="card">
     <div class="section-head"><div><div class="eyebrow">Systematic reviews</div><h2>A separate path for reviews.</h2></div><p>Reviews follow their own steps, from the protocol and PROSPERO to the search, screening, risk of bias, meta-analysis and GRADE.</p></div>
-    <div class="grid tiles">${systematicReview.steps.map((s, i) => `<a class="tile" data-key="systematic-review/${s.slug}" href="${L(`systematic-review/${s.slug}/`)}"><span class="n">${String(i + 1).padStart(2, '0')}</span><span><strong>${esc(s.title)}</strong></span></a>`).join('')}</div>
+    <div class="grid tiles">${systematicReview.steps.map((s, i) => `<a class="tile" data-key="systematic-review/${s.slug}" href="${L(`systematic-review/${s.slug}/`)}"><span class="n">${no(systematicReview, i)}</span><span><strong>${esc(s.title)}</strong></span></a>`).join('')}</div>
   </div>
 </div></section>
 <section class="section"><div class="wrap">
@@ -1054,8 +1037,8 @@ function homePage() {
 </div></section>
 <section class="section cta-band"><div class="wrap">
   <div class="eyebrow">Your first step</div>
-  <h2>Start with a good question.<br><span class="muted">The rest gets easier.</span></h2>
-  <div class="btns"><a class="btn btn-dark" href="${L(`journey/${journey.steps[0].slug}/`)}">Open step 01 ${icon.arrow}</a></div>
+  <h2>Start with your team and a good question.<br><span class="muted">The rest gets easier.</span></h2>
+  <div class="btns"><a class="btn btn-dark" href="${L(`journey/${journey.steps[1].slug}/`)}">Open step 01 ${icon.arrow}</a></div>
 </div></section>`;
   write('', layout({ title: '', description: site.description, depth, body, meter: meterHtml(journey, null, depth) }));
 }
@@ -1066,7 +1049,7 @@ function exampleStep(ex, pw, i, depth) {
   const st = ex.steps[s.slug];
   const where = `examples/${ex.slug}#${s.slug}`;
   if (!st) { errors.push(`Missing worked example step ${s.slug} in ${ex.slug}`); return null; }
-  const n = String(i + 1).padStart(2, '0');
+  const n = no(pw, i);
   const stepHref = rel(`${pw.base}/${s.slug}/`, depth);
   const filled = `<dl class="ex-filled">${st.filled.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${inline(v, depth, where)}</dd></div>`).join('')}</dl>`;
   let tool = '';
@@ -1078,13 +1061,13 @@ function exampleStep(ex, pw, i, depth) {
     const id = k > 0 ? `tool-${k + 1}` : 'tool';
     tool = `<div class="ex-tool" data-ex-tool="${st.tool.slug}"><div class="ex-tool-head"><span class="tool-badge">Tool</span><strong>${esc(t?.name || st.tool.slug)}</strong><a class="more" href="${rel(`${st.tool.page}/`, depth)}#${id}">Try it on the step page ${icon.right}</a></div><div class="grid two"><div><span class="k">What they typed</span><dl class="ex-in">${st.tool.inputs.map(([a, b]) => `<div><dt>${esc(a)}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div><div><span class="k">What the tool gave</span><ul class="ex-out">${st.tool.output.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></div></div></div>`;
   }
-  const ticks = (s.checklist || []).map((c, k) => `<li><span class="tick" aria-hidden="true">${tickSvg}</span><span>${inline(c, depth, where)}${st.ticks[k] ? `<span class="ex-note">${esc(st.ticks[k])}</span>` : ''}</span></li>`).join('');
-  const items = PRO() && proSteps[`${pw.base}/${s.slug}`] ? `<ul class="items" role="list" aria-label="Reporting items">${proSteps[`${pw.base}/${s.slug}`].items.map(itemChip).join('')}</ul>` : '';
+  const notes = (st.notes || []).length ? `<h3>Notes from the team</h3><ul class="checks-done prose">${st.notes.map((c) => `<li><span class="tick" aria-hidden="true">${tickSvg}</span><span>${inline(c, depth, where)}</span></li>`).join('')}</ul>` : '';
+  const dk = detailSteps[`${pw.base}/${s.slug}`];
+  const items = dk ? `<ul class="items" role="list" aria-label="Reporting items">${dk.items.map(itemChip).join('')}</ul>` : '';
   const why = `<div class="prose">${st.why.map((p) => `<p>${inline(p, depth, where)}</p>`).join('')}</div>`;
-  const reasoning = PRO()
-    ? `<p class="ex-pro"><span class="k">Expert note</span>${inline(st.pro, depth, where)}</p><details class="qhelp ex-fold"><summary>Why, in plain words?</summary><div class="qhelp-body">${why}</div></details>`
-    : `<details class="qhelp ex-why"><summary>Why did they do it this way?</summary><div class="qhelp-body">${why}</div></details>`;
-  return { id: s.slug, title: `${n} ${s.short}`, html: `<section class="block card ex-step" id="${s.slug}"><div class="ex-head"><span class="n" aria-hidden="true">${n}</span><div><span class="k">Step ${n} · ${esc(pw.name)}</span><h2><a href="${stepHref}">${esc(s.title)}</a></h2></div></div><p class="ex-decided">${inline(st.decided, depth, where)}</p>${items}<h3>What they wrote down</h3>${filled}${tool}<h3>Checklist they ticked</h3><ul class="checks-done prose">${ticks}</ul>${reasoning}</section>` };
+  if (!st.detail) errors.push(`Worked example ${ex.slug}/${s.slug} has no detail note`);
+  const reasoning = `<details class="qhelp ex-why"><summary>Why did they do it this way?</summary><div class="qhelp-body">${why}</div></details><details class="qhelp ex-fold"><summary>More detail: the expert note</summary><div class="qhelp-body"><p>${inline(st.detail || '', depth, where)}</p>${items}</div></details>`;
+  return { id: s.slug, title: `${n} ${s.short}`, html: `<section class="block card ex-step" id="${s.slug}"><div class="ex-head"><span class="n" aria-hidden="true">${n}</span><div><span class="k">Step ${n} · ${esc(pw.name)}</span><h2><a href="${stepHref}">${esc(s.title)}</a></h2></div></div><p class="ex-decided">${inline(st.decided, depth, where)}</p><h3>What they wrote down</h3>${filled}${tool}${notes}${reasoning}</section>` };
 }
 
 function examplePage(ex, idx) {
@@ -1120,7 +1103,7 @@ function examplesHub() {
     <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Worked examples</div>
     <div class="eyebrow">Worked examples</div>
     <h1>Two studies, every step.</h1>
-    <p class="lede">Each walkthrough shows what the team decided at every step, what they typed into the tools, what came out and which checklist items they ticked.</p>
+    <p class="lede">Each walkthrough shows what the team decided at every step, what they wrote down, what they typed into the tools and what came out.</p>
     <p class="callout warn" role="note">${esc(exampleNotice)}</p>
   </div>
   <div class="grid two">${examples.map((ex) => { const pw = pathways.find((p) => p.base === ex.pathway); return `<a class="card feature ex-card" href="${rel(`examples/${ex.slug}/`, depth)}"><span class="k">${esc(ex.label)} · ${esc(pw.name)} · ${pw.steps.length} steps</span><h3>${esc(ex.title)}</h3><p>${esc(ex.short)}</p><p class="small soft">${esc(ex.question)}</p><span class="more">Open the walkthrough ${icon.right}</span></a>`; }).join('')}</div>
@@ -1234,10 +1217,10 @@ function practicePage() {
 
 function whereAmIPage() {
   const depth = 1;
-  const data = pathways.map((pw) => ({ base: pw.base, name: pw.name, timeline: rel('tools/timeline/', depth), steps: pw.steps.map((st, i) => { const key = `${pw.base}/${st.slug}`; const k = kit[key] || {}; return { key, n: String(i + 1).padStart(2, '0'), title: st.title, href: rel(`${pw.base}/${st.slug}/`, depth), weeks: k.weeks || [1, 2], must: (k.must || []).map(([m, why]) => [m, why]) }; }) }));
+  const data = pathways.map((pw) => ({ base: pw.base, name: pw.name, timeline: rel('tools/timeline/', depth), steps: pw.steps.map((st, i) => { const key = `${pw.base}/${st.slug}`; const k = kit[key] || {}; return { key, n: no(pw, i), title: st.title, href: rel(`${pw.base}/${st.slug}/`, depth), weeks: k.weeks || [1, 2], must: (k.must || []).map(([m, why]) => [m, why]) }; }) }));
   const group = (pw) => `<fieldset class="where-pw" data-where-pw="${pw.base}"${pw.base === 'journey' ? '' : ' hidden'}><legend class="sr">${esc(pw.name)}</legend><ol class="where-list" role="list">${pw.steps.map((st, i) => {
     const key = `${pw.base}/${st.slug}`;
-    return `<li class="where-item" data-key="${key}"><span class="n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span><div class="where-body"><p class="where-t"><a href="${rel(`${pw.base}/${st.slug}/`, depth)}">${esc(st.title)}</a></p><p class="where-ask" id="ask-${pw.base}-${st.slug}">${esc(kit[key]?.ask || '')}</p><div class="seg" role="radiogroup" aria-labelledby="ask-${pw.base}-${st.slug}">${[['1', 'Yes'], ['0.5', 'Partly'], ['0', 'No']].map(([v, l]) => `<label><input type="radio" name="w-${pw.base}-${st.slug}" value="${v}"><span>${l}</span></label>`).join('')}</div></div></li>`;
+    return `<li class="where-item" data-key="${key}"><span class="n" aria-hidden="true">${no(pw, i)}</span><div class="where-body"><p class="where-t"><a href="${rel(`${pw.base}/${st.slug}/`, depth)}">${esc(st.title)}</a></p><p class="where-ask">${esc(kit[key]?.ask || '')}</p><p class="where-state small" data-where-state>Not started</p><div class="btns"><button type="button" class="btn btn-line btn-sm" data-where-done aria-label="Mark step ${no(pw, i)} done: ${esc(st.title)}">Yes, mark every subtask done</button></div></div></li>`;
   }).join('')}</ol></fieldset>`;
   const body = `
 <div class="read">
@@ -1245,27 +1228,27 @@ function whereAmIPage() {
     <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Where am I?</div>
     <div class="eyebrow">Where am I?</div>
     <h1>Find your step, even if you worked out of order.</h1>
-    <p class="lede">Answer one question for each step. You will see the step you are on, what you skipped that matters, and how much time is left once your work so far is counted.</p>
+    <p class="lede">Each step shows how many of its subtasks are ticked. If your group finished a step before using this site, say so here and its subtasks are ticked for you. You will see the step you are on, what you skipped that matters, and how much time is left.</p>
   </div>
   <div data-where>
     <section class="card flat block">
       <div class="fit-box fit-box-sm" data-fit-box><div class="fit-row">${fitSelect()}<p class="fit-sum small soft" data-fit-sum>Pick your study design and steps you do not need are left out of the count.</p></div></div>
       <label class="f"><span>Your project is</span><select data-where-select>${pathways.map((pw) => `<option value="${pw.base}">${pw.base === 'journey' ? 'An original study (survey, cohort, trial…)' : 'A systematic review'}</option>`).join('')}</select></label>
       ${pathways.map(group).join('')}
-      <div class="btns"><button type="button" class="btn btn-line btn-sm" data-where-clear>Clear my answers</button></div>
+      
     </section>
-    <section class="card flat block where-result" aria-live="polite"><h2>Where you are</h2><div data-where-out><p class="soft">Answer the questions above.</p></div></section>
+    <section class="card flat block where-result" aria-live="polite"><h2>Where you are</h2><div data-where-out><p class="soft">Turn on JavaScript to see where you are.</p></div></section>
   </div>
   <script type="application/json" data-where-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </div>`;
-  write('where-am-i', layout({ title: 'Where am I?', description: 'Answer one question per research step to find the step you are on, what you skipped and how much time is left.', depth, body, scripts: ['assets/work.js'] }));
+  write('where-am-i', layout({ title: 'Where am I?', description: 'See which research step you are on, what you skipped and how much time is left.', depth, body, scripts: ['assets/work.js'] }));
 }
 
 function teamPage() {
   const depth = 1;
-  const data = { pathways: pathways.map((pw) => ({ base: pw.base, name: pw.name, steps: pw.steps.map((st, i) => ({ key: `${pw.base}/${st.slug}`, n: String(i + 1).padStart(2, '0'), title: st.title, href: rel(`${pw.base}/${st.slug}/`, depth) })) })), roles: teamRoles };
+  const data = { pathways: pathways.map((pw) => ({ base: pw.base, name: pw.name, steps: pw.steps.map((st, i) => ({ key: `${pw.base}/${st.slug}`, n: no(pw, i), title: st.title, href: rel(`${pw.base}/${st.slug}/`, depth) })) })), roles: teamRoles };
   const roleCards = teamRoles.map((r) => `<div class="team-role-card"><p><span class="role-chip r-${r.id}">${esc(r.name)}</span></p><p class="small soft">${esc(r.who)}</p><ul class="ticks small">${r.can.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><ul class="ticks crosses small">${r.cannot.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
-  const help = PRO() ? '' : `${qhelp('How do teams work without accounts?', `<p>The team is kept in your browser. The leader makes it, adds people and sends each one an <strong>invite code</strong>. When someone pastes their code here, they get the team as that person. After working, people send the <strong>team file</strong> back and the leader opens it: both copies are merged, so nobody loses work.</p><p>The leader gives each step and task to people, each with a role on it: <strong>responsible</strong>, <strong>helper</strong>, <strong>checker</strong> or <strong>advisor</strong>. Tasks move between Not started, In progress, Stuck and Done. On tasks the leader marks, a move waits for the leader to approve it.</p><p>When sign-in is connected later, the same team moves online and these steps go away.</p>`)}
+  const help = `${qhelp('How do teams work without accounts?', `<p>The team is kept in your browser. The leader makes it, adds people and sends each one an <strong>invite code</strong>. When someone pastes their code here, they get the team as that person. After working, people send the <strong>team file</strong> back and the leader opens it: both copies are merged, so nobody loses work.</p><p>The leader gives each step and task to people, each with a role on it: <strong>responsible</strong>, <strong>helper</strong>, <strong>checker</strong> or <strong>advisor</strong>. Tasks move between Not started, In progress, Stuck and Done. On tasks the leader marks, a move waits for the leader to approve it.</p><p>When sign-in is connected later, the same team moves online and these steps go away.</p>`)}
 ${qhelp('Who should be the supervisor?', `<p>A doctor, senior researcher or methods expert who checks the work. Only the supervisor can approve a step, so nobody marks their own work as reviewed. A team without a supervisor can still run: the leader closes steps without review.</p>`)}`;
   const body = `
 <div class="read">
@@ -1310,7 +1293,7 @@ ${qhelp('Who should be the supervisor?', `<p>A doctor, senior researcher or meth
 
 function progressPage() {
   const depth = 1;
-  const stepList = (pw) => `<h3>${esc(pw.name)}</h3><ol class="prog-list">${pw.steps.map((st, i) => `<li data-pkey="${pw.base}/${st.slug}"><a href="${rel(`${pw.base}/${st.slug}/`, depth)}"><span class="n">${String(i + 1).padStart(2, '0')}</span>${esc(st.title)}</a><span class="st">Not started</span></li>`).join('')}</ol>`;
+  const stepList = (pw) => `<h3>${esc(pw.name)}</h3><ol class="prog-list">${pw.steps.map((st, i) => `<li data-pkey="${pw.base}/${st.slug}"><a href="${rel(`${pw.base}/${st.slug}/`, depth)}"><span class="n">${no(pw, i)}</span>${esc(st.title)}</a><span class="st">Not started</span></li>`).join('')}</ol>`;
   const testList = `<ol class="prog-list">${designs.filter((d) => selfTests[d.slug]).map((d) => `<li data-tkey="designs/${d.slug}"><a href="${rel(`designs/${d.slug}/`, depth)}#self-test">${esc(d.name)}</a><span class="st">Not tried</span></li>`).join('')}${practice.map((p) => `<li data-tkey="practice/${p.id}"><a href="${rel('practice/', depth)}#${p.id}">${esc(p.title)}</a><span class="st">Not tried</span></li>`).join('')}</ol>`;
   const body = `
 <div class="read">
@@ -1318,15 +1301,15 @@ function progressPage() {
     <div class="crumbs"><a href="${rel('', depth)}">Home</a> / My progress</div>
     <div class="eyebrow">My progress</div>
     <h1>Everything you have done, in one place.</h1>
-    <p class="lede">Your steps, scores and saved work.</p>
-    ${qhelp('When does a step count as done?', `<p>When its plan or checklist is all ticked, its work scores full marks, or you answered Yes in <a href="${rel('where-am-i/', depth)}">Where am I?</a>. Self-tests count as passed at three in four. Everything is kept in this browser until you save it to Google Drive or a backup file.</p>`)}
+    <p class="lede">Your steps, your subtasks and your saved work.</p>
+    ${qhelp('When does a step count as done?', `<p>When every subtask on the step is ticked. That is the only meaning of done on this site. Self-tests count as passed at three in four. Everything is kept in this browser until you save it to Google Drive or a backup file.</p>`)}
   </div>
   <div data-progress>
     <section class="card flat block"><p class="prog-sum" data-progress-sum role="status">Turn on JavaScript to see your progress.</p>
       <div class="prog-bars"><div><span class="k">Steps</span><div class="bar"><span data-progress-bar="steps"></span></div></div><div><span class="k">Self-tests</span><div class="bar"><span data-progress-bar="tests"></span></div></div></div></section>
     <section class="card flat block"><h2>Steps</h2>${pathways.map(stepList).join('')}</section>
     <section class="card flat block" id="project-file"><h2>Your project file</h2>
-      ${qhelp('Why save a project file?', '<p>Your plans, scores, written work, answers and self-tests live in this browser. Save them to keep them safe, to carry on from another device, or to share with your supervisor.</p>')}
+      ${qhelp('Why save a project file?', '<p>Your subtask ticks, written work, owners and self-tests live in this browser. Save them to keep them safe, to carry on from another device, or to share with your supervisor.</p>')}
       <div class="drive" data-drive>
         <h3>Google Drive</h3>
         ${qhelp('What does it save, and what can it see?', '<p>Two files in a <strong>researchsteps</strong> folder in your Drive: a document anyone can read, and a data file to load back. The site can only see files it made, nothing else in your Drive.</p>')}
@@ -1340,7 +1323,7 @@ function progressPage() {
     </section>
     <section class="card flat block" id="use-claude"><h2>Use your Claude subscription</h2>
       ${qhelp('How does this work without an API key?', `<ol class="prose">
-        <li><strong>One step at a time.</strong> On any step, fill in <em>Your work and score</em> and press <em>Copy a review request for Claude</em>. Paste it into a new chat at claude.ai.</li>
+        <li><strong>One step at a time.</strong> On any step, fill in the subtask boxes and press <em>Copy a review request for Claude</em>. Paste it into a new chat at claude.ai.</li>
         <li><strong>The whole project.</strong> Save to Google Drive above. In Claude, connect Google Drive, then ask it to review your <em>researchsteps – my project</em> document. Or press the button below and paste the result into a chat.</li>
       </ol>`)}
       <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-claude-all>Copy a whole-project review request</button></div>
@@ -1350,17 +1333,39 @@ function progressPage() {
     <section class="card flat block"><h2>Self-tests and practice</h2>${testList}<div class="btns"><button type="button" class="btn btn-line btn-sm" data-tests-clear>Clear self-test results</button></div><p class="small soft">To clear step ticks, use Reset progress on the <a href="${rel('journey/', depth)}">research journey</a> or <a href="${rel('systematic-review/', depth)}">systematic review</a> page.</p></section>
   </div>
 </div>`;
-  const pdata = pathways.map((pw) => ({ name: pw.name, steps: pw.steps.map((st, i) => { const key = `${pw.base}/${st.slug}`; return { key, n: String(i + 1).padStart(2, '0'), title: st.title, plan: (kit[key]?.plan || []).length, rubric: (kit[key]?.rubric || []).map((r) => r.c) }; }) }));
+  const pdata = pathways.map((pw) => ({ name: pw.name, steps: pw.steps.map((st, i) => { const key = `${pw.base}/${st.slug}`; return { key, n: no(pw, i), title: st.title, output: kit[key]?.output?.name || '', subs: (kit[key]?.subtasks || []).map((x) => ({ id: x.id, t: x.t.replace(/[*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') })) }; }) }));
   const withData = body.replace(/<\/div>\s*$/, `  <script type="application/json" data-project-data>${JSON.stringify(pdata).replace(/</g, '\\u003c')}</script>\n</div>`);
-  write('progress', layout({ title: 'My progress', description: 'Your steps, scores and saved work, with Google Drive save and load.', depth, body: withData, scripts: ['assets/learn.js', 'assets/config.js', 'assets/drive.js'] }));
+  write('progress', layout({ title: 'My progress', description: 'Your steps, subtasks and saved work, with Google Drive save and load.', depth, body: withData, scripts: ['assets/learn.js', 'assets/config.js', 'assets/drive.js'] }));
+}
+
+// ---------- library: one page that leads to everything you read rather than do ----------
+function libraryPage() {
+  const depth = 1;
+  const tile = ([h, n, t, x]) => `<a class="tile" href="${rel(h, depth)}"><span class="n">${esc(n)}</span><span><strong>${esc(t)}</strong><span class="s">${esc(x)}</span></span></a>`;
+  const groups = [
+    ['Pathways', [['journey/', `${journey.steps.length}`, 'Research journey', `Steps ${noRange(journey)}, from the team to the published paper.`], ['systematic-review/', `${systematicReview.steps.length}`, 'Systematic review pathway', 'The separate route for reviews, from the question to PRISMA.'], ['where-am-i/', '?', 'Where am I?', 'Find your step and the time left.']]],
+    ['Study designs', [['designs/', `${designs.length}`, 'Study designs', 'How each design works, with a design finder.'], ['guides/', `${guides.length}`, 'Guides by study design', 'One made-up project for every design.'], ['examples/', `${examples.length}`, 'Worked examples', 'Two made-up studies taken through every step.'], ['reporting-guidelines/', 'RG', 'Reporting guidelines', 'The checklist and appraisal tool for each design.']]],
+    ['Tools and templates', [['tools/', `${tools.length}`, 'Tools', 'Sample size, PICO, PRISMA flow, literature search and more.'], ['templates/', `${templates.length}`, 'Templates', 'Fill-in templates, from the first email to the reply to reviewers.'], ['practice/', 'Q', 'Practice: read a paper', 'Find the question, outcome and design in two abstracts.'], ['glossary/', 'A–Z', 'Glossary', 'Research words in plain language.']]],
+    ['About', [['about/', 'i', 'About this guide', 'Who it is for and what it cannot do.'], ['credits/', '©', 'Credits', 'The open-source projects the tools build on.'], ['search/', '⌕', 'Search', 'Search every page of the guide.']]],
+  ];
+  const body = `
+<div class="wrap">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Library</div>
+    <div class="eyebrow">Library</div>
+    <h1>Everything to read and look up.</h1>
+    <p class="lede">The steps are where you do the work. The library is where you learn how: designs, guides, examples, tools, templates and the glossary.</p>
+  </div>
+  ${groups.map(([name, items]) => `<section class="section tight"><h2 class="h-sm">${esc(name)}</h2><div class="grid tiles">${items.map(tile).join('')}</div></section>`).join('')}
+</div>`;
+  write('library', layout({ title: 'Library', description: 'Study designs, guides, worked examples, tools, templates, reporting guidelines and the glossary.', depth, body, active: 'library' }));
 }
 
 function notFound() {
   // GitHub Pages serves /404.html for missing paths; use absolute-free links via the repo base.
   const base = site.basePath;
   const html = layout({ title: 'Page not found', depth: 0, body: `<div class="read"><div class="page-head"><div class="eyebrow">404</div><h1>This page isn't here.</h1><p class="lede">The link may be old. Try the <a href="${base}">home page</a> or the <a href="${base}journey/">research journey</a>.</p></div></div>` })
-    .replaceAll('href="./', `href="${base}`).replaceAll('src="./', `src="${base}`)
-    .replaceAll('__TO_BEGINNER__', base).replaceAll('__TO_PRO__', `${base}pro/`);
+    .replaceAll('href="./', `href="${base}`).replaceAll('src="./', `src="${base}`);
   writeFileSync(join(out, '404.html'), html);
 }
 
@@ -1370,7 +1375,7 @@ mkdirSync(join(out, 'assets'), { recursive: true });
 cpSync(join(root, 'assets'), join(out, 'assets'), { recursive: true });
 writeFileSync(join(out, '.nojekyll'), '');
 
-// Beginner hover definitions: short plain-text versions of the glossary.
+// Hover definitions: short plain-text versions of the glossary.
 const stripMd = (t) => t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*?/g, '');
 const shortDef = (t) => { const x = stripMd(t); if (x.length <= 170) return x; const cut = x.slice(0, 170); return cut.slice(0, cut.lastIndexOf(' ')) + '…'; };
 const SKIP_TERMS = new Set(['Case', 'Control', 'Protocol', 'Power', 'Exposure', 'Bias', 'Sensitivity']);
@@ -1382,7 +1387,8 @@ const termNames = (t) => {
 };
 const termData = glossary.filter((g) => !SKIP_TERMS.has(g.t)).map((g) => ({ n: termNames(g.t), d: shortDef(g.d) }));
 {
-  const data = { names: {}, home: {}, fit: {} };
+  const data = { names: {}, home: {}, fit: {}, subs: {} };
+  for (const pw of pathways) for (const st of pw.steps) data.subs[`${pw.base}/${st.slug}`] = subIds(`${pw.base}/${st.slug}`);
   for (const d of designs) {
     data.names[d.slug] = d.name;
     data.home[d.slug] = homeOf(d.slug);
@@ -1412,6 +1418,7 @@ function buildAll() {
   for (const t of tools) toolPage(t);
   creditsPage();
   templatesPage();
+  libraryPage();
   practicePage();
   progressPage();
   whereAmIPage();
@@ -1421,17 +1428,14 @@ function buildAll() {
   examples.forEach(examplePage);
   guidesHub();
   guides.forEach(guidePage);
-  if (!PRO()) notFound();
+  notFound();
   searchPage();
 }
-MODE = 'beginner';
-buildAll();
-MODE = 'pro';
 buildAll();
 
 if (errors.length) {
   console.error(`Build finished with ${errors.length} problem(s):\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length + 1 + examples.length + 1 + guides.length + 5;
-console.log(`Built ${count} pages in each version (${count * 2} in all) into docs/`);
+const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length + 1 + examples.length + 1 + guides.length + 6;
+console.log(`Built ${count} pages into docs/`);

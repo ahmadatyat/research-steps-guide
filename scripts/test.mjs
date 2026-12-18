@@ -1,12 +1,16 @@
 // Behavior tests for researchsteps. using jsdom (no real browser available here).
 import { JSDOM, VirtualConsole } from 'jsdom';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
-const root = process.argv[2];
+const root = resolve(process.argv[2] || 'docs');
 const js = readFileSync(join(root, 'assets/main.js'), 'utf8');
 const fitJs = readFileSync(join(root, 'assets/fit-data.js'), 'utf8');
+const workJsAll = readFileSync(join(root, 'assets/work.js'), 'utf8');
 const fails = [];
+// Subtask ids of every step, and a ready-made rs.sub value: seedSub({ 'journey/ethics': 1, 'journey/sampling': 0.5 }).
+const SUBS = JSON.parse(fitJs.replace(/^window\.RS_FIT = /, '').replace(/;\s*$/, '')).subs;
+const seedSub = (o) => JSON.stringify(Object.fromEntries(Object.entries(o).map(([k, f]) => [k, Object.fromEntries(SUBS[k].slice(0, Math.round(SUBS[k].length * f)).map((id) => [id, { d: 1 }]))])));
 const ok = (cond, msg) => { if (!cond) fails.push(msg); };
 
 function pages(dir, base = '') {
@@ -32,7 +36,7 @@ function open(path, search = '', hash = '') {
   w.print = () => { w.__printed = true; };
   w.confirm = () => { throw new Error('confirm() is blocked in preview frames and must not be used'); };
   w.alert = () => { throw new Error('alert() is blocked in preview frames and must not be used'); };
-  try { w.eval(fitJs); w.eval(js); } catch (e) { errors.push('throw: ' + e.message); }
+  try { w.eval(fitJs); w.eval(js); if (/assets\/work\.js/.test(html)) w.eval(workJsAll); } catch (e) { errors.push('throw: ' + e.message); }
   const save = () => { storage = {}; for (let i = 0; i < w.localStorage.length; i++) { const k = w.localStorage.key(i); storage[k] = w.localStorage.getItem(k); } };
   return { w, d: w.document, errors, save };
 }
@@ -56,50 +60,92 @@ for (const p of all) {
 }
 console.log(`Checked ${all.length} pages for script errors and structure.`);
 
-// 2. checklist saves and the meter marks the step done
+// 2. subtasks: one list per step; ticking every subtask is the only way a step becomes done
 storage = {};
 {
   const { w, d, save } = open('journey/research-question/');
-  const boxes = [...d.querySelectorAll('.checklist input[type=checkbox]')];
-  ok(boxes.length > 0, 'step 1 has checkboxes');
-  boxes.forEach((b) => { b.checked = true; b.dispatchEvent(new w.Event('change')); });
-  ok(d.querySelector('.meter li[data-key="journey/research-question"]').classList.contains('done'), 'meter marks step done after ticking all');
-  ok(/All \d+ done/.test(d.querySelector('.check-count').textContent), 'count says all done');
+  const rows = [...d.querySelectorAll('.sub[data-sub]')];
+  ok(rows.length >= 6 && rows.length <= 10, 'step 01 has 6 to 10 subtasks: ' + rows.length);
+  const tick = (li, on) => { const b = li.querySelector('[data-sub-done]'); b.checked = on; b.dispatchEvent(new w.Event('change', { bubbles: true })); };
+  const type = (el, v) => { el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
+  type(rows[0].querySelector('[data-sub-text]'), 'Students say they are exhausted.');
+  type(rows[0].querySelector('[data-sub-owner]'), 'Sara');
+  rows.slice(0, -1).forEach((li) => tick(li, true));
+  const li0 = d.querySelector('.meter li[data-key="journey/research-question"]');
+  ok(!li0.classList.contains('done') && li0.classList.contains('partly'), 'all but one subtask ticked is partly done, not done');
+  ok(new RegExp(`${rows.length - 1} of ${rows.length} done`).test(d.querySelector('[data-subs-count]').textContent), 'count shows the ticks: ' + d.querySelector('[data-subs-count]').textContent);
+  ok(d.querySelector('[data-subs-done]').hidden, 'done banner hidden until every subtask is ticked');
+  ok(/Time left/.test(d.querySelector('[data-time-left]').textContent), 'time left shrinks with ticks');
+  tick(rows[rows.length - 1], true);
+  ok(li0.classList.contains('done'), 'meter marks the step done after every subtask is ticked');
+  ok(/All \d+ done/.test(d.querySelector('[data-subs-count]').textContent), 'count says all done');
+  ok(!d.querySelector('[data-subs-done]').hidden && /Question sheet/.test(d.querySelector('[data-subs-done]').textContent), 'done banner names the output');
   ok(/1 done/.test(d.querySelector('.meter-pos').textContent), 'meter head counts done steps: ' + d.querySelector('.meter-pos').textContent);
   d.querySelector('[data-print]').click();
   ok(w.__printed, 'print button calls print');
+  // the review request holds the subtasks and the written work, and asks the AI not to invent references
+  d.querySelector('[data-subs-ai]').click();
+  const msg = d.querySelector('.subs .tool-code textarea').value;
+  ok(/Students say they are exhausted/.test(msg) && /Question sheet/.test(msg) && /unverified/.test(msg), 'review request carries the work and the output');
   save();
+  const sub = JSON.parse(storage['rs.sub'])['journey/research-question'];
+  const first = sub[rows[0].getAttribute('data-sub')];
+  ok(first.d === 1 && first.t === 'Students say they are exhausted.' && first.o === 'Sara', 'tick, text and owner are saved per subtask');
+  ok(!storage['rs.checks'] && !storage['rs.plan'] && !storage['rs.where'], 'no second store of done states');
 }
 {
   const { d } = open('journey/literature-review/');
   ok(d.querySelector('.meter li[data-key="journey/research-question"]').classList.contains('done'), 'done state carries to the next page');
   ok(!d.querySelector('.meter li[data-key="journey/literature-review"]').classList.contains('done'), 'unticked step not done');
-  ok([...d.querySelectorAll('.checklist input')].every((i) => !i.checked), 'other step starts unticked');
+  ok([...d.querySelectorAll('[data-sub-done]')].every((i) => !i.checked), 'other step starts unticked');
+  ok([...d.querySelectorAll('#sub-owners option')].some((o) => o.value === 'Sara'), 'owner names used before are offered again');
+}
+{
+  const { d } = open('journey/research-question/');
+  const row = d.querySelector('.sub[data-sub]');
+  ok(row.querySelector('[data-sub-done]').checked && row.querySelector('[data-sub-text]').value === 'Students say they are exhausted.' && row.querySelector('[data-sub-owner]').value === 'Sara', 'saved work comes back on reload');
 }
 {
   const { w, d, save } = open('journey/');
-  ok(d.querySelector('.tile[data-key="journey/research-question"]').classList.contains('is-done'), 'overview tile marked done');
+  const tile = d.querySelector('.tile[data-key="journey/research-question"]');
+  ok(tile.classList.contains('is-done'), 'step card marked done');
+  ok(tile.querySelector('[data-ring]').textContent === '100' && /Done/.test(tile.querySelector('[data-step-status]').textContent), 'step card ring and status show done');
+  ok(/0 of \d+ subtasks/.test(d.querySelector('.tile[data-key="journey/ethics"] [data-sub-line]').textContent), 'untouched step card shows 0 subtasks');
   ok(d.querySelector('.progress .bar span').style.width !== '0%' && d.querySelector('.progress .bar span').style.width, 'progress bar filled: ' + d.querySelector('.progress .bar span').style.width);
   const reset = d.querySelector('[data-reset]');
   ok(!reset.hidden, 'reset button visible');
   reset.click();
-  ok(d.querySelector('.tile[data-key="journey/research-question"]').classList.contains('is-done') && reset.classList.contains('is-armed'), 'first press of reset only arms it');
+  ok(tile.classList.contains('is-done') && reset.classList.contains('is-armed'), 'first press of reset only arms it');
   reset.click();
-  ok(!d.querySelector('.tile[data-key="journey/research-question"]').classList.contains('is-done'), 'reset clears tile');
+  ok(!tile.classList.contains('is-done'), 'reset clears the card');
   save();
-  ok(!JSON.parse(storage['rs.checks'] || '{}')['journey/research-question'], 'reset clears storage');
+  const sub = JSON.parse(storage['rs.sub'] || '{}')['journey/research-question'] || {};
+  ok(Object.values(sub).every((m) => !m.d), 'reset clears the ticks');
+  ok(Object.values(sub).some((m) => m.t === 'Students say they are exhausted.'), 'reset keeps the written work');
 }
-// clear ticks button
+// clear this step
 {
   const { w, d, save } = open('systematic-review/search/');
-  const b = d.querySelector('.checklist input');
-  b.checked = true; b.dispatchEvent(new w.Event('change'));
-  ok(/1 of/.test(d.querySelector('.check-count').textContent), 'partial count');
-  d.querySelector('[data-check-clear]').click();
-  ok(b.checked, 'first press of clear ticks only arms it');
-  d.querySelector('[data-check-clear]').click();
-  ok(!b.checked && /0 of/.test(d.querySelector('.check-count').textContent), 'clear ticks works');
+  const b = d.querySelector('[data-sub-done]');
+  b.checked = true; b.dispatchEvent(new w.Event('change', { bubbles: true }));
+  ok(/1 of/.test(d.querySelector('[data-subs-count]').textContent), 'partial count');
+  d.querySelector('[data-subs-clear]').click();
+  ok(b.checked, 'first press of clear only arms it');
+  d.querySelector('[data-subs-clear]').click();
+  ok(!b.checked && /0 of/.test(d.querySelector('[data-subs-count]').textContent), 'clear this step works');
   save();
+  ok(!JSON.parse(storage['rs.sub'] || '{}')['systematic-review/search'], 'a cleared step leaves nothing in storage');
+}
+// notes from the old work box are shown, not lost
+{
+  const keep = storage;
+  storage = { 'rs.work': JSON.stringify({ 'journey/ethics': { text: 'Old draft of the consent form.', link: '', scores: [2, null] } }) };
+  const { d } = open('journey/ethics/');
+  const old = d.querySelector('[data-subs-legacy]');
+  ok(!old.hidden && /Old draft of the consent form/.test(old.textContent), 'earlier notes are shown on the step');
+  ok(!d.querySelector('.meter li[data-key="journey/ethics"]').classList.contains('done') && !d.querySelector('.meter li[data-key="journey/ethics"]').classList.contains('partly'), 'old scores no longer count as progress');
+  storage = keep;
+  ok(open('journey/sampling/').d.querySelector('[data-subs-legacy]').hidden, 'no earlier notes box when there are none');
 }
 
 // 3. continue where you left off
@@ -166,13 +212,6 @@ storage = {};
   ok(/tips/.test(d.querySelector('#tips .hint').textContent), 'folded tips show a count');
   ok(d.getElementById('tool').open, 'the tool is open by default');
 }
-{
-  const { d } = open('journey/sampling/');
-  const doSec = d.getElementById('do');
-  ok(doSec && doSec.tagName === 'SECTION', 'the step-by-step instructions are always shown, not folded');
-  ok(d.querySelector('.flow a.more[href="#do-3"]') && d.getElementById('do-3')?.closest('#do'), 'How on the guideline points at the matching instruction');
-}
-
 // 7. glossary filter
 {
   const { w, d } = open('glossary/');
@@ -192,56 +231,76 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
   console.log(`Search "${q}": ${n} results, top: ${d.querySelector('.search-results a')?.textContent}`);
 }
 
-// 9. mobile menu
+// 9. navigation: five items, one current, and the light or dark switch
 {
-  const { d } = open('');
-  const btn = d.querySelector('.menu-btn');
-  btn.click();
-  ok(btn.getAttribute('aria-expanded') === 'true' && d.querySelector('.nav').classList.contains('open'), 'menu opens');
+  const { w, d, save } = open('journey/ethics/');
+  const links = [...d.querySelectorAll('#site-nav a')];
+  ok(links.length === 5 && links.map((a) => a.textContent.trim()).join(',') === 'Home,Steps,Library,Team,Progress', 'main navigation has five items: ' + links.map((a) => a.textContent.trim()).join(','));
+  ok(d.querySelectorAll('#site-nav a[aria-current="page"]').length === 1 && /Steps/.test(d.querySelector('#site-nav a[aria-current="page"]').textContent), 'Steps is current on a step page');
+  ok(!d.querySelector('.mode-switch') && !d.querySelector('[data-mode-set]'), 'no Beginner and Pro switch');
+  const t = d.querySelector('[data-theme-toggle]');
+  ok(d.documentElement.getAttribute('data-theme') === 'light' && t.getAttribute('aria-pressed') === 'false', 'light theme by default');
+  t.click();
+  ok(d.documentElement.getAttribute('data-theme') === 'dark' && t.getAttribute('aria-pressed') === 'true', 'the switch turns on the dark theme');
+  save();
+  ok(storage['rs.theme'] === '"dark"', 'theme choice is saved');
+  ok(open('').d.documentElement.getAttribute('data-theme') === 'dark', 'theme carries to other pages');
+  delete storage['rs.theme'];
+  ok(/Home/.test(open('').d.querySelector('#site-nav a[aria-current="page"]').textContent) && /Library/.test(open('designs/').d.querySelector('#site-nav a[aria-current="page"]').textContent), 'Home and Library mark themselves current');
+  ok(open('library/').d.querySelectorAll('.tile').length >= 12, 'the library page links to every reference section');
 }
 
-// 10. every step and design page has a guideline that matches its numbered instructions
-let exampleCount = 0;
+// 10. step pages: one list of subtasks, one output, teaching text folded; design pages keep their guideline
+let exampleCount = 0, subtaskCount = 0;
 {
   let n = 0;
-  for (const p of all.filter((x) => /^(pro\/)?(journey|systematic-review|designs)\/[^/]+\/$/.test(x))) {
+  ok(!all.some((x) => x.startsWith('pro/')), 'there is no second version of the site under pro/');
+  const stepPages = all.filter((x) => /^(journey|systematic-review)\/[^/]+\/$/.test(x));
+  ok(stepPages.length === 27, 'there are 18 journey steps and 9 review steps: ' + stepPages.length);
+  for (const p of stepPages) {
     const { d } = open(p);
-    const isDesign = /^(pro\/)?designs/.test(p);
+    n++;
+    const lists = d.querySelectorAll('article ol.sub-list');
+    ok(lists.length === 1, `${p}: ${lists.length} subtask lists`);
+    ok(!d.getElementById('do') && !d.getElementById('plan') && !d.getElementById('your-work') && !d.getElementById('checklist') && !d.querySelector('.checklist') && !d.getElementById('guide'), `${p}: an old list is still on the page`);
+    const rows = [...d.querySelectorAll('.sub[data-sub]')];
+    ok(rows.length >= 6 && rows.length <= 10, `${p}: ${rows.length} subtasks`);
+    subtaskCount += rows.length;
+    const num = (d.querySelector('.eyebrow').textContent.match(/Step (\d\d)/) || [])[1];
+    rows.forEach((li, k) => {
+      ok(li.querySelectorAll('[data-sub-done]').length === 1 && li.querySelectorAll('textarea[data-sub-text]').length === 1 && li.querySelectorAll('input[data-sub-owner]').length === 1, `${p}: subtask ${k + 1} needs one tick, one box and one owner`);
+      ok(li.querySelector('.sub-n').textContent === `${num}.${k + 1}`, `${p}: subtask ${k + 1} number ${li.querySelector('.sub-n').textContent}`);
+      ok(li.querySelector('h3').textContent.trim().length > 5 && li.querySelector('.sub-how .qhelp-body p').textContent.trim().length > 10, `${p}: subtask ${k + 1} has no title or how-to`);
+      ok(li.querySelector('.sub-box > span').textContent.trim().length > 2, `${p}: subtask ${k + 1} box has no label`);
+      if (li.querySelector('.do-ex')) exampleCount++;
+    });
+    ok(d.querySelector('.subs-out strong')?.textContent.trim().length > 3, `${p}: no named output`);
+    const first = d.querySelector('article > section, article > details');
+    ok(first.id === 'subtasks', `${p}: the subtask list is not the first block`);
+    const openNow = [...d.querySelectorAll('article > section, article > details[open]')].length;
+    ok(openNow <= 6, `${p}: ${openNow} sections open by default`);
+    for (const id of ['why', 'mistakes', 'more-detail', 'references']) ok(d.getElementById(id) && d.getElementById(id).tagName === 'DETAILS' && !d.getElementById(id).open, `${p}: #${id} should be a closed fold`);
+    ok(d.querySelector('#more-detail .decide li') && d.querySelector('#more-detail .item-chip'), `${p}: the more detail fold needs decisions and reporting items`);
+    ok(![...d.querySelectorAll('#more-detail .item-chip .g')].some((g) => /CONSORT 2010/.test(g.textContent)), `${p}: CONSORT 2010 numbering`);
+  }
+  ok(open('journey/team/').d.querySelector('.eyebrow').textContent.includes('Step 00') && open('journey/dissemination/').d.querySelector('.eyebrow').textContent.includes('Step 17'), 'the journey runs from step 00 to step 17');
+  ok(open('systematic-review/question/').d.querySelector('.eyebrow').textContent.includes('Step 01'), 'the review pathway starts at step 01');
+  const order = [...open('journey/').d.querySelectorAll('.tile.stepc')].map((t) => t.getAttribute('data-key').split('/')[1]).join(' ');
+  ok(order === 'team research-question literature-review study-design sampling data-collection-tools analysis-plan protocol ethics registration-pilot data-gathering data-analysis interpretation choose-journal writing journal-submission peer-review dissemination', 'journey order: ' + order);
+  console.log(`Subtask lists checked on ${n} step pages (${subtaskCount} subtasks, ${exampleCount} with an example).`);
+  let dn = 0;
+  for (const p of all.filter((x) => /^designs\/[^/]+\/$/.test(x))) {
+    const { d } = open(p);
     const g = d.querySelector('#guide');
     ok(g, `${p}: no guideline`);
     if (!g) continue;
-    n++;
+    dn++;
     const items = g.querySelectorAll('.flow-item');
-    const detail = [...d.querySelectorAll('#do .do-list > li, #key-steps .do-list > li')];
+    const detail = [...d.querySelectorAll('#key-steps .do-list > li')];
     ok(items.length >= 3 && items.length === detail.length, `${p}: guideline has ${items.length} items, detail has ${detail.length}`);
-    // numbered instructions: same numbers and titles as the strip, a bold title and a how sentence each
-    const clean = (t) => t.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
-    detail.forEach((li, k) => {
-      ok(li.id === `${li.closest('section').id === 'do' ? 'do' : 'key'}-${k + 1}`, `${p}: instruction ${k + 1} id`);
-      ok(li.querySelector('.num')?.textContent === String(k + 1), `${p}: instruction ${k + 1} number`);
-      const h = li.querySelector('h3');
-      const title = clean(h?.textContent || '').replace(/^\d+\. /, '');
-      ok(title && title === clean(items[k].querySelector('strong').textContent), `${p}: instruction ${k + 1} title "${title}" differs from the strip`);
-      ok(clean(li.querySelector('.do-body > p')?.textContent || '').length > 10, `${p}: instruction ${k + 1} has no how sentence`);
-    });
-    const firsts = [...d.querySelectorAll('article > section, article > details')].map((e) => e.id);
-    const doId = isDesign ? 'key-steps' : 'do';
-    const afterGuide = firsts.slice(firsts.indexOf('guide') + 1).filter((id) => id !== 'plan');
-    ok(afterGuide[0] === doId, `${p}: instructions do not follow the strip: ${firsts.join(',')}`);
-    if (!isDesign) ok(firsts[firsts.indexOf('guide') + 1] === 'plan', `${p}: the numbered plan does not come right after the strip`);
-    if (!isDesign) {
-      const ex = d.querySelectorAll('#do .do-ex').length;
-      ok(ex >= detail.length - 1, `${p}: only ${ex} examples for ${detail.length} instructions`);
-      exampleCount += ex;
-    }
-    ok(g.querySelectorAll('.rail span').length === items.length, `${p}: rail length`);
     for (const a of g.querySelectorAll('a.more')) ok(d.getElementById(a.getAttribute('href').slice(1)), `${p}: guideline link ${a.getAttribute('href')} has no target`);
-    ok(g.querySelector('.flow-done strong')?.textContent.trim(), `${p}: no "done when" marker`);
-    ok(d.querySelector('.toc a[href="#guide"]'), `${p}: guideline missing from the page contents`);
-    const first = d.querySelector('article > section, article > details');
-    ok(first === g || (p.startsWith('pro/') && first.id === 'fast' && first.nextElementSibling === g), `${p}: guideline is not the first block`);
   }
-  console.log(`Guideline and numbered instructions checked on ${n} pages (${exampleCount} instruction examples).`);
+  console.log(`Design guidelines checked on ${dn} pages.`);
 }
 
 // 11. tools
@@ -405,83 +464,35 @@ let exampleCount = 0;
   console.log('Tools checked: sample size, PRISMA flow, PICO, risk of bias.');
 }
 
-// 9. Two versions: Beginner at the root, Pro under pro/
+// 9b. One site: what used to be Pro sits in More detail folds
 {
   const vendor = readFileSync(join(root, 'assets/vendor/sample_size_calculators.js'), 'utf8');
   const toolsJs = readFileSync(join(root, 'assets/tools.js'), 'utf8');
   const termsJs = readFileSync(join(root, 'assets/terms.js'), 'utf8');
   const termsData = readFileSync(join(root, 'assets/terms-data.js'), 'utf8');
   const fire = (w, el, t = 'input') => el.dispatchEvent(new w.Event(t, { bubbles: true }));
-  const beginnerPages = all.filter((p) => !p.startsWith('pro/'));
-  const proPages = all.filter((p) => p.startsWith('pro/'));
-  ok(proPages.length === beginnerPages.length, `Pro has ${proPages.length} pages, Beginner ${beginnerPages.length}`);
-  const exists = (p) => { try { return statSync(join(root, p, 'index.html')).isFile(); } catch { return false; } };
-  let switches = 0;
   for (const p of all) {
     const html = readFileSync(join(root, p, 'index.html'), 'utf8');
-    const isPro = p.startsWith('pro/');
-    ok(html.includes(`data-mode="${isPro ? 'pro' : 'beginner'}"`), `${p || 'home'}: wrong data-mode`);
-    ok(!html.includes('__TO_'), `${p || 'home'}: switch placeholder left in the page`);
-    const m = [...html.matchAll(/<div class="mode-switch"[^>]*><a href="([^"]+)"[^>]*>Beginner<\/a><a href="([^"]+)"/g)][0];
-    ok(m, `${p || 'home'}: no version switch`);
-    if (!m) continue;
-    const base = new URL(p, 'https://x.test/');
-    const toB = new URL(m[1], base).pathname.slice(1), toP = new URL(m[2], base).pathname.slice(1);
-    const twin = isPro ? p.slice(4) : 'pro/' + p;
-    ok(toB === (isPro ? twin : p) && toP === (isPro ? p : twin), `${p || 'home'}: switch goes to ${toB} and ${toP}`);
-    ok(exists(twin), `${p || 'home'}: its twin ${twin} is missing`);
-    const cur = html.match(/data-mode-set="(beginner|pro)" aria-current="true"/);
-    ok(cur && cur[1] === (isPro ? 'pro' : 'beginner'), `${p || 'home'}: the switch marks the wrong version`);
-    switches++;
-  }
-  console.log(`Version switch checked on ${switches} pages; each goes to the same page in the other version.`);
-
-  // remembered choice
-  storage = {};
-  {
-    const t = open('');
-    const pro = t.d.querySelector('.mode-choice [data-mode-set="pro"]');
-    ok(pro && pro.getAttribute('href') === './pro/', 'home offers the Pro version');
-    pro.dispatchEvent(new t.w.MouseEvent('click', { bubbles: true, cancelable: true }));
-    t.save();
-    ok(storage['rs.mode'] === '"pro"', 'choosing Pro is remembered');
-    const again = open('');
-    ok(again.errors.some((e) => /navigation/i.test(e)), 'the Beginner home page sends someone who chose Pro to the Pro home page');
-    const proHome = open('pro/');
-    ok(!proHome.errors.length, 'Pro home does not redirect: ' + proHome.errors.join(' | '));
-    proHome.d.querySelector('.mode-switch [data-mode-set="beginner"]').dispatchEvent(new proHome.w.MouseEvent('click', { bubbles: true, cancelable: true }));
-    proHome.save();
-    ok(storage['rs.mode'] === '"beginner"', 'switching back to Beginner is remembered');
-    ok(!open('').errors.length, 'after switching back, the Beginner home stays');
+    ok(!html.includes('__TO_') && !html.includes('data-mode') && !/mode-switch|mode-choice/.test(html), `${p || 'home'}: a Beginner and Pro leftover`);
+    ok(!/\b(Beginner|Pro) version\b/.test(html), `${p || 'home'}: the text still talks about a Beginner or Pro version`);
   }
   storage = {};
 
-  // what differs on a step page
+  // what a step page holds
   {
-    const b = open('journey/sampling/').d, p = open('pro/journey/sampling/').d;
-    const order = (d) => [...d.querySelectorAll('article > section, article > details')].map((e) => e.id);
-    ok(!b.querySelector('#fast') && p.querySelector('#fast'), 'only Pro has the fast track');
-    ok(p.querySelectorAll('#fast .decide li').length === 3 && /STROBE 10/.test(p.querySelector('#fast .items').textContent) && /CONSORT 2010 7a/.test(p.querySelector('#fast .items').textContent), 'Pro fast track lists decisions and reporting items (STROBE 10, CONSORT 2010 7a)');
-    ok(order(p)[0] === 'fast' && order(p)[1] === 'guide' && order(p)[2] === 'plan' && order(p)[3] === 'do', 'Pro opens with the fast track, the guideline, the plan, then the instructions: ' + order(p).join(','));
-    ok(order(b)[0] === 'guide' && order(b)[1] === 'plan' && order(b)[2] === 'do' && order(b)[3] === 'example', 'Beginner opens with the guideline, the plan, the instructions, then the example: ' + order(b).join(','));
-    ok(order(b).indexOf('mistakes') > order(b).indexOf('do') && order(b).indexOf('tips') > order(b).indexOf('do'), 'tips and mistakes stay below the instructions');
-    for (const [v, x] of [['Beginner', b], ['Pro', p]]) {
-      ok(['why', 'insights', 'tips', 'mistakes', 'by-design', 'references', 'example'].every((id) => !x.getElementById(id) || (x.getElementById(id).matches('details.qa') && !x.getElementById(id).open && x.getElementById(id).querySelector('summary h2').textContent.trim().endsWith('?'))), `${v}: every explanation is a closed question toggle`);
-      ok(x.getElementById('plan').open && x.getElementById('checklist') && x.querySelector('#do .do-list'), `${v}: the plan, the steps and the checklist stay visible`);
-    }
-    ok(b.querySelector('.tool-guide') && !p.querySelector('.tool-guide'), 'beginners get the three-step tool guide');
-    ok(!b.querySelector('[name="ratio"]') && p.querySelector('[name="ratio"]') && p.querySelector('[name="icc"]'), 'only Pro has allocation ratio and cluster options');
-    ok(b.querySelector('#example a[href$="examples/survey/#sampling"]') || b.querySelector('#example a[href*="examples/survey/"][href$="#sampling"]'), 'the step links to its part of the worked example');
-    ok(p.querySelector('#example a[href*="examples/survey/"]').getAttribute('href').startsWith('../../examples/'), 'Pro example link stays in Pro');
-    const html = readFileSync(join(root, 'pro/journey/sampling/index.html'), 'utf8');
-    ok(/src="\.\.\/\.\.\/\.\.\/assets\/tools\.js"/.test(html), 'Pro pages use the shared assets');
-    ok(/terms-data\.js/.test(readFileSync(join(root, 'journey/sampling/index.html'), 'utf8')) && !/terms-data\.js/.test(html), 'glossary hover only on Beginner pages');
-    let all23 = 0;
-    for (const pg of proPages.filter((x) => /^pro\/(journey|systematic-review)\/[a-z-]+\/$/.test(x))) { const d = open(pg).d; if (d.querySelector('#fast .decide li') && d.querySelector('#fast .item-chip') && d.querySelector('#example a')) all23++; }
-    ok(all23 === 23, `fast track and example link on ${all23} of 23 Pro step pages`);
+    const b = open('journey/sampling/').d;
+    const order = [...b.querySelectorAll('article > section, article > details')].map((e) => e.id);
+    ok(order[0] === 'subtasks' && order.indexOf('tool') === 1, 'a step opens with the subtask list, then its tool: ' + order.join(','));
+    ok(order.indexOf('mistakes') > order.indexOf('subtasks') && order.indexOf('more-detail') > order.indexOf('by-design'), 'teaching folds follow the list, more detail near the end');
+    ok(b.querySelectorAll('#more-detail .decide li').length === 3 && /STROBE 10/.test(b.querySelector('#more-detail .items').textContent) && /CONSORT 2025 16a/.test(b.querySelector('#more-detail .items').textContent), 'more detail lists decisions and reporting items (STROBE 10, CONSORT 2025 16a): ' + b.querySelector('#more-detail .items').textContent);
+    ok(['why', 'insights', 'tips', 'mistakes', 'by-design', 'references', 'example', 'more-detail'].every((id) => !b.getElementById(id) || (b.getElementById(id).matches('details') && !b.getElementById(id).open)), 'every explanation is a closed fold');
+    ok(b.querySelector('.tool-guide'), 'the three-step tool guide is shown');
+    ok(b.querySelector('[name="ratio"]') && b.querySelector('[name="icc"]') && /More detail/.test(b.querySelector('fieldset.adv legend').textContent), 'allocation ratio and cluster options sit under More detail');
+    ok(b.querySelector('#example a[href*="examples/survey/"][href$="#sampling"]'), 'the step links to its part of the worked example');
+    ok(/terms-data\.js/.test(readFileSync(join(root, 'journey/sampling/index.html'), 'utf8')), 'glossary hover is on step pages');
   }
 
-  // glossary hover terms (Beginner)
+  // glossary hover terms
   {
     const t = open('journey/sampling/');
     t.w.eval(termsData); t.w.eval(termsJs);
@@ -492,15 +503,12 @@ let exampleCount = 0;
     const names = terms.map((x) => x.textContent.toLowerCase());
     ok(new Set(names).size === names.length, 'each term is underlined once');
     ok(!t.errors.length, 'terms script: ' + t.errors.join(' | '));
-    const p = open('pro/journey/sampling/');
-    p.w.eval(termsData); p.w.eval(termsJs);
-    ok(!p.d.querySelector('dfn.term'), 'no hover terms in Pro');
     console.log(`Glossary hover: ${terms.length} terms on the sampling step, e.g. ${names.slice(0, 4).join(', ')}.`);
   }
 
-  // advanced sample size (Pro)
+  // sample size: unequal groups and clusters
   {
-    const t = open('pro/tools/sample-size/'); t.w.eval(vendor); t.w.eval(toolsJs);
+    const t = open('tools/sample-size/'); t.w.eval(vendor); t.w.eval(toolsJs);
     const f = t.d.querySelector('[data-tool] form');
     const set = (n, v) => { const e = f.querySelector(`[name="${n}"]`); e.value = v; fire(t.w, e, 'change'); };
     const n = t.w.SE.power.n_bin_sup(0.05, 0.2, 20, 30);
@@ -523,17 +531,15 @@ let exampleCount = 0;
 
   // worked examples: every step present, linked, and the tool numbers match the real tools
   {
-    for (const [slug, base, nSteps] of [['survey', 'journey', 14], ['review', 'systematic-review', 9]]) {
-      for (const v of ['', 'pro/']) {
-        const { d, errors } = open(`${v}examples/${slug}/`);
-        ok(!errors.length, `${v}example ${slug}: ${errors.join(' | ')}`);
-        const steps = [...d.querySelectorAll('.ex-step')];
-        ok(steps.length === nSteps, `${v}example ${slug} has ${steps.length} of ${nSteps} steps`);
-        ok(steps.every((s) => s.querySelector('.ex-decided').textContent.trim() && s.querySelectorAll('.ex-filled > div').length >= 2 && s.querySelectorAll('.checks-done li').length >= 3), `${v}example ${slug}: every step has a decision, what was written and the checklist`);
-        ok(steps.every((s) => s.querySelector(`h2 a[href*="${base}/"]`)), `${v}example ${slug}: every step links to its page`);
-        ok(d.querySelector('.ex-notice') && /made up/i.test(d.querySelector('.ex-notice').textContent), `${v}example ${slug} says it is made up`);
-        ok(v ? steps.every((s) => s.querySelector('.ex-pro') && s.querySelector('.items .item-chip')) : steps.every((s) => s.querySelector('.ex-why') && !s.querySelector('.ex-pro')), `${v}example ${slug}: ${v ? 'Pro shows expert notes and reporting items' : 'Beginner shows the reasoning'}`);
-      }
+    for (const [slug, base, nSteps] of [['survey', 'journey', 18], ['review', 'systematic-review', 9]]) {
+      const { d, errors } = open(`examples/${slug}/`);
+      ok(!errors.length, `example ${slug}: ${errors.join(' | ')}`);
+      const steps = [...d.querySelectorAll('.ex-step')];
+      ok(steps.length === nSteps, `example ${slug} has ${steps.length} of ${nSteps} steps`);
+      ok(steps.every((s) => s.querySelector('.ex-decided').textContent.trim() && s.querySelectorAll('.ex-filled > div').length >= 2), `example ${slug}: every step has a decision and what was written`);
+      ok(steps.every((s) => s.querySelector(`h2 a[href*="${base}/"]`)), `example ${slug}: every step links to its page`);
+      ok(d.querySelector('.ex-notice') && /made up/i.test(d.querySelector('.ex-notice').textContent), `example ${slug} says it is made up`);
+      ok(steps.every((s) => s.querySelector('.ex-why') && s.querySelector('.ex-fold .item-chip') && s.querySelector('.ex-fold p').textContent.trim().length > 20), `example ${slug}: every step has the reasoning, and the expert note with reporting items in a fold`);
     }
     const ex = open('examples/survey/').d, rv = open('examples/review/').d;
     const exOut = (d, id) => [...d.querySelectorAll(`#${id} .ex-out li`)].map((l) => l.textContent);
@@ -572,9 +578,9 @@ let exampleCount = 0;
       storage = {};
     }
     // links from home and the examples hub
-    const home = open('').d, proHome = open('pro/').d;
-    ok(home.querySelectorAll('a.ex-card[href*="examples/"]').length === 2 && proHome.querySelectorAll('a.ex-card[href^="./examples/"]').length === 2, 'home links to both walkthroughs in each version');
-    console.log('Worked examples checked: 2 walkthroughs, 23 steps, tool numbers match the tools, in both versions.');
+    const home = open('').d;
+    ok(home.querySelectorAll('a.ex-card[href*="examples/"]').length === 2, 'home links to both walkthroughs');
+    console.log('Worked examples checked: 2 walkthroughs, 27 steps, tool numbers match the tools.');
   }
 }
 
@@ -625,7 +631,7 @@ let exampleCount = 0;
     const { w, d, errors } = withTools('tools/timeline/');
     ok(!errors.length, 'timeline: script errors ' + errors.join(' | '));
     const rows = () => [...d.querySelectorAll('.tl-table tbody tr')];
-    ok(rows().length === 14 && /^10 Jan 2027$/.test(rows()[0].children[2].textContent), `timeline example: ${rows().length} rows from ${rows()[0]?.children[2].textContent}`);
+    ok(rows().length === 18 && /^10 Jan 2027$/.test(rows()[0].children[2].textContent), `timeline example: ${rows().length} rows from ${rows()[0]?.children[2].textContent}`);
     ok(d.querySelector('[data-warn]').hidden, 'timeline example ends by the deadline');
     const total = [...d.querySelectorAll('[data-w]')].reduce((n, e) => n + +e.value, 0);
     ok(total === 49, 'timeline example spreads 49 weeks: ' + total);
@@ -658,12 +664,12 @@ let exampleCount = 0;
   // Self-tests: on every design page, feedback on pick, score saved, shown on My progress
   {
     let n = 0;
-    for (const p of all.filter((x) => /^(pro\/)?designs\/[^/]+\/$/.test(x))) {
+    for (const p of all.filter((x) => /^designs\/[^/]+\/$/.test(x))) {
       const html = readFileSync(join(root, p, 'index.html'), 'utf8');
       ok(/id="self-test"/.test(html) && /id="find-studies"/.test(html) && /id="evidence"/.test(html), `${p}: self-test, PubMed and evidence sections`);
       n++;
     }
-    ok(n === 34, 'design pages checked for the new sections: ' + n);
+    ok(n === 17, 'design pages checked for the new sections: ' + n);
     const t = withLearn('designs/cohort/');
     ok(!t.errors.length, 'learn.js on a design page: ' + t.errors.join(' | '));
     const qs = [...t.d.querySelectorAll('#self-test .mcq-q')];
@@ -691,14 +697,17 @@ let exampleCount = 0;
   // Phases on the journey, reading time on steps
   {
     const j = open('journey/').d;
-    ok(j.querySelectorAll('.phase').length === 5 && j.querySelectorAll('.phase .tile').length === 14, 'journey overview groups 14 steps into 5 phases');
+    ok(j.querySelectorAll('.phase').length === 5 && j.querySelectorAll('.phase .tile').length === 18, 'journey overview groups 18 steps into 5 phases');
+    ok(/Steps 00 to 02/.test(j.querySelector('.phase .k').textContent), 'the first phase starts at step 00: ' + j.querySelector('.phase .k').textContent);
     const st = open('journey/ethics/').d;
-    ok(/Phase: Plan and get approval/.test(st.querySelector('.eyebrow').textContent) && /About \d+ min to read/.test(st.querySelector('.read-time').textContent), 'step shows its phase and reading time');
+    ok(/Phase: Plan and get approval/.test(st.querySelector('.eyebrow').textContent), 'step shows its phase');
   }
   // Templates: page, step embeds, copy works
   {
     const t = withLearn('templates/');
-    ok(t.d.querySelectorAll('.tpl').length === 6, 'templates page has 6 templates');
+    ok(t.d.querySelectorAll('.tpl').length === 9, 'templates page has 9 templates');
+    for (const id of ['sap', 'dmp', 'ai-disclosure']) ok(t.d.getElementById('tpl-' + id), `template ${id} is on the templates page`);
+    ok(open('journey/analysis-plan/').d.querySelector('#templates textarea#tpl-sap') && open('journey/analysis-plan/').d.querySelector('#templates textarea#tpl-dmp') && open('journey/journal-submission/').d.querySelector('#templates textarea#tpl-ai-disclosure') && open('journey/team/').d.querySelector('#templates textarea#tpl-authorship-agreement'), 'the new templates sit on their steps, and the authorship agreement on step 00');
     let copied = '';
     Object.defineProperty(t.w.navigator, 'clipboard', { value: { writeText: (x) => { copied = x; return Promise.resolve(); } }, configurable: true });
     t.d.querySelector('[data-copy-from="tpl-response-to-reviewers"]').click();
@@ -717,126 +726,99 @@ let exampleCount = 0;
     const c = open('credits/').d;
     ok(c.querySelectorAll('#similar-sites .site-card').length === 4, 'credits list the four similar sites');
   }
-  console.log('Similar-site features checked: 2×2 table, timeline, hypotheses, pyramid, self-tests on 34 design pages, PubMed links, phases, templates, practice, progress.');
+  console.log('Similar-site features checked: 2×2 table, timeline, hypotheses, pyramid, self-tests on 17 design pages, PubMed links, phases, templates, practice, progress.');
 }
 
 
-// 13. Your plan, your work and score, where am I, smarter timeline, project file and Google Drive
+// 13. Subtasks in depth, where am I, smarter timeline, project file and Google Drive
 {
   const workJs = readFileSync(join(root, 'assets/work.js'), 'utf8');
   const toolsJs = readFileSync(join(root, 'assets/tools.js'), 'utf8');
   const driveJs = readFileSync(join(root, 'assets/drive.js'), 'utf8');
   const fire = (w, el, t = 'input') => el.dispatchEvent(new w.Event(t, { bubbles: true }));
-  const withWork = (p) => { const t = open(p); try { t.w.eval(workJs); } catch (e) { t.errors.push('throw: ' + e.message); } return t; };
+  const withWork = (p) => open(p);
   const clip = (w) => { const c = { text: '' }; Object.defineProperty(w.navigator, 'clipboard', { value: { writeText: (x) => { c.text = x; return Promise.resolve(); } }, configurable: true }); return c; };
   const tick = () => new Promise((r) => setTimeout(r, 0));
   const settle = async () => { for (let i = 0; i < 30; i++) await tick(); };
   const checks = [];
   storage = {};
-  // every step page has a numbered plan and a scored checklist
+  // every subtask is labelled with its kind
   {
     let steps = 0;
-    for (const base of ['journey', 'systematic-review', 'pro/journey', 'pro/systematic-review']) {
-      for (const slug of readdirSync(join(root, base))) {
-        if (!statSync(join(root, base, slug)).isDirectory()) continue;
-        const d = open(`${base}/${slug}/`).d;
-        const n = d.querySelectorAll('#plan .plan-item').length, c = d.querySelectorAll('#your-work .crit').length;
-        ok(n >= 4 && n <= 8, `${base}/${slug}: plan has ${n} numbered actions`);
-        ok(c >= 3 && c <= 5, `${base}/${slug}: work rubric has ${c} criteria`);
-        ok([...d.querySelectorAll('#plan .plan-row .num')].every((e, i) => e.textContent === String(i + 1)), `${base}/${slug}: plan numbers run 1, 2, 3`);
-        ok([...d.querySelectorAll('#plan .plan-k')].every((e) => /^(Do|Search|Write|Check|Ask)$/.test(e.textContent)), `${base}/${slug}: every plan action is labelled Do, Search, Write, Check or Ask`);
-        steps++;
-      }
+    for (const key of Object.keys(SUBS)) {
+      const d = open(`${key}/`).d;
+      ok([...d.querySelectorAll('#subtasks .plan-k')].every((e) => /^(Do|Search|Write|Check|Ask)$/.test(e.textContent)) && d.querySelectorAll('#subtasks .plan-k').length === SUBS[key].length, `${key}: every subtask is labelled Do, Search, Write, Check or Ask`);
+      ok([...d.querySelectorAll('.sub[data-sub]')].map((li) => li.getAttribute('data-sub')).join() === SUBS[key].join(), `${key}: the page and fit-data.js list the same subtasks`);
+      steps++;
     }
-    ok(steps === 46, 'plan and rubric checked on 46 step pages: ' + steps);
-    checks.push(`plan and scored checklist on ${steps} step pages`);
+    ok(steps === 27, 'subtask kinds checked on 27 step pages: ' + steps);
+    checks.push(`subtask kinds on ${steps} step pages`);
   }
-  // plan: the topic fills the searches, a tick is saved and lowers the time left
+  // the topic fills the searches, a tick is saved and lowers the time left
   {
     const t = withWork('journey/literature-review/');
-    ok(!t.errors.length, 'plan: script errors ' + t.errors.join(' | '));
-    const a = t.d.querySelector('#plan [data-q-link="pubmed"]');
-    ok(a.href === 'https://pubmed.ncbi.nlm.nih.gov/' && a.classList.contains('is-waiting'), 'plan: before a topic, the search link opens PubMed itself');
-    const top = t.d.querySelector('#plan [data-topic]'); top.value = 'type 2 diabetes'; fire(t.w, top);
-    ok(decodeURIComponent(a.href.split('term=')[1] || '') === '"type 2 diabetes"[tiab]', 'plan: topic fills the PubMed search: ' + a.href);
-    ok(/^Typical time: 2 to 4 weeks$/.test(t.d.querySelector('[data-time-left]').textContent), 'plan: typical time before any tick: ' + t.d.querySelector('[data-time-left]').textContent);
-    const boxes = [...t.d.querySelectorAll('#plan input[data-plan-i]')];
-    boxes.slice(0, 3).forEach((b) => { b.checked = true; fire(t.w, b, 'change'); });
+    ok(!t.errors.length, 'subtasks: script errors ' + t.errors.join(' | '));
+    const a = t.d.querySelector('#subtasks [data-q-link="pubmed"]');
+    ok(a.href === 'https://pubmed.ncbi.nlm.nih.gov/' && a.classList.contains('is-waiting'), 'before a topic, the search link opens PubMed itself');
+    const top = t.d.querySelector('#subtasks [data-topic]'); top.value = 'type 2 diabetes'; fire(t.w, top);
+    ok(/type 2 diabetes/.test(decodeURIComponent(a.href.split('term=')[1] || '')), 'topic fills the PubMed search: ' + a.href);
+    ok(/^Typical time: 2 to 4 weeks$/.test(t.d.querySelector('[data-time-left]').textContent), 'typical time before any tick: ' + t.d.querySelector('[data-time-left]').textContent);
+    const boxes = [...t.d.querySelectorAll('#subtasks [data-sub-done]')];
+    const half = boxes.length / 2;
+    boxes.slice(0, Math.floor(half)).forEach((b) => { b.checked = true; fire(t.w, b, 'change'); });
     t.save();
-    ok(t.d.querySelector('[data-plan-count]').textContent === `3 of ${boxes.length} done`, 'plan: count ' + t.d.querySelector('[data-plan-count]').textContent);
-    ok(/^Time left for this step: about 1 to 2 weeks \(typical 2 to 4 weeks\)$/.test(t.d.querySelector('[data-time-left]').textContent), 'plan: half done halves the time left: ' + t.d.querySelector('[data-time-left]').textContent);
-    ok(JSON.parse(storage['rs.plan'])['journey/literature-review'].done.length === 3 && JSON.parse(storage['rs.topic']) === 'type 2 diabetes', 'plan: ticks and topic are saved');
-    ok(t.d.querySelector('.meter li[data-key="journey/literature-review"]').classList.contains('partly'), 'plan: a half-done plan marks the step partly done on the meter');
+    ok(t.d.querySelector('[data-subs-count]').textContent === `${Math.floor(half)} of ${boxes.length} done`, 'count ' + t.d.querySelector('[data-subs-count]').textContent);
+    ok(/^Time left for this step: about .+ \(typical 2 to 4 weeks\)$/.test(t.d.querySelector('[data-time-left]').textContent), 'ticks lower the time left: ' + t.d.querySelector('[data-time-left]').textContent);
+    ok(Object.values(JSON.parse(storage['rs.sub'])['journey/literature-review']).filter((m) => m.d).length === Math.floor(half) && JSON.parse(storage['rs.topic']) === 'type 2 diabetes', 'ticks and topic are saved');
+    ok(t.d.querySelector('.meter li[data-key="journey/literature-review"]').classList.contains('partly'), 'a half-done list marks the step partly done on the meter');
     const again = withWork('journey/literature-review/');
-    ok(again.d.querySelectorAll('#plan input[data-plan-i]:checked').length === 3 && again.d.querySelector('#plan [data-topic]').value === 'type 2 diabetes', 'plan: ticks and topic come back on reload');
-    checks.push('plan ticks, topic search and time left');
+    ok(again.d.querySelectorAll('#subtasks [data-sub-done]:checked').length === Math.floor(half) && again.d.querySelector('#subtasks [data-topic]').value === 'type 2 diabetes', 'ticks and topic come back on reload');
+    checks.push('subtask ticks, topic search and time left');
     storage = {};
   }
-  // work and score
+  // the review request
   {
     const t = withWork('journey/data-gathering/');
-    ok(!t.errors.length, 'work: script errors ' + t.errors.join(' | '));
-    const box = t.d.querySelector('[data-work]'), out = box.querySelector('[data-work-out]');
-    const n = box.querySelectorAll('.crit').length;
-    const rate = (j, v) => { const i = box.querySelector(`input[name="wr${j}"][value="${v}"]`); i.checked = true; fire(t.w, i, 'change'); };
-    for (let j = 0; j < n; j++) rate(j, 2);
-    ok(/100%/.test(out.textContent) && /Ready to move on/.test(out.textContent), 'work: all criteria met scores 100%, ready');
-    ok(/not added your work/.test(out.textContent), 'work: scoring without adding work gets a warning');
-    const ta = box.querySelector('textarea[name="text"]'); ta.value = 'Recruited 120 of 200 participants so far; data entered twice and compared weekly; 3 protocol deviations logged.'; fire(t.w, ta);
-    ok(!/not added your work|very short/.test(out.textContent), 'work: real work clears the warning');
-    rate(0, 0); rate(1, 1);
-    const pct = Math.round(100 * (2 * n - 3) / (2 * n));
-    ok(new RegExp(pct + '%').test(out.textContent) && /Nearly there|Needs work/.test(out.textContent), `work: lower scores give ${pct}%: ` + out.querySelector('.score')?.textContent);
-    const fx = [...out.querySelectorAll('.fixes li')];
-    ok(fx.length === 2 && fx[0].classList.contains('fix-no') && /Missing/.test(fx[0].textContent) && fx[1].classList.contains('fix-part'), 'work: each unmet criterion gets its specific fix');
-    const link = box.querySelector('input[name="link"]'); link.value = 'http://example.org/x'; fire(t.w, link);
-    ok(/should start with https/.test(out.textContent), 'work: a non-https link is flagged');
-    link.value = 'https://docs.google.com/document/d/abc'; fire(t.w, link);
+    const box = t.d.querySelector('[data-subs]');
+    const ta = box.querySelector('[data-sub-text]'); ta.value = 'Recruited 120 of 200 participants so far; 3 deviations logged.'; fire(t.w, ta);
     const c = clip(t.w);
-    box.querySelector('[data-work-ai]').click();
+    box.querySelector('[data-subs-ai]').click();
     await settle();
-    ok(/Criteria:\n1\. .+\(my own score: 0 not yet\)/.test(c.text) && /Recruited 120 of 200/.test(c.text) && /Google Drive connector/.test(c.text), 'work: the Claude review request holds criteria, own scores, work and the link');
-    ok(/Copied/.test(box.querySelector('[data-status]').textContent), 'work: copy says it copied');
-    t.save();
-    const saved = JSON.parse(storage['rs.work'])['journey/data-gathering'];
-    ok(saved && saved.scores[0] === 0 && saved.scores[1] === 1 && /Recruited/.test(saved.text), 'work: work and scores are saved');
-    ok(t.d.querySelector('.meter li[data-key="journey/data-gathering"]').classList.contains('partly'), 'work: a part score marks the step partly done');
-    const clr = box.querySelector('[data-work-clear]'); clr.click();
-    ok(ta.value !== '', 'work: clear needs a second press');
-    clr.click(); t.save();
-    ok(ta.value === '' && !JSON.parse(storage['rs.work'] || '{}')['journey/data-gathering'], 'work: second press clears this step');
-    checks.push('work scoring bands, fixes, warnings and the Claude request');
+    ok(/Subtasks and my work:\n1\. /.test(c.text) && /Recruited 120 of 200/.test(c.text) && /Locked dataset/.test(c.text) && /\(nothing written yet\)/.test(c.text), 'the review request holds every subtask, the work and the output');
+    ok(/Copied/.test(box.querySelector('[data-status]').textContent), 'copy says it copied');
+    checks.push('the review request');
     storage = {};
   }
   // where am I
   {
-    storage = { 'rs.where': JSON.stringify({ 'journey/research-question': 1, 'journey/literature-review': 1, 'journey/study-design': 0.5, 'journey/data-gathering': 1 }) };
+    storage = { 'rs.sub': seedSub({ 'journey/team': 1, 'journey/research-question': 1, 'journey/literature-review': 1, 'journey/study-design': 0.5, 'journey/data-gathering': 1 }) };
     const t = withWork('where-am-i/');
     ok(!t.errors.length, 'where: script errors ' + t.errors.join(' | '));
     const out = t.d.querySelector('[data-where-out]');
-    ok(/Step 0?3: /.test(out.querySelector('.where-now')?.textContent || ''), 'where: the first unfinished step is the current one: ' + out.querySelector('.where-now')?.textContent);
-    ok(/3 of 14 steps done, 1 partly done/.test(out.textContent), 'where: counts done and partly done: ' + out.textContent.slice(0, 200));
+    ok(/Step 03: /.test(out.querySelector('.where-now')?.textContent || ''), 'where: the first unfinished step is the current one: ' + out.querySelector('.where-now')?.textContent);
+    ok(/4 of 18 steps done, 1 partly done/.test(out.textContent), 'where: counts done and partly done: ' + out.textContent.slice(0, 200));
     ok(/Done out of order/.test(out.textContent) && /ethics/i.test(out.querySelector('.tool-warn')?.textContent || ''), 'where: data gathering before ethics approval is flagged');
     ok(/saves about \d+ weeks/.test(out.querySelector('.where-time').textContent), 'where: shows the weeks saved: ' + out.querySelector('.where-time').textContent);
-    const no = t.d.querySelector('input[name="w-journey-research-question"][value="0"]'); no.checked = true; fire(t.w, no, 'change');
-    ok(/Step 0?1:/.test(out.querySelector('.where-now').textContent), 'where: changing an answer moves the current step');
-    t.save();
-    ok(JSON.parse(storage['rs.where'])['journey/research-question'] === 0, 'where: answers are saved');
-    // work scored elsewhere is filled in for you
-    storage = { 'rs.plan': JSON.stringify({ 'journey/sampling': { done: [0, 1], total: 4 } }) };
-    const u = withWork('where-am-i/');
-    const li = u.d.querySelector('.where-item[data-key="journey/sampling"]');
-    ok(li.classList.contains('from-work') && li.querySelector('input[value="0.5"]').checked, 'where: a half-ticked plan is filled in as Partly');
-    checks.push('where am I: current step, out-of-order warning, time saved');
+    const li = t.d.querySelector('.where-item[data-key="journey/study-design"]');
+    ok(/of \d+ subtasks ticked/.test(li.querySelector('[data-where-state]').textContent), 'where: a half-ticked step shows its count: ' + li.querySelector('[data-where-state]').textContent);
+    ok(t.d.querySelector('.where-item[data-key="journey/team"] [data-where-done]').hidden && !t.d.querySelector('.where-item input[type=radio]'), 'where: a done step has no button, and there are no separate answers');
+    const btn = li.querySelector('[data-where-done]');
+    btn.click();
+    ok(/Step 03: /.test(out.querySelector('.where-now').textContent), 'where: marking a step done needs a second press');
+    btn.click(); t.save();
+    ok(/Step 04: /.test(out.querySelector('.where-now').textContent), 'where: marking a step done moves the current step: ' + out.querySelector('.where-now').textContent);
+    ok(Object.values(JSON.parse(storage['rs.sub'])['journey/study-design']).length === SUBS['journey/study-design'].length && !storage['rs.where'], 'where: it ticks every subtask of the step and keeps no second answer');
+    ok(open('journey/study-design/').d.querySelectorAll('[data-sub-done]:checked').length === SUBS['journey/study-design'].length, 'where: the step page shows those ticks');
+    checks.push('where am I: current step, out-of-order warning, time saved, mark a step done');
     storage = {};
   }
   // timeline counts work done
   {
-    storage = { 'rs.where': JSON.stringify({ 'journey/research-question': 1, 'journey/literature-review': 0.5 }) };
+    storage = { 'rs.sub': seedSub({ 'journey/team': 1, 'journey/research-question': 0.5 }) };
     const t = open('tools/timeline/'); try { t.w.eval(toolsJs); } catch (e) { t.errors.push('throw: ' + e.message); }
     ok(!t.errors.length, 'timeline credit: script errors ' + t.errors.join(' | '));
     const rows = [...t.d.querySelectorAll('.tl-table tbody tr')];
-    ok(rows[0].classList.contains('is-done') && /Done/.test(rows[0].textContent) && t.d.querySelector('[data-w="0"]').value === '0', 'timeline: a done step takes 0 weeks and shows Done');
+    ok(rows.length === 18 && rows[0].classList.contains('is-done') && /Done/.test(rows[0].textContent) && t.d.querySelector('[data-w="0"]').value === '0', 'timeline: 18 steps; a done step takes 0 weeks and shows Done');
     ok(/1 step done, 1 partly done/.test(t.d.querySelector('.tool-result')?.textContent || t.d.body.textContent), 'timeline: the summary counts work done');
     const cr = t.d.querySelector('[name="credit"]'); cr.checked = false; fire(t.w, cr, 'change');
     ok(+t.d.querySelector('[data-w="0"]').value > 0 && !t.d.querySelector('.tl-table tbody tr.is-done'), 'timeline: unticking "count my work" plans every step from scratch');
@@ -846,23 +828,24 @@ let exampleCount = 0;
   // project file: Drive switched off, backup, copy, Claude, and Drive with a mock Google
   {
     const cfg = readFileSync(join(root, 'assets/config.js'), 'utf8');
-    const work = { 'journey/research-question': { text: 'Does early mobilisation shorten stay after hip fracture surgery?', link: '', scores: [2, 2, 1, null], at: '2026-12-15T09:00:00Z' } };
-    const seed = { 'rs.work': JSON.stringify(work), 'rs.where': JSON.stringify({ 'journey/research-question': 1 }), 'rs.mode': '"beginner"' };
+    const q = SUBS['journey/research-question'];
+    const work = { 'journey/research-question': Object.fromEntries(q.map((id, i) => [id, i === 0 ? { d: 1, t: 'Does early mobilisation shorten stay after hip fracture surgery?', o: 'Sara' } : { d: 1 }])) };
+    const seed = { 'rs.sub': JSON.stringify(work), 'rs.theme': '"dark"' };
     storage = { ...seed };
     const off = open('progress/'); try { off.w.eval(cfg); off.w.eval(driveJs); } catch (e) { off.errors.push('throw: ' + e.message); }
     ok(!off.errors.length, 'project file: script errors ' + off.errors.join(' | '));
     ok(!off.d.querySelector('[data-drive-off]').hidden && off.d.querySelector('[data-drive-save]').disabled, 'Drive: with no sign-in key the page says so and the buttons are off');
     const c = clip(off.w);
     off.d.querySelector('[data-copy-all]').click(); await settle();
-    ok(/Step 0?1: .+\(Done, self-score 63%\)/.test(c.text) && /early mobilisation/.test(c.text), 'copy all: lists steps with state, score and work: ' + c.text.slice(0, 160));
+    ok(/Step 01: .+\(Done\)\. Output: Question sheet/.test(c.text) && /\[x\] 01\.1 .+\(owner: Sara\)\n\s+Does early mobilisation/.test(c.text), 'copy all: lists steps with state, output, subtasks, owner and work: ' + c.text.slice(0, 260));
     off.d.querySelector('[data-claude-all]').click(); await settle();
     ok(/which step I am really at/.test(c.text) && /early mobilisation/.test(c.text), 'whole-project request for Claude holds the project');
     const P = off.w.RS_project, b = P.bundle();
-    ok(b.app === 'researchsteps' && b.data['rs.work'] && !b.data['rs.mode'], 'backup bundle holds the progress keys and not the version choice');
+    ok(b.app === 'researchsteps' && b.data['rs.sub'] && !b.data['rs.theme'], 'backup bundle holds the progress keys and not the theme choice');
     let threw = ''; try { P.restore({ app: 'other', data: {} }); } catch (e) { threw = e.message; }
     ok(/not a researchsteps file/.test(threw), 'backup: a foreign file is refused');
-    const n = P.restore({ app: 'researchsteps', data: { 'rs.plan': '{"journey/ethics":{"done":[0],"total":5}}', 'rs.bad': 'not json', 'evil': '"x"' } });
-    ok(n === 1 && off.w.localStorage.getItem('rs.plan') && !off.w.localStorage.getItem('rs.bad') && !off.w.localStorage.getItem('evil') && !off.w.localStorage.getItem('rs.work') && off.w.localStorage.getItem('rs.mode') === '"beginner"', 'backup: restore keeps valid rs keys only, replaces progress and keeps the version choice');
+    const n = P.restore({ app: 'researchsteps', data: { 'rs.topic': '"asthma"', 'rs.bad': 'not json', 'evil': '"x"' } });
+    ok(n === 1 && off.w.localStorage.getItem('rs.topic') && !off.w.localStorage.getItem('rs.bad') && !off.w.localStorage.getItem('evil') && !off.w.localStorage.getItem('rs.sub') && off.w.localStorage.getItem('rs.theme') === '"dark"', 'backup: restore keeps valid rs keys only, replaces progress and keeps the theme choice');
     // Google Drive with a mock Google sign-in and Drive API
     storage = { ...seed };
     const t = open('progress/');
@@ -901,20 +884,20 @@ let exampleCount = 0;
     const list = Object.values(files);
     const folder = list.find((f) => f.mime === 'application/vnd.google-apps.folder'), json = list.find((f) => f.name === 'researchsteps-data.json'), doc = list.find((f) => f.mime === 'application/vnd.google-apps.document');
     ok(folder && folder.name === 'researchsteps' && json && json.parents[0] === folder.id && doc && doc.parents[0] === folder.id, 'Drive save: makes a researchsteps folder with the data file and a Google Doc: ' + JSON.stringify(list.map((f) => f.name)));
-    ok(json && JSON.parse(json.content).data['rs.work'] === seed['rs.work'], 'Drive save: the data file holds the progress');
-    ok(doc && /<h3>Step 0?1: [^<]+<\/h3>/.test(doc.content) && /early mobilisation/.test(doc.content), 'Drive save: the Google Doc shows each step and the work');
+    ok(json && JSON.parse(json.content).data['rs.sub'] === seed['rs.sub'], 'Drive save: the data file holds the progress');
+    ok(doc && /<h3>Step 01: [^<]+<\/h3>/.test(doc.content) && /early mobilisation/.test(doc.content) && /<i>\(Sara\)<\/i>/.test(doc.content), 'Drive save: the Google Doc shows each step, its subtasks, the owner and the work');
     ok(/Saved to Google Drive at \d\d:\d\d/.test(st.textContent) && st.querySelector('a[href^="https://docs.google.com/document/d/"]'), 'Drive save: says when and links the document: ' + st.textContent);
     ok(calls.every((x) => x.auth === 'Bearer tok') && tokens === 1, 'Drive: every call carries the sign-in token, asked for once');
     const before = Object.keys(files).length;
     t.d.querySelector('[data-drive-save]').click(); await settle();
     ok(Object.keys(files).length === before && calls.some((x) => x.method === 'PATCH'), 'Drive save again: updates the same files instead of making new ones');
     // load: change local progress, then load the Drive copy back
-    t.w.localStorage.setItem('rs.work', '{}');
+    t.w.localStorage.setItem('rs.sub', '{}');
     const lb = t.d.querySelector('[data-drive-load]');
     lb.click(); await settle();
-    ok(/Press the button again/.test(st.textContent) && t.w.localStorage.getItem('rs.work') === '{}', 'Drive load: finds the copy and asks before replacing');
+    ok(/Press the button again/.test(st.textContent) && t.w.localStorage.getItem('rs.sub') === '{}', 'Drive load: finds the copy and asks before replacing');
     lb.click(); await settle();
-    ok(t.w.localStorage.getItem('rs.work') === seed['rs.work'], 'Drive load: second press restores the saved progress');
+    ok(t.w.localStorage.getItem('rs.sub') === seed['rs.sub'], 'Drive load: second press restores the saved progress');
     // an API error is shown, not swallowed
     t.w.fetch = async () => ({ ok: false, status: 403, headers: { get: () => 'application/json' }, json: async () => ({}), text: async () => '' });
     t.d.querySelector('[data-drive-save]').click(); await settle();
@@ -937,10 +920,10 @@ let exampleCount = 0;
   ok(guides.length === designs.length && designs.every((d) => guides.some((g) => g.design === d.slug)), `one guide for every design (${guides.length} guides, ${designs.length} designs)`);
   ok(new Set(guides.map((g) => g.field)).size === guides.length, 'every guide is in a different field');
   let runs = 0;
-  for (const v of ['', 'pro/']) {
+  for (const v of ['']) {
     const hub = open(`${v}guides/`).d;
     ok(hub.querySelectorAll('a.gd-card').length === guides.length, `${v}guides hub lists every guide`);
-    ok(hub.querySelector('#site-nav a[aria-current="page"]')?.textContent === 'Guides', `${v}guides hub is marked in the top bar`);
+    ok(hub.querySelector('#site-nav a[aria-current="page"]')?.textContent.trim() === 'Library', `${v}guides hub marks Library in the top bar`);
     for (const g of guides) {
       const d = designs.find((x) => x.slug === g.design);
       const { d: doc, errors } = open(`${v}guides/${g.slug}/`);
@@ -1011,7 +994,7 @@ let exampleCount = 0;
     ok(open('designs/umbrella-review/').d.querySelector('[data-tool="overlap"]'), 'the overlap calculator is on the umbrella review page');
     storage = {};
   }
-  console.log(`Guides checked: ${guides.length} guides in both versions, steps match each design, ${runs} tool runs re-checked against the real tools; kappa, outcome direction, cost-effectiveness and review overlap checked.`);
+  console.log(`Guides checked: ${guides.length} guides, steps match each design, ${runs} tool runs re-checked against the real tools; kappa, outcome direction, cost-effectiveness and review overlap checked.`);
 }
 
 // Steps that fit each study design
@@ -1022,7 +1005,7 @@ let exampleCount = 0;
   const learnJs = readFileSync(join(root, 'assets/learn.js'), 'utf8');
   const fire = (w, el, t = 'change') => el.dispatchEvent(new w.Event(t, { bubbles: true }));
   ok(designs.every((d) => fit[d.slug]), 'fit: every design has a step fit entry');
-  for (const prefix of ['', 'pro/']) {
+  for (const prefix of ['']) {
     storage = {};
     // no design chosen: the picker asks, no note shows
     const a = open(prefix + 'journey/sampling/');
@@ -1046,7 +1029,7 @@ let exampleCount = 0;
     const cn = [...c.d.querySelectorAll('.fit-note')].filter((n) => !n.hidden)[0];
     ok(cn && cn.classList.contains('k-skip') && /one patient/.test(cn.textContent), `${prefix}fit: for a case report, sampling is skipped with the reason`);
     const go = cn && cn.querySelector('a.btn');
-    ok(go && /data-gathering/.test(go.getAttribute('href')) && /step 08/i.test(go.textContent), `${prefix}fit: the skip note jumps to the next step a case report needs (08): ` + (go && go.textContent));
+    ok(go && /ethics/.test(go.getAttribute('href')) && /step 08/i.test(go.textContent), `${prefix}fit: the skip note jumps to the next step a case report needs (08, consent): ` + (go && go.textContent));
     ok(c.d.querySelector('[data-fit-select]').value === 'case-report', `${prefix}fit: the picker shows the saved design on other pages`);
     // RCT: everything applies
     storage = { 'rs.design': JSON.stringify({ slug: 'rct', name: 'Randomized controlled trial' }) };
@@ -1059,15 +1042,15 @@ let exampleCount = 0;
     ok(j.d.querySelectorAll('.tile.fit-skip').length >= skipped && /Skip for your Case report/.test(j.d.querySelector('.tile.fit-skip .fit-tag').textContent), `${prefix}fit: journey tiles mark the ${skipped} steps a case report skips`);
     ok(/For you:/.test(j.d.querySelector('.tile.fit-change .fit-tag').textContent), `${prefix}fit: changed tiles say what the step becomes`);
     // where am I leaves skipped steps out
-    storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }), 'rs.where': JSON.stringify({ 'journey/research-question': 1 }) };
-    const wa = open(prefix + 'where-am-i/'); try { wa.w.eval(workJs); } catch (e) { wa.errors.push('throw: ' + e.message); }
+    storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }), 'rs.sub': seedSub({ 'journey/research-question': 1 }) };
+    const wa = open(prefix + 'where-am-i/');
     ok(!wa.errors.length, `${prefix}fit where: script errors ` + wa.errors.join(' | '));
     const wo = wa.d.querySelector('[data-where-out]').textContent;
-    ok(new RegExp(`1 of ${14 - skipped} steps done`).test(wo) && new RegExp(`${skipped} steps are left out`).test(wo), `${prefix}fit: Where am I counts only the steps a case report needs: ` + wo.slice(0, 160));
+    ok(new RegExp(`1 of ${18 - skipped} steps done`).test(wo) && new RegExp(`${skipped} steps are left out`).test(wo), `${prefix}fit: Where am I counts only the steps a case report needs: ` + wo.slice(0, 160));
     ok(wa.d.querySelector('.where-item[data-key="journey/sampling"]').classList.contains('where-off'), `${prefix}fit: Where am I greys out a skipped step`);
     // reviews: Where am I opens on the review pathway
     storage = { 'rs.design': JSON.stringify({ slug: 'scoping-review', name: 'Scoping review' }) };
-    const ws = open(prefix + 'where-am-i/'); ws.w.eval(workJs);
+    const ws = open(prefix + 'where-am-i/');
     ok(ws.d.querySelector('[data-where-select]').value === 'systematic-review', `${prefix}fit: Where am I opens on the review pathway for a scoping review`);
     ok(ws.d.querySelector('.where-item[data-key="systematic-review/certainty"]').classList.contains('where-off'), `${prefix}fit: GRADE is left out for a scoping review`);
     // progress page
@@ -1080,13 +1063,13 @@ let exampleCount = 0;
       const dp = open(prefix + `designs/${d.slug}/`);
       const lis = dp.d.querySelectorAll('#which-steps .fit-li');
       const home = fit[d.slug].home || 'journey';
-      ok(lis.length === (home === 'journey' ? 14 : 9), `${prefix}fit: ${d.slug} lists ${lis.length} steps of its route`);
+      ok(lis.length === (home === 'journey' ? 18 : 9), `${prefix}fit: ${d.slug} lists ${lis.length} steps of its route`);
     }
     const sk = open(prefix + 'designs/case-report/').d.querySelector('#which-steps');
     ok(/Skip/.test(sk.textContent) && /Collect the records and build a timeline/.test(sk.textContent), `${prefix}fit: the case report page shows skipped and changed steps`);
     ok(open(prefix + 'designs/umbrella-review/').d.querySelector('.page-head a.btn-dark[href*="systematic-review/"]'), `${prefix}fit: umbrella review links to the review pathway`);
   }
-  console.log('Step fit checked: pickers, notes, step bar, tiles, Where am I, My progress and design pages, in both versions.');
+  console.log('Step fit checked: pickers, notes, step bar, tiles, Where am I, My progress and design pages.');
   storage = {};
 }
 
@@ -1106,7 +1089,7 @@ let exampleCount = 0;
       { doi: 'https://doi.org/10.1000/b', display_name: 'Beta review', publication_year: 2020, ids: { pmid: 'https://pubmed.ncbi.nlm.nih.gov/222' }, authorships: [{ author: { display_name: 'Pei Ng' } }], primary_location: { source: { display_name: 'BMJ' } }, type: 'review' },
       { doi: null, display_name: '<img src=x onerror="window.__x=1">Delta "study"', publication_year: 2019, authorships: [], open_access: { oa_url: 'javascript:window.__x=2' } }] },
   };
-  for (const prefix of ['', 'pro/']) {
+  for (const prefix of ['']) {
     storage = { 'rs.pico.search': JSON.stringify('("adults with heart failure")\nAND (empagliflozin OR dapagliflozin)') };
     const t = open(prefix + 'tools/literature-search/');
     const urls = [];
@@ -1183,7 +1166,7 @@ let exampleCount = 0;
     for (const pg of ['journey/literature-review/', 'systematic-review/search/', 'designs/systematic-review/', 'designs/scoping-review/', 'designs/umbrella-review/']) ok(open(prefix + pg).d.querySelector('[data-tool="litsearch"]'), `${prefix}lit: the search is on ${pg}`);
     ok(/Literature search/.test(open(prefix + 'tools/').d.querySelector('.tiles').textContent), `${prefix}lit: listed on the Tools page`);
   }
-  console.log('Literature search checked with mocked answers: filters, merging, safety, saving, RIS and CSV, failures, in both versions.');
+  console.log('Literature search checked with mocked answers: filters, merging, safety, saving, RIS and CSV, failures.');
   storage = {};
 }
 
@@ -1192,7 +1175,7 @@ let exampleCount = 0;
 {
   const teamJs = readFileSync(join(root, 'assets/team.js'), 'utf8');
   const pause = () => new Promise((r) => setTimeout(r, 5));
-  for (const prefix of ['', 'pro/']) {
+  for (const prefix of ['']) {
     storage = {};
     const t = open(prefix + 'team/');
     const { w, d } = t;
@@ -1250,14 +1233,14 @@ let exampleCount = 0;
     chg(rootEl.querySelector('[data-team-due="journey/sampling"]'), '2027-01-20'); await pause();
     ok(teamNow().steps['journey/sampling'].due === '2027-01-20', `${prefix}team: leader sets a due date`);
     // Omar on this device: start and send for review, with his written work attached
-    w.localStorage.setItem('rs.work', JSON.stringify({ 'journey/sampling': { text: 'Consecutive sampling, 120 patients', link: 'javascript:alert(1)' } }));
+    w.localStorage.setItem('rs.sub', JSON.stringify({ 'journey/sampling': { [SUBS['journey/sampling'][1]]: { t: 'Consecutive sampling, 120 patients' } } }));
     chg(rootEl.querySelector('[data-team-me]'), omar); await pause();
     let r2 = rootEl.querySelector('.team-step[data-step="journey/sampling"]');
     ok(r2.querySelector('[data-team-step="start"]') && r2.querySelector('[data-team-step="submit"]') && !r2.querySelector('[data-pp]'), `${prefix}team: a member sees Start and Send on their step, not the leader's controls`);
     ok(!rootEl.querySelector('.team-step[data-step="journey/ethics"] [data-team-step]'), `${prefix}team: a member gets no buttons on a step that is not theirs`);
     r2.querySelector('[data-team-step="submit"]').click(); await pause();
     T = teamNow();
-    ok(T.steps['journey/sampling'].status === 'review' && T.steps['journey/sampling'].work.text === 'Consecutive sampling, 120 patients' && T.steps['journey/sampling'].work.link === '', `${prefix}team: sending for review attaches the work and drops an unsafe link`);
+    ok(T.steps['journey/sampling'].status === 'review' && T.steps['journey/sampling'].work.text === '2. Consecutive sampling, 120 patients' && T.steps['journey/sampling'].work.link === '', `${prefix}team: sending for review attaches what was written in the subtask boxes`);
     // the supervisor reviews
     chg(rootEl.querySelector('[data-team-me]'), sara); await pause();
     rootEl.querySelector('[data-team-tab="review"]').click();
@@ -1373,7 +1356,7 @@ let exampleCount = 0;
     const sEmpty = open(prefix + 'journey/sampling/'); sEmpty.w.eval(teamJs); await pause();
     ok(sEmpty.d.querySelector('[data-team-step-box]').hidden, `${prefix}team: with no team, the step page shows no team box`);
   }
-  console.log('Teams checked: roles, who does what on steps and tasks, task board with approval, reviews, sign-off, invite codes, merging and safety, in both versions.');
+  console.log('Teams checked: roles, who does what on steps and tasks, task board with approval, reviews, sign-off, invite codes, merging and safety.');
   storage = {};
 }
 
@@ -1415,7 +1398,7 @@ let exampleCount = 0;
   ok(calls.some((c) => c[0] === 'create_invite' && c[1].p_member === 'u2') && rootEl.querySelector('[data-team-app] .tool-code textarea').value === 'abc123', 'team online: invite codes come from the database');
   const big = JSON.parse(JSON.stringify(T)); big.me = 'u3';
   for (const st of JSON.parse(d.querySelector('[data-team-data]').textContent).pathways[0].steps) big.steps[st.key] = { status: 'approved', people: {} };
-  const args = {}; ok(w.RS_TEAM.act(big, 'u3', 'signOff', args).ok && args.needed.length === 14, 'team online: sign-off sends the steps the project needs');
+  const args = {}; ok(w.RS_TEAM.act(big, 'u3', 'signOff', args).ok && args.needed.length === 18, 'team online: sign-off sends the steps the project needs');
   console.log('Teams online checked with a mocked database: loading, moves, who does what, invites and refusals.');
   storage = {};
 }

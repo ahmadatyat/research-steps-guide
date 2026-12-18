@@ -654,16 +654,18 @@
     if (r === 'supervisor' && st.status === 'review') out.push(['goReview', 'Review it', 'btn-dark']);
     return out.map(function (x) { return '<button type="button" class="btn ' + x[2] + ' btn-sm" data-team-step="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('');
   }
-  // Send for review attaches this person's written work for the step from "Your work and score".
+  // Send for review attaches this person's written work for the step from the step's subtask boxes.
   function stepAction(team, me, what, key, done) {
     if (what === 'goReview') { var a = $('[data-team-link]'); if (a) location.href = a.getAttribute('href') + '#reviews'; else done('Open the Reviews tab.'); return; }
     var args = { step: key };
     if (what === 'submit') {
-      var w = (lget('rs.work', {}) || {})[key] || {};
-      args.work = { text: w.text || '', link: w.link || '' };
+      // The written work is what this person typed in the step's subtask boxes (rs.sub), one line per subtask.
+      var sub = (lget('rs.sub', {}) || {})[key] || {}, ids = ((window.RS_FIT || {}).subs || {})[key] || Object.keys(sub), lines = [];
+      ids.forEach(function (id, j) { var m = sub[id]; if (m && m.t && String(m.t).trim()) lines.push((j + 1) + '. ' + String(m.t).trim()); });
+      args.work = { text: lines.join('\n'), link: '' };
     }
     var res = act(team, me, what, args);
-    done(res, { start: 'Started.', submit: 'Sent for review' + (args.work && (args.work.text || args.work.link) ? ' with your written work attached.' : '. Write your work in "Your work and score" on the step page to attach it next time.'), markDone: 'Marked done.', reopen: 'Reopened.' }[what] || 'Saved.', what, args);
+    done(res, { start: 'Started.', submit: 'Sent for review' + (args.work && (args.work.text || args.work.link) ? ' with your written work attached.' : '. Write your work in the subtask boxes on the step page to attach it next time.'), markDone: 'Marked done.', reopen: 'Reopened.' }[what] || 'Saved.', what, args);
   }
 
   // ---------------------------------------------------------------- the box on each step page

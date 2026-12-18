@@ -131,19 +131,21 @@ export const pubmedFilters = {
 };
 
 // ---------- 4. Phases of the research journey (idea: Stellenbosch University's undergraduate research roadmap) ----------
-// Each phase covers a run of journey steps, by step number (1-based, inclusive).
+// Each phase covers a run of journey steps, by position in the journey array (1-based, inclusive).
+// Position 1 is the team step (shown as step 00) and position 18 is sharing (shown as step 17).
 export const phases = [
-  { name: 'Explore', from: 1, to: 2, d: 'Find a question worth asking and learn what is already known.', milestone: 'A focused question and a one-page summary of the literature.' },
-  { name: 'Plan and get approval', from: 3, to: 7, d: 'Choose the design, write the protocol, get ethics approval and prepare your sample and tools.', milestone: 'Ethics approval, a sample size and piloted data collection tools.' },
-  { name: 'Collect and analyse', from: 8, to: 10, d: 'Gather the data, analyse it as planned and work out what it means.', milestone: 'A clean dataset and results you can explain.' },
-  { name: 'Write and publish', from: 11, to: 13, d: 'Write the paper, choose a journal and answer the reviewers.', milestone: 'An accepted paper.' },
-  { name: 'Share', from: 14, to: 14, d: 'Present, publish openly where you can and tell the people who took part.', milestone: 'Your findings in front of the people who need them.' },
+  { name: 'Explore', from: 1, to: 3, d: 'Set up the team, find a question worth asking and learn what is already known.', milestone: 'A team with agreed roles, a focused question and a one-page summary of the literature.' },
+  { name: 'Plan and get approval', from: 4, to: 10, d: 'Choose the design, plan the sample, the tools and the analysis, write the protocol, get ethics approval, then register and pilot.', milestone: 'Ethics approval, a registered study where needed, and piloted data collection tools.' },
+  { name: 'Collect and analyse', from: 11, to: 13, d: 'Gather the data, analyse it as planned and work out what it means.', milestone: 'A locked dataset and results you can explain.' },
+  { name: 'Write and publish', from: 14, to: 17, d: 'Choose a journal, write the paper, submit it and answer the reviewers.', milestone: 'An accepted paper.' },
+  { name: 'Share', from: 18, to: 18, d: 'Present, publish openly where you can and tell the people who took part.', milestone: 'Your findings in front of the people who need them.' },
 ];
 
 // ---------- 5. Timeline planner weights (idea: the Stellenbosch roadmap's research timeline) ----------
 // Rough relative effort for each step, in weeks for a typical one-year student project. A starting point only.
+// The four newer steps (team, analysis-plan, registration-pilot, choose-journal) each took one week from the step they were split out of, so the total is unchanged (54).
 export const timelineWeights = {
-  journey: { 'research-question': 3, 'literature-review': 4, 'study-design': 2, protocol: 4, ethics: 6, sampling: 2, 'data-collection-tools': 3, 'data-gathering': 8, 'data-analysis': 4, interpretation: 2, writing: 6, 'journal-submission': 2, 'peer-review': 6, dissemination: 2 },
+  journey: { team: 1, 'research-question': 2, 'literature-review': 4, 'study-design': 2, sampling: 2, 'data-collection-tools': 2, 'analysis-plan': 1, protocol: 3, ethics: 6, 'registration-pilot': 1, 'data-gathering': 8, 'data-analysis': 4, interpretation: 2, 'choose-journal': 1, writing: 6, 'journal-submission': 1, 'peer-review': 6, dissemination: 2 },
   'systematic-review': { question: 2, protocol: 3, search: 3, screening: 6, extraction: 4, 'risk-of-bias': 3, synthesis: 4, certainty: 2, reporting: 5 },
 };
 
@@ -151,7 +153,7 @@ export const timelineWeights = {
 // Plain text so they paste anywhere. [Square brackets] mark what to fill in.
 export const templates = [
   {
-    id: 'supervisor-email', name: 'First email to a possible supervisor', steps: ['journey/research-question'],
+    id: 'supervisor-email', name: 'First email to a possible supervisor', steps: ['journey/team'],
     when: 'You have an idea and want someone experienced to guide you.',
     tips: ['Keep it under 150 words.', 'Show you have read one or two of their papers.', 'Ask for a short meeting, not a commitment.'],
     text: `Subject: [Your year] student interested in research on [topic]
@@ -170,7 +172,7 @@ Thank you for your time.
 [Phone or student email]`,
   },
   {
-    id: 'authorship-agreement', name: 'Authorship and roles agreement', steps: ['journey/protocol', 'journey/dissemination'],
+    id: 'authorship-agreement', name: 'Authorship and roles agreement', steps: ['journey/team'],
     when: 'At the first team meeting, before any work starts.',
     tips: ['Agree the order now and revisit it if roles change.', 'Use the CRediT role names so contributions are clear.'],
     text: `Project: [title]
@@ -184,6 +186,104 @@ Name | Role (CRediT) | Main tasks | Planned author position
 
 Everyone listed must meet the ICMJE authorship criteria. Others who help are named in the acknowledgements.
 We will review this agreement at [milestone, e.g. end of data collection].`,
+  },
+  {
+    id: 'sap', name: 'Statistical analysis plan with table shells', steps: ['journey/analysis-plan'],
+    when: 'After the variables are defined and before anyone sees the data.',
+    tips: ['Write it before you see any data, and date it.', 'Ask a statistician or your supervisor to check it.', 'Table shells are empty tables: the rows and columns are fixed now, the numbers come later.', 'For a trial, check it against the full guideline for statistical analysis plans (Gamble and colleagues, 2017), which has 55 items.'],
+    text: `STATISTICAL ANALYSIS PLAN
+Study: [title]
+Version: [number]   Date: [date]   (written before any data were seen)
+
+1. Who wrote it and when
+Written by: [name, role]
+Checked by: [statistician or supervisor]
+Changes after this date are listed at the end with the date and the reason.
+
+2. Objectives and hypotheses
+Primary objective: [one sentence]
+Hypothesis, if the study tests one: [one sentence]
+Secondary objectives: [list]
+
+3. Outcomes
+Primary outcome: [name], measured by [tool or definition] at [time point]
+Secondary outcomes: [name, how measured, time point; one line each]
+
+4. Analysis populations
+Who is included in the main analysis: [for example, everyone who met the eligibility criteria and gave data on the primary outcome]
+Who is left out and why: [rule]
+
+5. Methods for each outcome
+Primary outcome: [summary measure and method; the effect size with its 95% confidence interval]
+Secondary outcomes: [method for each]
+Variables adjusted for, chosen in advance: [list]
+Software: [name and version]
+
+6. Missing data
+How much we expect: [ ]
+How we will report it: [counts per variable]
+How we will handle it: [method]
+
+7. Subgroup and sensitivity analyses
+Subgroups planned in advance: [list, or "none"]
+Sensitivity analyses: [list, or "none"]
+Anything not listed in this plan will be labelled exploratory in the paper.
+
+Table 1 (shell). Baseline characteristics
+Characteristic | [Group A] n = [ ] | [Group B] n = [ ] | All n = [ ]
+Age, years: mean (SD) or median (IQR) | | |
+Sex: n (%) | | |
+[Characteristic] | | |
+[Characteristic] | | |
+Missing: n (%) | | |
+
+Table 2 (shell). Main result
+Outcome | [Group A] | [Group B] | Effect size (95% CI) | p-value
+[Primary outcome] at [time point] | | | |
+[Secondary outcome] | | | |
+[Secondary outcome] | | | |
+
+Changes to this plan
+Date | What changed | Why
+[ ] | [ ] | [ ]`,
+  },
+  {
+    id: 'dmp', name: 'Data management plan', steps: ['journey/analysis-plan'],
+    when: 'Before any data are collected. The ethics committee will want to see it.',
+    tips: ['One page is enough for a student project.', 'Keep the coding key apart from the data.', 'Use only a platform your institution approves for health data.'],
+    text: `DATA MANAGEMENT PLAN
+Study: [title]
+Version: [number]   Date: [date]
+Person responsible for the data: [name]
+
+1. Storage
+What data we collect: [for example, questionnaire answers, record extracts]
+Where the data live: [institution-approved platform or drive]
+File format and naming: [for example, CSV; studyname_v1_date]
+
+2. Access
+Who can open the data: [names and roles]
+How access is protected: [password, institutional login]
+
+3. Coding key
+Each participant gets a study number. Names and other identifiers are [not collected / kept only in the coding key].
+Where the coding key is kept, apart from the data: [place]
+Who can open the coding key: [names]
+
+4. Backup
+Where the backup is kept: [second approved location]
+How often: [for example, weekly]
+The raw data file is never edited. Cleaning is done on a copy, with a script or a log.
+
+5. Retention
+How long the data are kept after the study ends: [period set by the institution or the committee]
+Who destroys the data, and how: [ ]
+
+6. Sharing
+Will the data be shared after publication: [yes / no / on request], as the ethics approval and the consent allow.
+What will be shared: [anonymised dataset, data dictionary, analysis code]
+Where: [repository, or "from the corresponding author on reasonable request"]
+Data sharing statement for the paper: "[text]"`,
   },
   {
     id: 'budget', name: 'Simple study budget', steps: ['journey/protocol'],
@@ -215,6 +315,27 @@ The study was approved by [committee] (approval number [number]). The manuscript
 
 Yours sincerely,
 [Corresponding author, affiliation, email]`,
+  },
+  {
+    id: 'ai-disclosure', name: 'AI-use disclosure statement', steps: ['journey/journal-submission', 'journey/writing'],
+    when: 'Any time an AI tool helped with the work. Keep a note as you go, then put it in the paper and the cover letter.',
+    tips: ['An AI tool cannot be an author. The authors are responsible for every word, number and reference.', 'ICMJE asks for AI use to be described in both the cover letter and the submitted work.', 'Help with writing goes in the acknowledgements. AI used in data collection, analysis or figures goes in the methods.', 'Check every reference an AI tool suggested: read the paper yourself.', 'Sources: the ICMJE Recommendations, the COPE position on authorship and AI tools, and the GAMER reporting guideline. Read the journal\'s own AI policy too.'],
+    text: `RECORD OF AI USE (keep one line per use)
+Tool | Version | Date used | What it was used for | Who checked the output
+[name] | [version or model] | [date] | [for example, improving the wording of the introduction] | [author]
+[name] | [version or model] | [date] | [for example, writing code to draw Figure 2] | [author]
+
+LINE FOR THE COVER LETTER
+We used [tool, version] on [dates] to [what it was used for]. The authors checked and edited all output and take full responsibility for the content. No AI tool is listed as an author.
+
+LINE FOR THE ACKNOWLEDGEMENTS (AI helped with the writing)
+The authors used [tool, version] on [dates] to [for example, improve the language of the manuscript]. The authors reviewed and edited the text and take responsibility for the content of the publication.
+
+LINE FOR THE METHODS (AI was used in data collection, analysis or figures)
+[Tool, version], used on [dates], was used to [what it did]. [How the output was checked, and by whom.]
+
+IF NO AI TOOL WAS USED
+No generative AI tools were used in this study or in the writing of this manuscript.`,
   },
   {
     id: 'response-to-reviewers', name: 'Response to reviewers', steps: ['journey/peer-review'],
@@ -304,7 +425,7 @@ export const similarSites = [
     name: 'Undergraduate research roadmap', by: 'Faculty of Medicine and Health Sciences, Stellenbosch University', url: 'https://www.su.ac.za/en/faculties/medicine/research/undergraduate-roadmap-research',
     license: 'All rights reserved',
     unique: 'Five phases from exploring an idea to sharing results, a research timeline, and templates for proposals, budgets and replies to reviewers.',
-    built: 'Five phases on the research journey with a milestone for each, a timeline planner tool, and a templates page with six fill-in templates.',
+    built: 'Five phases on the research journey with a milestone for each, a timeline planner tool, and a templates page with nine fill-in templates.',
     reused: 'Ideas only. No content reused. Its local rules, forms and funding are specific to that university, so they are left out.',
   },
   {

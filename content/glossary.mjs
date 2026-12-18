@@ -41,7 +41,7 @@ export const glossary = [
   { t: 'Reference standard', d: 'The best available method for deciding whether a person truly has a condition, used to judge a new test.', see: '@design:diagnostic-accuracy' },
   { t: 'Relative risk (risk ratio)', d: 'The risk of an outcome in the exposed group divided by the risk in the unexposed group.', see: '@design:cohort' },
   { t: 'Reporting guideline', d: 'A checklist of what a paper should report for a given design, such as CONSORT for trials or STROBE for observational studies.', see: '@page:reporting-guidelines' },
-  { t: 'Risk of bias', d: 'A structured judgment of how likely a study\'s design or conduct has distorted its results, made with tools such as RoB 2 or ROBINS-I.', see: '@sr:risk-of-bias' },
+  { t: 'Risk of bias', d: 'A structured judgment of how likely a study\'s design or conduct has distorted its results, made with tools such as RoB 2 or ROBINS-I version 2.', see: '@sr:risk-of-bias' },
   { t: 'Sample size calculation', d: 'Working out, before a study starts, how many participants are needed to answer the question with enough precision or power.', see: '@journey:sampling' },
   { t: 'Saturation', d: 'In qualitative research, the point at which new interviews or data add little new to the themes being developed.', see: '@design:qualitative' },
   { t: 'Selection bias', d: 'Bias that arises from how participants are chosen or retained, so that the people studied differ in important ways from the target population.', see: '@journey:sampling' },

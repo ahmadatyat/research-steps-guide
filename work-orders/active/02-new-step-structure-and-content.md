@@ -96,14 +96,142 @@ Success targets: review A section 5 criteria 1, 3 and 4; review B section 5 crit
 
 ## What was built
 
+Status: built on the branch `claude/quirky-mayer-20eh7j`, not merged, not live. Waiting for Ahmad to look at the draft (Done means 7).
+
+The site is now one version. The Pro pages under `/pro/` are gone, and what they held (decisions and reporting items per step, expert notes in the worked examples, unequal groups and clusters in the sample size tool, the extra pyramid notes) sits in closed "More detail" folds.
+
+The research journey has 18 steps in the order asked for, numbered 00 to 17: team, question, literature, design, sample, variables and tools, analysis and data plans, protocol, ethics, registration and pilot, data gathering, analysis, interpretation, journal, writing, submission, peer review, sharing. Four steps are new: 00, 06, 09 and 13. The review pathway keeps its 9 steps.
+
+Every one of the 27 steps is now one list of 7 to 10 subtasks, 239 in all. Each subtask has a tick, one box for the work, an owner box and a "How?" fold with the how-to and, on 155 of them, an example. "What to do", "Your plan", "Before you move on" and the scoring rubric were merged into that list and removed. Teaching text is in closed folds under the list.
+
+"Done" has one meaning: every subtask of the step is ticked. The step bar, the step cards, Where am I?, Progress, the timeline planner and the Drive export all read that one value. Where am I? no longer stores its own answers; its button ticks every subtask of a step that the group finished before using the site.
+
+Every step names one output, shown at the top of its list and on its step card.
+
+Three templates were added: statistical analysis plan with table shells, data management plan, and AI-use disclosure statement. The supervisor email and the authorship agreement moved to step 00.
+
+RECORD, CROSS, CHERRIES (with its reference) and TIDieR are in the guideline table. PROBAST became PROBAST+AI, ROBINS-I became ROBINS-I version 2, the CONSORT item numbers are the 2025 ones, the Google Forms line is fixed, the Riley line is added, and the Helsinki reference now points to the JAMA article by its DOI.
+
+The look follows `design/preview-v2`: its colours, Urbanist font, pill buttons, soft cards and black feature card, a light and dark theme with a switch, a pill bar at the top on a computer (icons only from 761 to 1279 px) and a floating bar at the bottom on a phone. There is a new Library page that leads to the designs, guides, examples, tools, templates and glossary.
+
+`npm test` works as written in the README, the README is corrected, and `npm run rules` is the new rules script (`scripts/rules.mjs`).
+
 ## Checks
+
+1. Steps that refer to a later step's output, and 2. one output, one list, at most 10 subtasks, and 3. outdated names. Real output of `npm run rules`:
+
+```
+1. Steps that refer to a later step's output
+  0 step(s) refer to a later step's output.
+2. One output, one list, 6 to 10 subtasks
+  ok   journey/team: 9 subtasks, output "Team and authorship agreement"
+  ok   journey/research-question: 9 subtasks, output "Question sheet"
+  ok   journey/literature-review: 9 subtasks, output "Evidence table"
+  ok   journey/study-design: 9 subtasks, output "Design note"
+  ok   journey/sampling: 9 subtasks, output "Sample size sheet"
+  ok   journey/data-collection-tools: 9 subtasks, output "Data dictionary"
+  ok   journey/analysis-plan: 10 subtasks, output "Analysis and data plans"
+  ok   journey/protocol: 10 subtasks, output "Protocol"
+  ok   journey/ethics: 9 subtasks, output "Approval letter"
+  ok   journey/registration-pilot: 9 subtasks, output "Registration and pilot record"
+  ok   journey/data-gathering: 10 subtasks, output "Locked dataset"
+  ok   journey/data-analysis: 10 subtasks, output "Results tables"
+  ok   journey/interpretation: 9 subtasks, output "Key messages"
+  ok   journey/choose-journal: 8 subtasks, output "Journal shortlist"
+  ok   journey/writing: 10 subtasks, output "Manuscript"
+  ok   journey/journal-submission: 8 subtasks, output "Submission pack"
+  ok   journey/peer-review: 10 subtasks, output "Response letter"
+  ok   journey/dissemination: 9 subtasks, output "Lay summary"
+  ok   systematic-review/question: 8 subtasks, output "Review question sheet"
+  ok   systematic-review/protocol: 8 subtasks, output "Registered protocol"
+  ok   systematic-review/search: 9 subtasks, output "Search record"
+  ok   systematic-review/screening: 8 subtasks, output "Flow counts"
+  ok   systematic-review/extraction: 8 subtasks, output "Extraction table"
+  ok   systematic-review/risk-of-bias: 7 subtasks, output "Risk-of-bias table"
+  ok   systematic-review/synthesis: 9 subtasks, output "Synthesis results"
+  ok   systematic-review/certainty: 7 subtasks, output "Summary of findings table"
+  ok   systematic-review/reporting: 9 subtasks, output "Review manuscript"
+  27 of 27 steps name one output, have one list and at most 10 subtasks.
+3. Outdated names in content/
+  PROBAST without +AI: 0
+  ROBINS-I named without version 2: 0
+  CONSORT 2010 numbering as current: 0
+  Google Forms as an offline tool: 0
+  Outdated names in all: 0
+
+All rules hold.
+```
+
+4. `npm test`, the command in the README. Last lines of the real output:
+
+```
+Search "sensitivity": 17 results, top: Diagnostic accuracy study
+Subtask lists checked on 27 step pages (239 subtasks, 155 with an example).
+Design guidelines checked on 17 pages.
+Tools embedded and working on 21 guide pages.
+Tools checked: sample size, PRISMA flow, PICO, risk of bias.
+Glossary hover: 8 terms on the sampling step, e.g. sample size calculation, prevalence, effect size, inclusion and exclusion criteria.
+Worked examples checked: 2 walkthroughs, 27 steps, tool numbers match the tools.
+Similar-site features checked: 2×2 table, timeline, hypotheses, pyramid, self-tests on 17 design pages, PubMed links, phases, templates, practice, progress.
+Work features checked: subtask kinds on 27 step pages; subtask ticks, topic search and time left; the review request; where am I: current step, out-of-order warning, time saved, mark a step done; timeline credit for done and partly done steps; project file: backup, restore checks, copy, Claude request, Drive save, update and load (mock Google).
+Guides checked: 17 guides, steps match each design, 20 tool runs re-checked against the real tools; kappa, outcome direction, cost-effectiveness and review overlap checked.
+Step fit checked: pickers, notes, step bar, tiles, Where am I, My progress and design pages.
+Literature search checked with mocked answers: filters, merging, safety, saving, RIS and CSV, failures.
+Teams checked: roles, who does what on steps and tasks, task board with approval, reviews, sign-off, invite codes, merging and safety.
+Teams online checked with a mocked database: loading, moves, who does what, invites and refusals.
+
+All behavior tests passed.
+```
+
+5. `npm run check`: `91 pages checked, 0 problem(s).`
+
+6. Screenshots are in `design/order-02-screens/`: the step list, step 01 and step 05, each on a computer (1366 px) and a phone (390 px), in light and dark, 12 files. I compared them with the preview's source (`design/preview-v2/src`), not with pictures of the preview, because the preview could not be drawn here. Differences from the preview:
+- The top bar has Home, Steps, Library, Team and Progress. The preview also has Calendar and Paper; those pages belong to orders 03 and 04. The phone bar has Home, Steps, Library, Team, Progress instead of Home, Steps, Calendar, Paper, More.
+- No sliding black pill behind the current nav item, no count badge on Steps, no project name under the brand, no bell, no avatar, no command palette. Search is a link to the search page.
+- The step page is the preview's list view only. There is no board with To do, Doing, For review and Approved columns, no drag, no "New subtask" button, no "Open in Google Docs" button, no "Use your AI" panel and no AI-use log (orders 03, 04 and 05).
+- "Learn this step" is several closed folds under the list, not one card beside it.
+- The step bar of numbered circles under the top bar is kept from the old site. The preview has none.
+- Step cards show the step number, phase, title, ring with percent, subtask count, status and output. They do not show owners' avatars, subtask dots, a "time used" bar, a due date, or search, filter and sort.
+- The owner is a typed name, not an avatar picker, because there are no accounts yet (order 01).
+- No entrance or hover motion beyond a small lift (order 07).
+- The home page, team page, progress page, tools and library pages keep their old layout in the new colours.
+
+7. Ahmad tests it with his research team: NOT RUN.
 
 ## Different from the order, and why
 
+- The order says to make a branch for the work. This session may push only to `claude/quirky-mayer-20eh7j`, so the work is on that branch.
+- Subtasks have an owner box, but the owner is a typed name. Real people as owners need accounts (order 01).
+- The team page keeps its own step status (Not started to Approved). That is a review status, not a second meaning of "done", but two words still show for one step until order 03 joins them.
+- The risk-of-bias chart tool still draws the 2016 ROBINS-I domains. It now says so and names version 2 as the current tool. I could not read the version 2 domain names from an official source here, so I did not change the chart.
+- Step 12 has no output in review A's list. I named it "Key messages".
+
 ## Risk
+
+- CONSORT 2025 item numbers and the Helsinki DOI were confirmed by web search results only. The official pages (bmj.com, jamanetwork.com, doi.org) could not be opened from here. One manual look at the official CONSORT 2025 checklist and one click on the DOI would close this.
+- Work typed in the old "Your work and score" box is not moved into subtasks. It is shown on the step as "Your earlier notes". Old ticks and scores no longer count, so a returning user sees their steps as not done.
+- Old `/pro/...` links now show the "page not found" page.
+- Some sentences are plain-word glosses written for this order with no direct quote behind them: the meanings of fabrication, falsification and plagiarism, what a table shell is, what locking a dataset means, and a few procedural tips (for example "read the proofs and check every number"). None is a medical claim. They are listed in the writers' notes in this session.
+- The hidden-notes bug: before this order, every "does this step fit my study" note showed at once in a real browser, because one style overrode `hidden`. The tests could not see it. It is fixed with one global rule.
+- Nobody has used the new pages on a real phone. They were checked in a 390 px browser window only.
 
 ## Decisions I took
 
+- Slugs for the new steps: `team`, `analysis-plan`, `registration-pilot`, `choose-journal`. Old slugs are unchanged, so old links to steps still work.
+- Subtask ids are words (`problem`, `finer`), not numbers, and are permanent storage keys.
+- Work is saved under one new browser key, `rs.sub`. Saving is otherwise as before.
+- The forward-reference check looks at subtask titles, how-to text, box labels and `must` reasons. Teaching folds may still point ahead ("the full search comes in the literature step").
+- The Urbanist font is stored in the repo (`assets/fonts`), so pages do not call Google Fonts.
+- Patient and public involvement is one optional tip in step 06, as review A ranks it low.
+- A Library page was added so the top bar could stay at five items.
+
 ## Questions for HQ
 
+1. Should the old work-box text be copied into the first subtask box of each step, or is showing it as "Your earlier notes" enough?
+2. Should the risk-of-bias chart be rebuilt for ROBINS-I version 2 domains? It needs the official domain list.
+3. Should old `/pro/` addresses send people to the same page in the one site?
+4. Is "Key messages" the right output name for step 12?
+
 ## Assessment
+
+The content and structure parts of the order are done and every automated check passes. The look matches the preview's tokens and navigation but not its step board, AI panel or motion, which later orders own. The two source checks under Risk and Ahmad's own test are the open items.

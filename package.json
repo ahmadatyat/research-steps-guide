@@ -7,7 +7,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
-    "test": "node scripts/test.mjs docs"
+    "test": "node scripts/test.mjs docs",
+    "rules": "node scripts/rules.mjs"
   },
   "license": "UNLICENSED",
   "devDependencies": {

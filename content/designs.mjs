@@ -44,7 +44,7 @@ export const designs = [
       { t: 'Publication bias', d: 'Studies with positive results are more likely to be published. Search trial registries and grey literature, and examine funnel plots when you have enough studies.' },
       { t: 'Selection bias in the review', d: 'Changing inclusion criteria after seeing results. Prevented by a registered protocol and dual screening.' },
       { t: 'Language and database bias', d: 'Searching one database or English only can miss studies. Search several databases and justify any limits.' },
-      { t: 'Bias within studies', d: 'Carried into your result unless you assess it with tools like RoB 2 or ROBINS-I and explore its effect.' },
+      { t: 'Bias within studies', d: 'Carried into your result unless you assess it with tools like RoB 2 or ROBINS-I version 2 and explore its effect.' },
     ],
     insights: [
       { t: 'A narrow question is a feature, not a weakness.', d: 'A focused PICO gives you fewer, more similar studies that you can actually combine. A broad question often becomes a pile of studies you cannot pool.' },
@@ -72,7 +72,7 @@ export const designs = [
     ],
     keySteps: [
       { t: 'Frame the question with PCC.', d: 'For example: medical students (population), burnout interventions (concept), in Middle Eastern universities (context).' },
-      { t: 'Write a protocol and register it on OSF.', d: 'See [protocol and registration](@journey:protocol).' },
+      { t: 'Write a protocol and register it on OSF.', d: 'See [protocol and registration](@sr:protocol).' },
       { t: 'Search broadly, including grey literature.', d: 'See [the search strategy](@sr:search).' },
       { t: 'Chart the data with a tested form.', d: 'Charting is the scoping review name for data extraction.' },
       { t: 'Present a map of the evidence.', d: 'Tables, counts by year, country and design, and a clear list of gaps.' },
@@ -109,7 +109,7 @@ export const designs = [
       'Variants include cluster trials (wards or schools are randomized), crossover trials (each participant gets both treatments), factorial and non-inferiority trials. Each has its own CONSORT extension.',
     ],
     keySteps: [
-      { t: 'Register the trial before the first participant is enrolled.', d: 'ICMJE journals require prospective registration. See [protocol and registration](@journey:protocol).' },
+      { t: 'Register the trial before the first participant is enrolled.', d: 'ICMJE journals require prospective registration. See [registration and pilot](@journey:registration-pilot).' },
       { t: 'Calculate the sample size for the primary outcome.', d: 'Based on the smallest difference that matters clinically. See [sampling and sample size](@journey:sampling).' },
       { t: 'Separate sequence generation from allocation concealment.', d: 'A random list is useless if recruiters can see who is next.' },
       { t: 'Blind whoever you can.', d: 'Participants, clinicians, outcome assessors and analysts. If you cannot blind participants, blind the outcome assessor.' },
@@ -142,7 +142,7 @@ export const designs = [
       { k: 'Answers', v: 'Did outcomes change after this intervention?' },
       { k: 'Common forms', v: 'Pre-post, controlled before-after, interrupted time series' },
       { k: 'Reporting', v: 'TREND; STROBE items are often used' },
-      { k: 'Appraisal', v: 'ROBINS-I; JBI quasi-experimental checklist' },
+      { k: 'Appraisal', v: 'ROBINS-I version 2; JBI quasi-experimental checklist' },
     ],
     how: [
       'You measure the outcome before and after an intervention, ideally also in a comparison group that did not receive it, or at many time points before and after it (interrupted time series).',
@@ -167,7 +167,7 @@ export const designs = [
     ],
     tips: ['Match pre and post responses with an anonymous code so you can do paired analysis.', 'Measure retention weeks later, not only immediately after the intervention.', 'State the limitations of the design plainly in the discussion.'],
     pitfalls: ['Calling a pre-post study a "trial" without randomization.', 'Analysing paired data as if the groups were independent.', 'Claiming causation from a single-group design.'],
-    refs: [R.robinsI, R.jbi, R.grimesOverview],
+    refs: [R.robinsI2, R.robinsI, R.jbi, R.grimesOverview],
   },
 
   // ---------------- Observational analytic ----------------
@@ -189,7 +189,7 @@ export const designs = [
     keySteps: [
       { t: 'Define exposure, outcome and follow-up period precisely.', d: 'Write the exact definitions and codes before you open a single record.' },
       { t: 'Choose the cohort so everyone is free of the outcome at the start.', d: 'Otherwise you are studying prevalence, not incidence.' },
-      { t: 'Build a data extraction form and pilot it on 10 records.', d: 'See [data collection tools](@journey:data-collection-tools).' },
+      { t: 'Build a data extraction form and pilot it on 10 records.', d: 'Draft the form in [variables and tools](@journey:data-collection-tools). Pilot it after approval, in [registration and pilot](@journey:registration-pilot).' },
       { t: 'Plan for loss to follow-up and missing data.', d: 'Report how many were lost and how they differ from those followed.' },
       { t: 'Adjust for confounders identified in advance.', d: 'See [data analysis](@journey:data-analysis).' },
     ],
@@ -263,7 +263,7 @@ export const designs = [
     keySteps: [
       { t: 'Define the target population and sampling frame.', d: 'For example, all registered students in years 1 to 6 at one faculty, with the registrar\'s list as the frame. See [sampling](@journey:sampling).' },
       { t: 'Calculate the sample size for prevalence.', d: 'Based on the expected prevalence, the margin of error you accept and the confidence level.' },
-      { t: 'Use a validated questionnaire where one exists.', d: 'If you translate or adapt it, describe the process and pilot it. See [data collection tools](@journey:data-collection-tools).' },
+      { t: 'Use a validated questionnaire where one exists.', d: 'If you translate or adapt it, describe the process and pilot it. See [variables and tools](@journey:data-collection-tools) for the draft and [registration and pilot](@journey:registration-pilot) for the pilot.' },
       { t: 'Track the response rate.', d: 'Report how many were invited, how many responded and how responders differ, if known.' },
     ],
     strengths: ['Quick and inexpensive.', 'Estimates prevalence and burden for planning.', 'Generates hypotheses for analytic studies.'],
@@ -397,7 +397,7 @@ export const designs = [
       { k: 'Answers', v: 'Can we predict who has or will develop the outcome?' },
       { k: 'Measures', v: 'Discrimination (C-statistic), calibration, clinical usefulness' },
       { k: 'Reporting', v: 'TRIPOD+AI' },
-      { k: 'Appraisal', v: 'PROBAST' },
+      { k: 'Appraisal', v: 'PROBAST+AI' },
     ],
     how: [
       'Development uses data, often from a cohort, to select predictors and fit a model. Internal validation (bootstrapping or cross-validation) estimates optimism. External validation tests the model in new data from another time or place.',
@@ -420,7 +420,7 @@ export const designs = [
     ],
     tips: ['Present the full model equation or code so others can validate it.', 'Use TRIPOD+AI even for regression models; it covers both.'],
     pitfalls: ['Developing a new model without external validation and calling it ready for use.', 'Dichotomizing continuous predictors.'],
-    refs: [R.tripodAI, R.peduzzi],
+    refs: [R.tripodAI, R.probastAi, R.peduzzi],
   },
 
   // ---------------- Qualitative ----------------
@@ -441,7 +441,7 @@ export const designs = [
     ],
     keySteps: [
       { t: 'Pick an approach that fits the question.', d: 'Thematic analysis suits most first projects. Phenomenology, grounded theory and ethnography have specific aims.' },
-      { t: 'Write an interview guide and pilot it.', d: 'Open questions with prompts. See [data collection tools](@journey:data-collection-tools).' },
+      { t: 'Write an interview guide and pilot it.', d: 'Open questions with prompts. See [variables and tools](@journey:data-collection-tools) for the draft and [registration and pilot](@journey:registration-pilot) for the pilot.' },
       { t: 'Record and transcribe with consent.', d: 'Check that consent covers recording, quotes and storage. See [ethics](@journey:ethics).' },
       { t: 'Code systematically, ideally with a second coder.', d: 'Keep a codebook and an audit trail of decisions.' },
     ],

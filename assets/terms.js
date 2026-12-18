@@ -1,8 +1,8 @@
-/* researchsteps. Beginner version: underlines the first use of up to 12 glossary terms on a page
+/* researchsteps: underlines the first use of up to 12 glossary terms on a page
    and shows a short definition on hover, focus or tap. Definitions come from assets/terms-data.js. */
 (function () {
   var T = window.RS_TERMS;
-  if (!T || !T.length || document.documentElement.getAttribute('data-mode') === 'pro') return;
+  if (!T || !T.length) return;
   var root = document.querySelector('main article');
   if (!root) return;
   var names = [];

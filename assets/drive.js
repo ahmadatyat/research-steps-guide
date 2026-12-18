@@ -18,7 +18,7 @@
   // ---------------------------------------------------------------- the project as data, text and a document
   function bundle() {
     var data = {};
-    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (KEY_OK.test(k) && k !== 'rs.mode') data[k] = localStorage.getItem(k); }
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (KEY_OK.test(k) && k !== 'rs.theme') data[k] = localStorage.getItem(k); }
     return { app: 'researchsteps', version: 1, saved: new Date().toISOString(), data: data };
   }
   function restore(b) {
@@ -30,37 +30,38 @@
       try { JSON.parse(v); keep[k] = v; } catch (e) {}
     });
     var old = [];
-    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (KEY_OK.test(k) && k !== 'rs.mode') old.push(k); }
+    for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (KEY_OK.test(k) && k !== 'rs.theme') old.push(k); }
     old.forEach(function (k) { localStorage.removeItem(k); });
     Object.keys(keep).forEach(function (k) { localStorage.setItem(k, keep[k]); });
     return Object.keys(keep).length;
   }
-  var LABEL = ['Not yet', 'Partly', 'Yes'];
+  // Each step with its subtasks: ticked or not, the written work and the owner (kept under rs.sub).
   function steps() {
-    var work = RS.store.get('work', {}) || {};
+    var subs = RS.store.get('sub', {}) || {};
     var out = [];
     project.forEach(function (pw) {
-      var list = pw.steps.map(function (s) { return { s: s, f: RS.fraction(s.key), w: work[s.key] }; }).filter(function (x) { return x.f > 0 || x.w; });
+      var list = pw.steps.map(function (s) {
+        var mine = subs[s.key] || {};
+        var rows = s.subs.map(function (x, j) { var m = mine[x.id] || {}; return { n: s.n + '.' + (j + 1), t: x.t, done: !!m.d, text: (m.t || '').trim(), owner: (m.o || '').trim() }; });
+        return { s: s, f: RS.fraction(s.key), rows: rows, any: rows.some(function (r) { return r.done || r.text || r.owner; }) };
+      }).filter(function (x) { return x.any; });
       if (list.length) out.push({ name: pw.name, list: list, total: pw.steps.length });
     });
     return out;
   }
-  function stateOf(f) { return f >= 1 ? 'Done' : f > 0 ? 'About ' + Math.round(f * 100) + '% done' : 'Not started'; }
-  function scoreOf(w) {
-    if (!w || !w.scores || !w.scores.some(function (x) { return x !== null && x !== undefined; })) return '';
-    return Math.round(100 * w.scores.reduce(function (a, x) { return a + (+x || 0); }, 0) / (2 * w.scores.length)) + '%';
-  }
+  function stateOf(x) { var n = x.rows.filter(function (r) { return r.done; }).length; return x.f >= 1 ? 'Done' : n + ' of ' + x.rows.length + ' subtasks done'; }
   function asText() {
     var g = steps(), topic = RS.store.get('topic', '');
-    if (!g.length) return 'researchsteps. project: nothing saved yet.';
-    var L = ['researchsteps. project, ' + new Date().toISOString().slice(0, 10) + (topic ? '\nTopic: ' + topic : '')];
+    if (!g.length) return 'researchsteps project: nothing saved yet.';
+    var L = ['researchsteps project, ' + new Date().toISOString().slice(0, 10) + (topic ? '\nTopic: ' + topic : '')];
     g.forEach(function (pw) {
       L.push('\n== ' + pw.name + ' ==');
       pw.list.forEach(function (x) {
-        L.push('\nStep ' + x.s.n + ': ' + x.s.title + ' (' + stateOf(x.f) + (scoreOf(x.w) ? ', self-score ' + scoreOf(x.w) : '') + ')');
-        if (x.w && x.w.scores) x.s.rubric.forEach(function (c, j) { if (x.w.scores[j] !== null && x.w.scores[j] !== undefined) L.push('  - ' + c + ': ' + LABEL[x.w.scores[j]]); });
-        if (x.w && x.w.text && x.w.text.trim()) L.push('  Work: ' + x.w.text.trim().replace(/\n/g, '\n  '));
-        if (x.w && x.w.link) L.push('  File: ' + x.w.link);
+        L.push('\nStep ' + x.s.n + ': ' + x.s.title + ' (' + stateOf(x) + '). Output: ' + x.s.output);
+        x.rows.forEach(function (r) {
+          L.push('  ' + (r.done ? '[x] ' : '[ ] ') + r.n + ' ' + r.t + (r.owner ? ' (owner: ' + r.owner + ')' : ''));
+          if (r.text) L.push('      ' + r.text.replace(/\n/g, '\n      '));
+        });
       });
     });
     return L.join('\n');
@@ -72,10 +73,11 @@
     g.forEach(function (pw) {
       h += '<h2>' + esc(pw.name) + '</h2>';
       pw.list.forEach(function (x) {
-        h += '<h3>Step ' + esc(x.s.n) + ': ' + esc(x.s.title) + '</h3><p><b>' + esc(stateOf(x.f)) + '</b>' + (scoreOf(x.w) ? ', self-score ' + esc(scoreOf(x.w)) : '') + '</p>';
-        if (x.w && x.w.scores) h += '<ul>' + x.s.rubric.map(function (c, j) { var v = x.w.scores[j]; return v === null || v === undefined ? '' : '<li>' + esc(c) + ': <b>' + LABEL[v] + '</b></li>'; }).join('') + '</ul>';
-        if (x.w && x.w.text && x.w.text.trim()) h += '<p>' + esc(x.w.text.trim()).replace(/\n/g, '<br>') + '</p>';
-        if (x.w && /^https:\/\//i.test(x.w.link || '')) h += '<p>File: <a href="' + esc(x.w.link) + '">' + esc(x.w.link) + '</a></p>';
+        h += '<h3>Step ' + esc(x.s.n) + ': ' + esc(x.s.title) + '</h3><p><b>' + esc(stateOf(x)) + '</b>. Output: ' + esc(x.s.output) + '</p><ul>';
+        x.rows.forEach(function (r) {
+          h += '<li>' + (r.done ? '<b>Done.</b> ' : '') + esc(r.n + ' ' + r.t) + (r.owner ? ' <i>(' + esc(r.owner) + ')</i>' : '') + (r.text ? '<br>' + esc(r.text).replace(/\n/g, '<br>') : '') + '</li>';
+        });
+        h += '</ul>';
       });
     });
     return h + '</body></html>';
@@ -201,7 +203,7 @@
   if (copyAll) copyAll.addEventListener('click', function () { window.RS_copyTo(asText(), copyAll.closest('section'), fileStatus, 'Copied.'); });
   var cl = $('[data-claude-all]');
   if (cl) cl.addEventListener('click', function () {
-    var msg = 'I am doing a medical research project and track it with the researchsteps. guide. Below is where I am.\n\n' +
+    var msg = 'I am doing a medical research project and track it with the researchsteps guide. Below is where I am.\n\n' +
       'Please tell me: 1) which step I am really at, 2) the biggest risk or gap, especially anything done out of order, and 3) my next three actions, each one specific.\n\n' + asText();
     window.RS_copyTo(msg, cl.closest('section'), $('[data-claude-status]'), 'Copied. Paste it into a new chat at claude.ai.');
   });
