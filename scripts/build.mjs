@@ -94,20 +94,26 @@ function inline(text, depth, where) {
   return s;
 }
 
+// Line icons in the preview v2 style: 24-unit grid, drawn at 16 px with a 1.6 stroke.
+const ic = (d, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const icon = {
-  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  search: ic('M10 3a7 7 0 1 0 .1 0M15 15l6 6'),
   arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>',
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-  logo: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><path d="M9 21.5h4.5V17H18v-4.5h4.5"/></svg>',
-  route: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg>',
-  layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>',
-  grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
-  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>',
-  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10"/></svg>',
-  people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="9" r="2.4"/><path d="M16.5 14.6A4.6 4.6 0 0 1 21 19"/></svg>',
-  bars: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>',
-  theme: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor"/></svg>',
-  list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+  route: ic('M6 16.5a2.5 2.5 0 1 0 .1 0M18 2.5a2.5 2.5 0 1 0 .1 0M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5'),
+  layers: ic('M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5'),
+  grid: ic('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'),
+  home: ic('M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'),
+  book: ic('M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10'),
+  people: ic('M9 4.8a3.2 3.2 0 1 0 .1 0M3 20a6 6 0 0 1 12 0M17.5 6.6a2.4 2.4 0 1 0 .1 0M16.5 14.6A4.6 4.6 0 0 1 21 19'),
+  bars: ic('M5 20V11M12 20V4M19 20v-6'),
+  steps: ic('M6 16.5a2.5 2.5 0 1 0 .1 0M18 2.5a2.5 2.5 0 1 0 .1 0M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5'),
+  moon: ic('M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z', 'moon'),
+  sun: ic('M12 8a4 4 0 1 0 .1 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5', 'sun'),
+  system: ic('M3 5h18v11H3zM8 20h8M12 16v4'),
+  more: ic('M5 12h.01M12 12h.01M19 12h.01'),
+  close: ic('M6 6l12 12M18 6 6 18'),
+  list: ic('M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'),
 };
 
 // ---------- layout ----------
@@ -123,13 +129,30 @@ function meterHtml(pathway, currentIndex, depth) {
 }
 
 // Main navigation: a pill bar at the top on a computer, a floating bar at the bottom on a phone.
-const navItems = [['home', '', 'Home', 'home'], ['steps', 'journey/', 'Steps', 'route'], ['library', 'library/', 'Library', 'book'], ['team', 'team/', 'Team', 'people'], ['progress', 'progress/', 'Progress', 'bars']];
+const navItems = [['home', '', 'Home', 'home'], ['steps', 'journey/', 'Steps', 'steps'], ['library', 'library/', 'Library', 'book'], ['team', 'team/', 'Team', 'people'], ['progress', 'progress/', 'Progress', 'bars']];
+// The More sheet on a phone: pages that are not in the bottom bar.
+const moreLinks = [['progress/', 'Progress', 'Your steps and saved work'], ['where-am-i/', 'Where am I?', 'Find your step and the time left'], ['tools/', 'Tools', 'Sample size, PICO, PRISMA and more'], ['templates/', 'Templates', 'Fill-in templates'], ['reporting-guidelines/', 'Reporting guidelines', 'The checklist for each design'], ['glossary/', 'Glossary', 'Research words in plain language'], ['search/', 'Search', 'Search every page'], ['about/', 'About', 'Who this guide is for']];
+// What the search palette offers before anyone types: steps and the main pages.
+function paletteData(depth) {
+  const L = (t) => rel(t, depth);
+  const steps = (pw) => pw.steps.map((s, i) => ({ t: `${no(pw, i)} ${s.title}`, s: pw.name, h: L(`${pw.base}/${s.slug}/`) }));
+  return {
+    search: L('search/'),
+    groups: [
+      ['Go to', [['', 'Home'], ['journey/', 'Research journey'], ['systematic-review/', 'Systematic review pathway'], ['library/', 'Library'], ['team/', 'Team'], ['progress/', 'Progress'], ...moreLinks.slice(1, 7).map(([h, t]) => [h, t])].map(([h, t]) => ({ t, h: L(h) }))],
+      ['Research journey', steps(journey)],
+      ['Systematic review', steps(systematicReview)],
+      ['Study designs', designs.map((d) => ({ t: d.name, h: L(`designs/${d.slug}/`) }))],
+      ['Tools', tools.map((x) => ({ t: x.name, h: L(`tools/${x.slug}/`) }))],
+    ],
+  };
+}
 let lastLayout = null;
 const searchDocs = [];
 function layout({ title, description, depth, body, active = '', meter = '', scripts = [] }) {
   lastLayout = { title, description, body };
   const L = (t) => rel(t, depth);
-  const group = { journey: 'steps', sr: 'library', designs: 'library', guidelines: 'library', tools: 'library', guides: 'library' }[active] || active || (title ? '' : 'home');
+  const group = { journey: 'steps', sr: 'steps', designs: 'library', guidelines: 'library', tools: 'library', guides: 'library', glossary: 'library' }[active] || active || (title ? '' : 'home');
   const cur = (k) => (group === k ? ' aria-current="page"' : '');
   const fullTitle = title ? `${title} | ${site.name}` : `${site.name} ${site.tagline}`;
   return `<!doctype html>
@@ -141,6 +164,7 @@ function layout({ title, description, depth, body, active = '', meter = '', scri
 <meta name="description" content="${esc(description || site.description)}">${EXPLICIT && depth === 0 && !title ? '\n<meta name="claude:search" content="Preview of researchsteps., a multi-page website that guides medical students and researchers through doing medical research step by step. Each step has its own page with insights, tips, common mistakes and notes by study design, with a step meter of numbered circles at the top. Each step is one list of subtasks with a box for the work. Grey and white design with rounded cards, light and dark.">' : ''}
 <meta name="theme-color" content="#e5e5e2">
 <script>try{var t=JSON.parse(localStorage.getItem('rs.theme')||'null');if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preload" href="${L('assets/fonts/urbanist-latin.woff2')}" as="font" type="font/woff2" crossorigin>
 <meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${esc(description || site.description)}">
 <meta property="og:type" content="website">
@@ -151,16 +175,45 @@ function layout({ title, description, depth, body, active = '', meter = '', scri
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="wrap topbar-row">
-    <a class="brand" href="${L('')}" aria-label="${esc(site.wordmark)} home"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">${esc(site.wordmark)}</span></a>
+    <a class="brand" href="${L('')}" aria-label="${esc(site.wordmark)} home"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">${esc(site.wordmark)}<small>Research guide</small></span></a>
     <nav class="nav" id="site-nav" aria-label="Main">
-      ${navItems.map(([k, href, label, ic]) => `<a href="${L(href)}"${cur(k)} title="${label}">${icon[ic]}<span class="nl">${label}</span></a>`).join('\n      ')}
+      <i class="gl" aria-hidden="true"></i>
+      ${navItems.map(([k, href, label, ic]) => `<a href="${L(href)}"${cur(k)} data-tip="${label}" data-nav="${k}">${icon[ic]}<span class="nl">${label}</span></a>`).join('\n      ')}
     </nav>
     <div class="tools">
-      <a class="round" href="${L('search/')}"${cur('search')} aria-label="Search the guide" title="Search">${icon.search}</a>
-      <button class="round" type="button" data-theme-toggle aria-pressed="false" aria-label="Dark theme" title="Light or dark">${icon.theme}</button>
+      <button class="pill search" type="button" data-palette-open aria-label="Search the guide">${icon.search}<span class="search-l">Search…</span><span class="kbd" aria-hidden="true">Ctrl K</span></button>
+      <div class="pop-wrap">
+        <button class="round" type="button" data-theme-menu aria-haspopup="true" aria-expanded="false" aria-label="Theme: light, dark or match system">${icon.moon}${icon.sun}</button>
+        <div class="pop" data-theme-pop role="group" aria-label="Theme" hidden>
+          <span class="pop-h">Theme</span>
+          ${[['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'Match system', 'system']].map(([v, l, i]) => `<button type="button" class="pop-item" data-theme-set="${v}" aria-pressed="false">${icon[i].replace(/ class="(sun|moon)"/, '')}<span>${l}</span></button>`).join('')}
+        </div>
+      </div>
     </div>
   </div>
 </header>
+<nav class="pbar" aria-label="Main, phone">
+  ${[...navItems.slice(0, 4).map(([k, href, label, ic]) => `<a href="${L(href)}"${cur(k)}>${icon[ic]}<span>${label}</span></a>`), `<button type="button" data-sheet-open aria-haspopup="dialog"${['progress', 'search'].includes(group) ? ' aria-current="page"' : ''}>${icon.more}<span>More</span></button>`].join('\n  ')}
+</nav>
+<div class="ov sheet-ov" data-sheet hidden>
+  <div class="bd" data-sheet-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="More">
+    <div class="grip" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 class="sheet-h">More</h2><button type="button" class="round" data-sheet-close aria-label="Close">${icon.close}</button></div>
+    <div class="sheet-links">${moreLinks.map(([href, label, sub]) => `<a class="pop-item" href="${L(href)}"><span><b>${label}</b><small>${sub}</small></span></a>`).join('')}</div>
+    <span class="pop-h">Theme</span>
+    <div class="sw" role="group" aria-label="Theme">${[['light', 'Light'], ['dark', 'Dark'], ['system', 'Match system']].map(([v, l]) => `<button type="button" data-theme-set="${v}" aria-pressed="false">${l}</button>`).join('')}</div>
+  </div>
+</div>
+<div class="ov" data-palette hidden>
+  <div class="bd" data-palette-close></div>
+  <div class="dlg pal" role="dialog" aria-modal="true" aria-label="Search the guide">
+    <input type="search" data-pal-q aria-label="Search steps and pages" placeholder="Search steps and pages" autocomplete="off">
+    <div class="results" data-pal-results role="listbox" aria-label="Results"></div>
+    <small class="pal-foot">Enter opens the highlighted page. Enter with nothing highlighted searches every page. Esc closes.</small>
+    <script type="application/json" data-pal-data>${JSON.stringify(paletteData(depth)).replace(/</g, '\\u003c')}</script>
+  </div>
+</div>
 ${meter}
 <main id="main">
 ${body}
@@ -726,7 +779,7 @@ function aboutPage() {
   ${closed('structure', 'How is each page built?', list(site.about.structure, 'ticks prose', depth, where), plural(site.about.structure.length, 'part', 'parts')).html}
   ${closed('limits', 'What can this guide not do?', list(site.about.limits, 'ticks crosses prose', depth, where), plural(site.about.limits.length, 'limit', 'limits')).html}
 </div>`;
-  write('about', layout({ title: 'About', description: site.description, depth, body }));
+  write('about', layout({ title: 'About', description: site.description, depth, body, active: 'library' }));
 }
 
 // ---------- tools ----------
@@ -978,7 +1031,7 @@ function creditsPage() {
   <section class="block" id="similar-sites"><h2>Similar sites, and what we learned from them</h2>${qhelp('Was anything copied from them?', '<p>No. Where a site does something useful that this one did not, we built our own version in our own words. No text, pictures or code was copied from them. They are all worth reading.</p>')}${similarSites.map((x) => `<article class="card flat site-card"><h3><a href="${esc(x.url)}" rel="noopener">${esc(x.name)}</a></h3><p class="small soft">${esc(x.by)} · ${esc(x.license)}</p><dl class="site-dl"><div><dt>What it does well</dt><dd>${esc(x.unique)}</dd></div><div><dt>What we built from the idea</dt><dd>${esc(x.built)}</dd></div><div><dt>What we reused</dt><dd>${esc(x.reused)}</dd></div></dl></article>`).join('')}</section>
   <section class="card flat block prose"><details class="qhelp"><summary>Licence notice</summary><div class="qhelp-body"><p>The two-group sample size formulas are from sample_size_calculators.js, copyright © 2012 Sealed Envelope Ltd, used under the MIT licence. The full notice is kept at the top of <a href="${rel('assets/vendor/sample_size_calculators.js', depth)}">the copied file</a> and in <a href="${rel('assets/vendor/sample_size_calculators.LICENSE.txt', depth)}">its licence file</a>.</p><p>Where a project is marked "idea only", no code or text was copied. The tools on this site were written from scratch and follow the published guidance cited on each tool page.</p></div></details></section>
 </div>`;
-  write('credits', layout({ title: 'Credits', description: 'Open-source projects used or credited by researchsteps.', depth, body }));
+  write('credits', layout({ title: 'Credits', description: 'Open-source projects used or credited by researchsteps.', depth, body, active: 'library' }));
 }
 
 // ---------- home ----------
@@ -1092,7 +1145,7 @@ function examplePage(ex, idx) {
     ${tocHtml(sections)}
   </div>
 </div>`;
-  write(`examples/${ex.slug}`, layout({ title: `${ex.label}: ${ex.title}`, description: ex.short, depth, body, active: '', meter: meterHtml(pw, null, depth) }));
+  write(`examples/${ex.slug}`, layout({ title: `${ex.label}: ${ex.title}`, description: ex.short, depth, body, active: 'library', meter: meterHtml(pw, null, depth) }));
 }
 
 function examplesHub() {
@@ -1108,7 +1161,7 @@ function examplesHub() {
   </div>
   <div class="grid two">${examples.map((ex) => { const pw = pathways.find((p) => p.base === ex.pathway); return `<a class="card feature ex-card" href="${rel(`examples/${ex.slug}/`, depth)}"><span class="k">${esc(ex.label)} · ${esc(pw.name)} · ${pw.steps.length} steps</span><h3>${esc(ex.title)}</h3><p>${esc(ex.short)}</p><p class="small soft">${esc(ex.question)}</p><span class="more">Open the walkthrough ${icon.right}</span></a>`; }).join('')}</div>
 </div>`;
-  write('examples', layout({ title: 'Worked examples', description: 'Two made-up studies taken through every step of the guide.', depth, body }));
+  write('examples', layout({ title: 'Worked examples', description: 'Two made-up studies taken through every step of the guide.', depth, body, active: 'library' }));
 }
 
 // ---------- study guides: one made-up project per design ----------
@@ -1194,7 +1247,7 @@ function templatesPage() {
   ${templates.map((t) => `<section class="card flat block">${tplHtml(t, where, depth, 'h2')}<p class="small soft">Used at: ${where2(t)}</p></section>`).join('')}
   ${closed('references', 'Where does this come from?', refsHtml([Refs.icmje, Refs.credit], depth, where), '2 sources').html}
 </div>`;
-  write('templates', layout({ title: 'Templates', description: 'Copy-ready templates: email to a supervisor, authorship agreement, budget, cover letter, response to reviewers and a plain-language summary.', depth, body, scripts: ['assets/learn.js'] }));
+  write('templates', layout({ title: 'Templates', description: 'Copy-ready templates: email to a supervisor, authorship agreement, budget, cover letter, response to reviewers and a plain-language summary.', depth, body, active: 'library', scripts: ['assets/learn.js'] }));
 }
 
 function practicePage() {
@@ -1211,7 +1264,7 @@ function practicePage() {
   ${practice.map((p) => `<section class="card flat block practice" id="${p.id}"><h2>${esc(p.title)}</h2><blockquote class="abstract">${p.abstract.split(/(?=(?:Background|Objective|Methods|Results|Conclusion):)/).map((part) => { const m = /^(\w+):\s*(.*)$/s.exec(part.trim()); return m ? `<p><strong>${esc(m[1])}:</strong> ${esc(m[2])}</p>` : `<p>${esc(part)}</p>`; }).join('')}</blockquote>${mcqHtml(`practice/${p.id}`, p.title, p.questions)}</section>`).join('')}
   <section class="card flat block"><h2>Next</h2><p>Try the same four questions on a real abstract from your field. The <a href="${rel('designs/', depth)}">design pages</a> link to PubMed searches for each design.</p></section>
 </div>`;
-  write('practice', layout({ title: 'Practice: read a paper', description: 'Two made-up abstracts with questions on the research question, primary outcome, hypothesis and study design.', depth, body, scripts: ['assets/learn.js'] }));
+  write('practice', layout({ title: 'Practice: read a paper', description: 'Two made-up abstracts with questions on the research question, primary outcome, hypothesis and study design.', depth, body, active: 'library', scripts: ['assets/learn.js'] }));
 }
 
 
@@ -1241,7 +1294,7 @@ function whereAmIPage() {
   </div>
   <script type="application/json" data-where-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </div>`;
-  write('where-am-i', layout({ title: 'Where am I?', description: 'See which research step you are on, what you skipped and how much time is left.', depth, body, scripts: ['assets/work.js'] }));
+  write('where-am-i', layout({ title: 'Where am I?', description: 'See which research step you are on, what you skipped and how much time is left.', depth, body, active: 'progress', scripts: ['assets/work.js'] }));
 }
 
 function teamPage() {
@@ -1335,7 +1388,7 @@ function progressPage() {
 </div>`;
   const pdata = pathways.map((pw) => ({ name: pw.name, steps: pw.steps.map((st, i) => { const key = `${pw.base}/${st.slug}`; return { key, n: no(pw, i), title: st.title, output: kit[key]?.output?.name || '', subs: (kit[key]?.subtasks || []).map((x) => ({ id: x.id, t: x.t.replace(/[*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') })) }; }) }));
   const withData = body.replace(/<\/div>\s*$/, `  <script type="application/json" data-project-data>${JSON.stringify(pdata).replace(/</g, '\\u003c')}</script>\n</div>`);
-  write('progress', layout({ title: 'My progress', description: 'Your steps, subtasks and saved work, with Google Drive save and load.', depth, body: withData, scripts: ['assets/learn.js', 'assets/config.js', 'assets/drive.js'] }));
+  write('progress', layout({ title: 'My progress', description: 'Your steps, subtasks and saved work, with Google Drive save and load.', depth, body: withData, active: 'progress', scripts: ['assets/learn.js', 'assets/config.js', 'assets/drive.js'] }));
 }
 
 // ---------- library: one page that leads to everything you read rather than do ----------

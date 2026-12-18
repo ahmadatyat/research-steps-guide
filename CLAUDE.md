@@ -45,13 +45,14 @@ sh backend/supabase/test/run.sh    # database rule tests; needs a local Postgres
 ### Browser side (`assets/`)
 
 - Plain ES5-style IIFEs with no dependencies. All user state is in `localStorage` under the `rs.` prefix (`rs.sub` for subtask ticks, text and owners, `rs.design`, `rs.theme`, `rs.teams`, tool inputs and so on; `rs.work` is the old work box, now read-only); nothing is sent anywhere except the literature search, which queries PubMed, Europe PMC and OpenAlex from the browser.
-- `main.js` (every page: menu, version switch, checklists, progress, search, design fit), `tools.js` (the calculators and the literature search; the sample size tool wraps `vendor/sample_size_calculators.js`), `work.js` (the subtask list and Where am I?), `team.js` (teams, roles, task board, invite codes and team files), `drive.js` (backup file and Google Drive saving), `terms.js` (hover definitions), `learn.js` (self-tests and practice).
+- `main.js` (every page: theme menu, search palette, More sheet, nav highlight, progress, search, design fit), `tools.js` (the calculators and the literature search; the sample size tool wraps `vendor/sample_size_calculators.js`), `work.js` (the subtask list and Where am I?), `team.js` (teams, roles, task board, invite codes and team files), `drive.js` (backup file and Google Drive saving), `terms.js` (hover definitions), `learn.js` (self-tests and practice).
 - Google Drive saving is off until `googleClientId` in `assets/config.js` is set (public identifier, not a secret; setup steps in `PLANS.md`).
 - `backend/supabase/schema.sql` and `assets/team-supabase.js` are a prepared but switched-off online store for teams: row level security plus one database function per change, mirroring the role rules in `assets/team.js`. Keep the two rule sets in step.
 
 ### Rules the tests enforce
 
 - Every element with the `hidden` attribute is hidden by one global CSS rule; do not rely on per-component rules.
+- The page frame (top bar, phone bar, More sheet, search palette) is in `layout()` in `scripts/build.mjs`; icons come from `ic()` there (16 px, stroke 1.6, as in the preview).
 - Colours come only from the tokens at the top of `assets/style.css`, which have a light and a dark value; never hard-code a colour.
 - No inline `style="..."` attributes in generated HTML; every style comes from `assets/style.css`.
 - No `alert()` or `confirm()` in browser code (the site runs inside preview frames where they are blocked).
@@ -60,7 +61,7 @@ sh backend/supabase/test/run.sh    # database rule tests; needs a local Postgres
 ## Work orders and design
 
 - `work-orders/` holds orders written in HQ (a separate Claude project); Claude Code builds from them. **Never edit, rename or delete anything in `work-orders/`.** The "Report-back" section is the only part Claude Code fills in, when an order is finished. Each order lists its own limits and "stop and ask when" conditions; read the whole order before starting.
-- Order 02 (one merged site, the 00 to 17 step order, subtasks) is built. The remaining orders (accounts on Supabase, start wizard and project home, the paper in Google Docs, AI prompts and connectors) will change more of the structure above.
+- Order 00 (the preview v2 look on every page: tokens, top pill bar with sliding highlight, search palette, Light / Dark / Match system theme menu, phone bottom bar with a More sheet) and order 02 (one merged site, the 00 to 17 step order, subtasks) are built. Order 05 is in progress: its content is in `content/ai-*.mjs` and `assets/refcheck.js`, not yet on any page. The remaining orders (accounts on Supabase, start wizard and project home, the paper in Google Docs, AI prompts and connectors) will change more of the structure above.
 - Standing limits from those orders: any Supabase work uses a new, separate Supabase account that the owner creates; never use, read or change the step1tasks Supabase account or its projects. Project addresses and keys go in environment settings, never in a file in the repo.
 - `design/preview-v2/` is the approved visual design for the overhaul (rebuild with `python3 gen.py`). Build the real site to match it and reuse its styles, components and motion. `design/reviews-2026-12-18/` holds the three reviews the work orders cite.
 

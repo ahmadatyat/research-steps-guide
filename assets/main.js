@@ -10,24 +10,130 @@
   // Inside a preview frame, downloads, printing and dialogs are blocked: mark the page so those buttons hide.
   try { if (window.self !== window.top) document.documentElement.classList.add('framed'); } catch (e) { document.documentElement.classList.add('framed'); }
 
-  // ---------- light or dark ----------
-  // The choice is kept in this browser. Without one, the page follows the device setting (set in the page head).
+  // ---------- light, dark or match system ----------
+  // The choice (light, dark or system) is kept in this browser. The page head sets the theme before anything is drawn.
   var root = document.documentElement;
+  var sysDark = function () { try { return !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); } catch (e) { return false; } };
+  function choice() { var c = store.get('theme', 'system'); return c === 'dark' || c === 'light' ? c : 'system'; }
+  function resolve(c) { return c === 'system' ? (sysDark() ? 'dark' : 'light') : c; }
   function paintTheme() {
-    var dark = root.getAttribute('data-theme') === 'dark';
-    $$('[data-theme-toggle]').forEach(function (b) { b.setAttribute('aria-pressed', dark ? 'true' : 'false'); });
+    var c = choice(), dark = root.getAttribute('data-theme') === 'dark';
+    $$('[data-theme-set]').forEach(function (b) { var on = b.getAttribute('data-theme-set') === c; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.classList.toggle('on', on); });
     var meta = $('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#0d0d0d' : '#e5e5e2');
   }
-  var savedTheme = store.get('theme', '');
-  if (savedTheme === 'dark' || savedTheme === 'light') root.setAttribute('data-theme', savedTheme);
-  else if (!root.getAttribute('data-theme')) root.setAttribute('data-theme', 'light');
-  $$('[data-theme-toggle]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next); store.set('theme', next); paintTheme();
-    });
+  root.setAttribute('data-theme', resolve(choice()));
+  // The new theme opens as a circle from the button that was pressed (where the browser can draw it).
+  function setTheme(c, from) {
+    var next = resolve(c), apply = function () { root.setAttribute('data-theme', next); };
+    store.set('theme', c);
+    var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    if (next !== root.getAttribute('data-theme') && document.startViewTransition && from && !reduce) {
+      var r = from.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+      root.style.setProperty('--reveal-origin', x + 'px ' + y + 'px');
+      root.style.setProperty('--reveal-end', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 'px');
+      root.classList.add('rs-revealing');
+      try { document.startViewTransition(apply).finished.then(function () { root.classList.remove('rs-revealing'); }, function () { root.classList.remove('rs-revealing'); }); }
+      catch (e) { root.classList.remove('rs-revealing'); apply(); }
+    } else apply();
+    paintTheme();
+  }
+  try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { if (choice() === 'system') { root.setAttribute('data-theme', resolve('system')); paintTheme(); } }); } catch (e) {}
+  $$('[data-theme-set]').forEach(function (b) {
+    b.addEventListener('click', function () { setTheme(b.getAttribute('data-theme-set'), $('[data-theme-menu]') && $('[data-theme-menu]').offsetParent ? $('[data-theme-menu]') : b); closePops(); });
   });
   paintTheme();
+
+  // ---------- small menus, the More sheet and the search palette ----------
+  var openOv = null, lastFocus = null;
+  function closePops() {
+    $$('[data-theme-pop]').forEach(function (p) { p.hidden = true; });
+    $$('[data-theme-menu]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+  }
+  $$('[data-theme-menu]').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var pop = b.parentNode.querySelector('[data-theme-pop]'), show = pop.hidden;
+      closePops();
+      pop.hidden = !show; b.setAttribute('aria-expanded', show ? 'true' : 'false');
+      if (show) { var on = $('[aria-pressed="true"]', pop) || $('button', pop); if (on) on.focus(); }
+    });
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('.pop-wrap')) closePops(); });
+  function openLayer(el, focusEl) {
+    if (openOv) closeLayer();
+    lastFocus = document.activeElement;
+    el.hidden = false; el.classList.remove('out'); openOv = el;
+    root.classList.add('has-layer');
+    if (focusEl) setTimeout(function () { try { focusEl.focus(); } catch (e) {} }, 30);
+  }
+  function closeLayer() {
+    if (!openOv) return;
+    var el = openOv; openOv = null;
+    root.classList.remove('has-layer');
+    el.hidden = true;
+    if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
+  }
+  var sheet = $('[data-sheet]');
+  $$('[data-sheet-open]').forEach(function (b) { b.addEventListener('click', function () { openLayer(sheet, $('a', sheet)); }); });
+  $$('[data-sheet-close]').forEach(function (b) { b.addEventListener('click', closeLayer); });
+
+  var pal = $('[data-palette]'), palQ = pal && $('[data-pal-q]', pal), palOut = pal && $('[data-pal-results]', pal), palData = null, palSel = -1;
+  try { palData = JSON.parse($('[data-pal-data]').textContent); } catch (e) {}
+  function palItems() { return $$('.pal-item', palOut); }
+  function palPaint() {
+    var q = palQ.value.toLowerCase().replace(/\s+/g, ' ').trim(), html = '', n = 0;
+    (palData ? palData.groups : []).forEach(function (g) {
+      var list = g[1].filter(function (x) { return !q || (x.t + ' ' + (x.s || '')).toLowerCase().indexOf(q) !== -1; }).slice(0, q ? 8 : (g[0] === 'Go to' ? 12 : 0));
+      if (!list.length) return;
+      html += '<section><small>' + g[0] + '</small>' + list.map(function (x) { n++; return '<a class="pal-item" role="option" href="' + x.h + '">' + x.t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + (x.s ? '<small>' + x.s + '</small>' : '') + '</a>'; }).join('') + '</section>';
+    });
+    if (q) html += '<section><small>Every page</small><a class="pal-item" role="option" href="' + palData.search + '?q=' + encodeURIComponent(palQ.value.trim()) + '">Search every page for “' + palQ.value.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;') + '”</a></section>';
+    palOut.innerHTML = html || '<p class="pal-empty">No matches found.</p>';
+    palSel = q && n ? 0 : -1;
+    palMark();
+  }
+  function palMark() { palItems().forEach(function (a, i) { a.classList.toggle('pointed', i === palSel); a.setAttribute('aria-selected', i === palSel ? 'true' : 'false'); if (i === palSel) try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {} }); }
+  function openPalette() { if (!pal) return; palQ.value = ''; palPaint(); openLayer(pal, palQ); }
+  if (pal) {
+    $$('[data-palette-open]').forEach(function (b) { b.addEventListener('click', openPalette); });
+    $$('[data-palette-close]').forEach(function (b) { b.addEventListener('click', closeLayer); });
+    palQ.addEventListener('input', palPaint);
+    palQ.addEventListener('keydown', function (e) {
+      var items = palItems();
+      if (e.key === 'ArrowDown') { e.preventDefault(); palSel = Math.min(items.length - 1, palSel + 1); palMark(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); palSel = Math.max(0, palSel - 1); palMark(); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        var go = items[palSel];
+        location.href = go ? go.getAttribute('href') : palData.search + (palQ.value.trim() ? '?q=' + encodeURIComponent(palQ.value.trim()) : '');
+      }
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { if (openOv) { closeLayer(); return; } closePops(); return; }
+    var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
+    if (pal && ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey) || (e.key === '/' && !typing))) { e.preventDefault(); openPalette(); }
+  });
+
+  // ---------- the sliding highlight in the top bar ----------
+  // It starts under the item of the page you came from and slides to this page's item.
+  var nav = $('#site-nav'), gl = nav && $('.gl', nav), curNav = nav && $('a[aria-current="page"]', nav);
+  function glTo(a, animate) {
+    if (!gl || !a) return;
+    gl.style.transition = animate ? '' : 'none';
+    gl.style.width = a.offsetWidth + 'px';
+    gl.style.transform = 'translateX(' + (a.offsetLeft - 5) + 'px)';
+  }
+  if (gl && curNav && curNav.offsetWidth) {
+    nav.classList.add('has-gl');
+    var prev = null; try { prev = sessionStorage.getItem('rs.nav'); } catch (e) {}
+    var from = prev && $('a[data-nav="' + prev + '"]', nav);
+    glTo(from && from !== curNav ? from : curNav, false);
+    if (from && from !== curNav) requestAnimationFrame(function () { requestAnimationFrame(function () { glTo(curNav, true); }); });
+    try { sessionStorage.setItem('rs.nav', curNav.getAttribute('data-nav')); } catch (e) {}
+    $$('a[data-nav]', nav).forEach(function (a) { a.addEventListener('click', function () { glTo(a, true); }); });
+    window.addEventListener('resize', function () { glTo(curNav, false); });
+  } else if (gl) gl.hidden = true;
 
   // ---------- progress ----------
   // A step is done when every one of its subtasks is ticked. That is the only meaning of "done".

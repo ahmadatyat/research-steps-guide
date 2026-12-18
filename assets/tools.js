@@ -263,7 +263,7 @@
 
       var y = 70;
       // headers
-      parts.push('<rect x="' + colA + '" y="20" width="' + (colB + bw - colA) + '" height="34" rx="6" fill="#e7f3f1" stroke="#0f766e" stroke-width="1.2"/><text x="' + (colA + 12) + '" y="42" font-size="14" font-weight="700">Identification of studies via databases and registers</text>');
+      parts.push('<rect x="' + colA + '" y="20" width="' + (colB + bw - colA) + '" height="34" rx="6" fill="#e5e5e2" stroke="#0a0a0a" stroke-width="1.2"/><text x="' + (colA + 12) + '" y="42" font-size="14" font-weight="700">Identification of studies via databases and registers</text>');
       if (other) parts.push('<rect x="' + colC + '" y="20" width="' + (colD + bwS - colC) + '" height="34" rx="6" fill="#ebebef" stroke="#1c1c20" stroke-width="1.2"/><text x="' + (colC + 12) + '" y="42" font-size="14" font-weight="700">Identification of studies via other methods</text>');
 
       var idLines = ['Records identified from:'].concat(linesOf(['Databases (n\u00a0=\u00a0' + fmt(z(v.db)) + ')', 'Registers (n\u00a0=\u00a0' + fmt(z(v.reg)) + ')'], MAX));
@@ -314,7 +314,7 @@
       var H = bInc.y + bInc.h + 24;
       // phase bars
       var phase = function (y1, y2, label) {
-        parts.push('<rect x="14" y="' + y1 + '" width="34" height="' + (y2 - y1) + '" rx="6" fill="#0f766e" stroke="#0f766e" stroke-width="1.2"/><text transform="translate(36 ' + ((y1 + y2) / 2) + ') rotate(-90)" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">' + label + '</text>');
+        parts.push('<rect x="14" y="' + y1 + '" width="34" height="' + (y2 - y1) + '" rx="6" fill="#0a0a0a" stroke="#0a0a0a" stroke-width="1.2"/><text transform="translate(36 ' + ((y1 + y2) / 2) + ') rotate(-90)" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">' + label + '</text>');
       };
       phase(70, idBottom, 'Identification');
       phase(screenTop, screenBottom, 'Screening');

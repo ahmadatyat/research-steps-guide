@@ -238,13 +238,41 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
   ok(links.length === 5 && links.map((a) => a.textContent.trim()).join(',') === 'Home,Steps,Library,Team,Progress', 'main navigation has five items: ' + links.map((a) => a.textContent.trim()).join(','));
   ok(d.querySelectorAll('#site-nav a[aria-current="page"]').length === 1 && /Steps/.test(d.querySelector('#site-nav a[aria-current="page"]').textContent), 'Steps is current on a step page');
   ok(!d.querySelector('.mode-switch') && !d.querySelector('[data-mode-set]'), 'no Beginner and Pro switch');
-  const t = d.querySelector('[data-theme-toggle]');
-  ok(d.documentElement.getAttribute('data-theme') === 'light' && t.getAttribute('aria-pressed') === 'false', 'light theme by default');
-  t.click();
-  ok(d.documentElement.getAttribute('data-theme') === 'dark' && t.getAttribute('aria-pressed') === 'true', 'the switch turns on the dark theme');
+  // theme: Light, Dark or Match system, from a small menu; the choice survives a reload
+  const menu = d.querySelector('[data-theme-menu]'), pop = d.querySelector('[data-theme-pop]');
+  ok(d.documentElement.getAttribute('data-theme') === 'light' && pop.hidden, 'light theme by default (the test window has no dark setting), menu closed');
+  menu.click();
+  ok(!pop.hidden && menu.getAttribute('aria-expanded') === 'true' && pop.querySelector('[data-theme-set="system"][aria-pressed="true"]'), 'the theme menu opens with Match system chosen');
+  ok([...pop.querySelectorAll('[data-theme-set]')].map((b) => b.textContent.trim()).join(',') === 'Light,Dark,Match system', 'the menu offers Light, Dark and Match system');
+  pop.querySelector('[data-theme-set="dark"]').click();
+  ok(d.documentElement.getAttribute('data-theme') === 'dark' && pop.hidden && d.querySelectorAll('[data-theme-set="dark"][aria-pressed="true"]').length === 2, 'Dark turns on the dark theme, closes the menu and marks Dark in the menu and the sheet');
   save();
   ok(storage['rs.theme'] === '"dark"', 'theme choice is saved');
-  ok(open('').d.documentElement.getAttribute('data-theme') === 'dark', 'theme carries to other pages');
+  ok(open('').d.documentElement.getAttribute('data-theme') === 'dark', 'theme survives a reload and carries to other pages');
+  storage['rs.theme'] = '"system"';
+  ok(open('').d.documentElement.getAttribute('data-theme') === 'light', 'Match system follows the device (light in the test window)');
+  // the phone bar, the More sheet and the search palette
+  {
+    const t2 = open('journey/ethics/');
+    const pb = [...t2.d.querySelectorAll('.pbar a, .pbar button')].map((x) => x.textContent.trim()).join(',');
+    ok(pb === 'Home,Steps,Library,Team,More', 'the phone bar has Home, Steps, Library, Team and More: ' + pb);
+    const sheet = t2.d.querySelector('[data-sheet]');
+    t2.d.querySelector('[data-sheet-open]').click();
+    ok(!sheet.hidden && sheet.querySelectorAll('a.pop-item').length >= 6 && /Progress/.test(sheet.textContent), 'More opens a sheet with the other pages');
+    t2.d.dispatchEvent(new t2.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    ok(sheet.hidden, 'Esc closes the sheet');
+    const pal = t2.d.querySelector('[data-palette]');
+    t2.d.querySelector('[data-palette-open]').click();
+    ok(!pal.hidden && pal.querySelectorAll('.pal-item').length >= 8, 'the search pill opens the palette with pages to go to');
+    const q = pal.querySelector('[data-pal-q]'); q.value = 'ethics'; q.dispatchEvent(new t2.w.Event('input'));
+    const items = [...pal.querySelectorAll('.pal-item')];
+    ok(items[0].classList.contains('pointed') && /Ethics|ethics/.test(items[0].textContent) && items.some((x) => /search\/\?q=ethics/.test(x.getAttribute('href'))), 'typing filters steps and pages, and offers a search of every page');
+    t2.d.dispatchEvent(new t2.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    ok(pal.hidden, 'Esc closes the palette');
+    t2.d.dispatchEvent(new t2.w.KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+    ok(!pal.hidden, 'Ctrl K opens the palette');
+    ok(!t2.d.querySelector('aside nav, .sidebar, .rail'), 'no sidebar or icon rail');
+  }
   delete storage['rs.theme'];
   ok(/Home/.test(open('').d.querySelector('#site-nav a[aria-current="page"]').textContent) && /Library/.test(open('designs/').d.querySelector('#site-nav a[aria-current="page"]').textContent), 'Home and Library mark themselves current');
   ok(open('library/').d.querySelectorAll('.tile').length >= 12, 'the library page links to every reference section');

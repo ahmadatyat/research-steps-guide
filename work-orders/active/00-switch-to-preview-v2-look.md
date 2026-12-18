@@ -80,14 +80,89 @@ Ahmad's decisions (2026-12-18):
 
 ## What was built
 
+Status: built on the branch `claude/quirky-mayer-20eh7j`, not merged, not live. Waiting for Ahmad to look (Done means 6).
+
+Order 02 was already built on this branch when this order arrived, so the new look sits on top of it. Order 02 had brought in the preview's colours, the Urbanist font, light and dark, and the top and bottom bars. This order finishes the switch on every page.
+
+- **Tokens.** `assets/style.css` now uses the preview's values in light and dark: paper, panel, light, ink, sub and line; the black card `#080808`; the status tints for approved, waiting, doing, sent back and to do; corners of 24 for cards, 16 for tiles, 14 for inputs, 99 for pills and 22 for the phone bar; the `--lift` shadow; and the focus ring. Urbanist is stored in the repo (`assets/fonts`) and preloaded, and is now used for every label too. The old monospace labels are gone; monospace stays only for search strings and copied code.
+- **Frame on every page.** The top pill bar (Home, Steps, Library, Team, Progress) has a sliding black highlight. It starts under the item of the page you came from and slides to this page's item. It shows labels at 1280 px and wider, and icons with tooltips from 761 to 1279 px.
+- **Tools beside the bar.**
+  - A search pill opens a search palette with the preview's dialog: steps, pages, designs and tools, arrow keys, Enter, Esc, and Ctrl K or / to open it.
+  - A theme button opens a menu with Light, Dark and Match system. The new theme opens as a circle from the button.
+- **Phone, 760 px and narrower.** A floating bottom bar with Home, Steps, Library, Team and More. More opens a bottom sheet with the other pages and the theme switch.
+- **Components.** Black card, stat card, segmented switch, chips, tags with the status tints, track bar, ring, avatar, pill tag, toast, popover menu, dialog and palette shell, and bottom sheet.
+- **Basic motion.** Cards and tiles come in, page titles rise, tiles and cards lift on hover. Nothing moves when the device asks for reduced motion.
+- **Old look removed.**
+  - The coloured left and top edge borders on callouts, tool panels and team boxes are gone.
+  - The exported PRISMA diagram no longer uses teal.
+  - The favicon is the "rs" mark.
+  - The rest of the old Beginner and Pro styles are deleted.
+- `docs/` is rebuilt.
+
 ## Checks
+
+1. Grep for the old teal and the old background in `assets/` and `docs/` (`grep -rn -i "0f766e\|ececef" assets docs`): **0 matches**.
+
+2. `npm run check`: `91 pages checked, 0 problem(s).` `npm test`, last lines of the real output:
+
+```
+Step fit checked: pickers, notes, step bar, tiles, Where am I, My progress and design pages.
+Literature search checked with mocked answers: filters, merging, safety, saving, RIS and CSV, failures.
+Teams checked: roles, who does what on steps and tasks, task board with approval, reviews, sign-off, invite codes, merging and safety.
+Teams online checked with a mocked database: loading, moves, who does what, invites and refusals.
+
+All behavior tests passed.
+```
+
+The tests now also check:
+- the theme menu (Light, Dark, Match system), and that the choice is saved and survives a reload
+- the phone bar items
+- the More sheet opening and closing
+- the palette opening from the pill, from Ctrl K, filtering, and closing with Esc
+- that no sidebar or rail exists
+
+3. Screenshots: `design/order-00-screens/`, 48 files. Twelve page types (home, journey overview, a step page, a review step, a design page, a tool page, a guide, glossary, team, progress, search, 404), each on PC (1440 px) and phone (390 px), light and dark. The 404 page was taken through a local server at the site's real path, because it links to `/research-steps-guide/`.
+
+Compared with `design/preview-v2/src` (the preview could not be drawn here, so the comparison is against its source). Differences:
+- No bell, no account menu and no "+ New" button. There are no notifications, accounts or projects yet (orders 01 and 03). I hid them rather than showing buttons that do nothing.
+- The phone bar has Home, Steps, Library, Team, More, not Home, Steps, Calendar, Paper, More. Calendar and Paper do not exist yet (Paper is order 04, and Calendar is in no order). They are hidden, not shown as "coming soon".
+- The top bar has five items, not seven: Calendar and Paper are left out for the same reason.
+- Page titles rise as a whole. The preview's letter-by-letter title and its underline mark are not built (order 07).
+- The step bar of numbered circles under the top bar is kept from the existing site; the preview has none. Removing it would change how the step pages work.
+- Pages keep their own layouts (home hero, tool forms, kanban, glossary letters and so on) in the new tokens and components. Only the step list and the step cards were redesigned, in order 02.
+- No drawer, no drag on the timeline, no stage stepper, no charts in the preview style: those belong to features that orders 03 and 07 build.
+- The palette searches steps, pages, designs and tools only. The search page is still the place for full-text search, and the palette links to it.
+
+4. No sidebar or icon rail at any width. The PC bar is horizontal at the top, and the phone bar is at the bottom. A test checks this.
+
+5. The theme choice survives a reload: tested (`theme survives a reload and carries to other pages`).
+
+6. Ahmad looks at it: NOT RUN.
 
 ## Different from the order, and why
 
+- The order says to run before orders 01 to 06. It arrived after order 02 was built and order 05 had started on this branch, so it was built on top of order 02. Order 05's content files are committed but not yet on any page.
+- Bell, account menu, "+ New", Calendar and Paper are hidden, as the order allows. Showing them would mean buttons with nothing behind them.
+- The work stayed on the one branch this session may push to: `claude/quirky-mayer-20eh7j`.
+
 ## Risk
+
+- The circle reveal uses the browser's view transitions. Browsers without them (older Safari and Firefox) switch the theme at once, without the circle.
+- The sliding highlight is placed by measuring the bar after the font loads. If the font is very slow it can sit a few pixels off until the next page.
+- Nobody has looked at it on a real phone. Checked in a 390 px browser window only.
+- The tools still export their PRISMA and risk-of-bias diagrams on white with black lines, on purpose: they are images for papers, not page parts.
 
 ## Decisions I took
 
+- The systematic review pathway marks Steps in the bar. Designs, guides, tools, templates, glossary, examples, practice and reporting guidelines mark Library. Where am I? marks Progress.
+- The theme defaults to Match system for a new visitor.
+- The font file is in the repo, so no page calls Google Fonts.
+
 ## Questions for HQ
 
+1. Should Calendar have its own work order? It is in the preview's navigation but in none of orders 01 to 06.
+2. Should the step bar of numbered circles stay on step pages, or go when order 03 adds the project home?
+
 ## Assessment
+
+The whole site is in the preview v2 look in light and dark, on phone and PC, with no old colours left and all checks passing. The parts of the preview that need accounts, notifications, Calendar or Paper wait for the orders that build those features.
