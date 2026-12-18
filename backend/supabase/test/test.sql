@@ -106,5 +106,115 @@ select rs.remove_member(:'team', :'omar');
 do $$ begin if exists (select 1 from rs.step_people sp join rs.members m on m.id = sp.member_id where m.name = 'Omar') then raise exception 'still on a step'; end if; end $$;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
 do $$ begin if (select count(*) from rs.teams) <> 0 then raise exception 'a removed person can still read the team'; end if; end $$;
+
+-- ================================================================ order 01: projects, shared work, join links
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select (rs.create_team('Asthma project', 'Inhaler use', 'journey', 'Lina')->>'team') as p2 \gset
+select rs.create_link(:'p2', 'member') as mlink \gset
+select rs.create_link(:'p2', 'supervisor') as slink \gset
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.fails(format('select rs.create_link(%L, %L)', :'p2', 'member'), 'not in this team');
+select rs.join_link(:'mlink', 'Omar');
+do $$ begin if (select role from rs.members where name = 'Omar' and user_id = '00000000-0000-0000-0000-00000000000b' and not removed) <> 'member' then raise exception 'member link gave the wrong role'; end if; end $$;
+select pg_temp.fails(format('select rs.create_link(%L, %L)', :'p2', 'supervisor'), 'Only a leader');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select rs.join_link(:'slink', 'Dr Sara');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+do $$ begin if (rs.link_info((select 'x'))->>'ok')::boolean then raise exception 'bad code accepted'; end if; end $$;
+select pg_temp.fails(format('select rs.join_link(%L, %L)', :'slink', 'Dan'), 'does not work any more');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select rs.stop_links(:'p2');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+select pg_temp.fails(format('select rs.join_link(%L, %L)', :'mlink', 'Dan'), 'does not work any more');
+
+-- CHECK 1: only a supervisor can approve a step. Leader, member and outsider: 0 approvals succeed.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select rs.assign_step(:'p2', 'journey/question', jsonb_build_object(rs.my_member(:'p2')::text, jsonb_build_object('role', 'responsible')));
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select rs.my_member(:'p2') as omar2 \gset
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select rs.assign_step(:'p2', 'journey/question', jsonb_build_object(rs.my_member(:'p2')::text, jsonb_build_object('role', 'responsible'), :'omar2', jsonb_build_object('role', 'helper')));
+select rs.submit_step(:'p2', 'journey/question', 'Does inhaler training cut admissions?');
+create temp table approvals (who text, ok boolean);
+grant all on approvals to authenticated;
+do $$
+declare u text; who text; ok boolean;
+begin
+  foreach u in array array['00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-00000000000d'] loop
+    perform set_config('request.jwt.claim.sub', u, false);
+    who := case right(u, 1) when 'a' then 'leader' when 'b' then 'member' else 'outsider' end;
+    begin
+      perform rs.review_step((select id from rs.teams where name = 'Asthma project'), 'journey/question', 'approved', 'ok');
+      ok := true;
+    exception when others then ok := false; end;
+    insert into approvals values (who, ok);
+  end loop;
+end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select rs.review_step(:'p2', 'journey/question', 'approved', 'Clear question');
+insert into approvals values ('supervisor', (select status = 'approved' from rs.steps where team_id = :'p2' and step_key = 'journey/question'));
+select who, case when ok then 'approved' else 'refused' end as result from approvals order by who;
+do $$ begin
+  if (select count(*) from approvals where ok and who <> 'supervisor') <> 0 then raise exception 'someone other than the supervisor approved'; end if;
+  if not (select ok from approvals where who = 'supervisor') then raise exception 'the supervisor could not approve'; end if;
+end $$;
+select 'CHECK 1 passed: approvals by leader, member and outsider: 0 of 3 succeeded; supervisor: approved' as check_1;
+
+-- work rules: a closed step is locked, a supervisor does not write work
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.fails(format('select rs.save_work(%L, %L, %L, 0)', :'p2', 'sub/journey/question', '{}'), 'closed');
+select pg_temp.fails(format('select rs.save_work(%L, %L, %L, 0)', :'p2', 'Bad Key', '{}'), 'Unknown piece');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select pg_temp.fails(format('select rs.save_work(%L, %L, %L, 0)', :'p2', 'sub/journey/literature', '{}'), 'does not write');
+
+-- CHECK 2: two people edit the same step at the same time; 0 edits are lost.
+-- Lina and Omar both open the literature step (revision 0, empty). Lina saves first. Omar's save names the
+-- revision he started from, so it is refused and he gets Lina's text back; his page merges both and saves.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select rs.save_work(:'p2', 'sub/journey/literature', '{"search": {"t": "Lina: PubMed search"}}', 0) ->> 'ok' as lina_saved;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select rs.save_work(:'p2', 'sub/journey/literature', '{"keywords": {"t": "Omar: MeSH terms"}}', 0) as omar_try \gset
+select (:'omar_try'::jsonb ->> 'ok')::boolean as omar_first_ok, (:'omar_try'::jsonb ->> 'by') as told_by \gset
+\if :omar_first_ok
+  select pg_temp.fails('select 1', 'a stale save overwrote the other person');
+\endif
+select 'Omar''s stale save was refused; ' || :'told_by' || ' had saved first' as told;
+select rs.save_work(:'p2', 'sub/journey/literature', (:'omar_try'::jsonb -> 'value') || '{"keywords": {"t": "Omar: MeSH terms"}}', (:'omar_try'::jsonb ->> 'rev')::bigint) ->> 'ok' as omar_saved;
+-- and a save on top of an old revision is refused again, never silently applied
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+do $$ begin if (rs.save_work((select id from rs.teams where name = 'Asthma project'), 'sub/journey/literature', '{}', 1) ->> 'ok')::boolean then raise exception 'old revision applied'; end if; end $$;
+select value, rev from rs.work where team_id = :'p2' and key = 'sub/journey/literature';
+do $$ declare v jsonb := (select value from rs.work where key = 'sub/journey/literature'); begin
+  if v->'search'->>'t' is distinct from 'Lina: PubMed search' or v->'keywords'->>'t' is distinct from 'Omar: MeSH terms' then raise exception 'an edit was lost: %', v; end if;
+end $$;
+select 'CHECK 2 passed: both edits kept (2 of 2), 0 lost' as check_2;
+
+-- CHECK 3: an outsider (signed in, not in the project) reads 0 rows from every table.
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000d');
+create temp table outsider_reads (tbl text, n bigint);
+grant all on outsider_reads to authenticated;
+do $$ declare r record; n bigint; begin
+  for r in select c.relname from pg_class c join pg_namespace s on s.oid = c.relnamespace where s.nspname = 'rs' and c.relkind = 'r' order by 1 loop
+    begin execute format('select count(*) from rs.%I', r.relname) into n;
+    exception when insufficient_privilege then n := 0; end;
+    insert into outsider_reads values (r.relname, n);
+  end loop;
+end $$;
+select tbl, n as rows_read from outsider_reads order by tbl;
+do $$ begin if (select sum(n) from outsider_reads) <> 0 or (select count(*) from outsider_reads) < 12 then raise exception 'outsider read rows: %', (select string_agg(tbl || '=' || n, ', ') from outsider_reads where n > 0); end if; end $$;
+do $$ begin if exists (select 1 from rs.my_projects()) then raise exception 'outsider sees a project'; end if; end $$;
+select 'CHECK 3 passed: outsider read 0 rows from ' || (select count(*) from outsider_reads) || ' tables' as check_3;
+
+-- leaving and deleting
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.fails(format('select rs.leave_team(%L)', :'p2'), 'only leader');
+select pg_temp.fails(format('select rs.delete_team(%L, %L)', :'p2', 'wrong'), 'Type the project name');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select pg_temp.fails(format('select rs.delete_team(%L, %L)', :'p2', 'Asthma project'), 'Only a leader');
+select rs.leave_team(:'p2');
+do $$ begin if exists (select 1 from rs.work) then raise exception 'a person who left still reads the work'; end if; end $$;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select rs.delete_team(:'p2', 'Asthma project');
+do $$ begin if exists (select 1 from rs.work where team_id is not null) then raise exception 'work left after delete'; end if; end $$;
 reset role;
 select 'All database rule tests passed.' as result;

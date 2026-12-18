@@ -537,3 +537,169 @@ grant execute on function rs.create_team, rs.add_member, rs.set_role, rs.remove_
   rs.assign_step, rs.set_due, rs.start_step, rs.submit_step, rs.mark_done, rs.review_step, rs.reopen_step, rs.sign_off, rs.add_comment,
   rs.add_task, rs.set_task_people, rs.set_task_approval, rs.move_task, rs.decide_task, rs.remove_task, rs.get_team, rs.my_teams,
   rs.my_member, rs.my_role to authenticated;
+
+-- ================================================================ order 01: projects, shared work, join links
+-- A team is the project: it owns all step work, tool results and tasks. Work that used to live only in one
+-- browser (rs.sub, rs.topic, rs.tool.*, rs.lit.saved, ...) is stored here, one row per piece:
+--   'sub/<pathway>/<step>' for one step's subtasks, and the browser key without "rs." for the rest
+--   (for example 'topic', 'tool.pico', 'lit.saved').
+-- Every row has a revision number. A save names the revision it started from. If someone else saved in
+-- between, the save is refused and the current value comes back, so the page merges both and saves again.
+-- Nobody's edit is lost by two people saving at once.
+create table rs.work (
+  team_id uuid not null references rs.teams (id) on delete cascade,
+  key text not null check (key ~ '^[a-z0-9][a-z0-9._/-]{0,120}$'),
+  value jsonb not null,
+  rev bigint not null default 1,
+  updated_by uuid references rs.members (id) on delete set null,
+  updated_at timestamptz not null default now(),
+  primary key (team_id, key),
+  check (pg_column_size(value) <= 500000)
+);
+alter table rs.work enable row level security;
+create policy "team members read" on rs.work for select to authenticated using (rs.my_member(team_id) is not null);
+grant select on rs.work to authenticated;
+revoke insert, update, delete on rs.work from authenticated, anon;
+
+-- Join links: the leader makes a link for members or one for a supervisor; whoever signs in with it joins
+-- with that role. A member link works for 30 people, a supervisor link once; both run out after 14 days.
+create table rs.links (
+  code text primary key default encode(gen_random_bytes(16), 'hex'),
+  team_id uuid not null references rs.teams (id) on delete cascade,
+  role text not null check (role in ('member', 'supervisor')),
+  made_by uuid references rs.members (id) on delete set null,
+  max_uses int not null check (max_uses between 1 and 50),
+  uses int not null default 0,
+  expires_at timestamptz not null default now() + interval '14 days',
+  revoked boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index on rs.links (team_id);
+alter table rs.links enable row level security;
+-- links: no policy, so no one reads them directly; link_info() and join_link() check the code.
+revoke all on rs.links from authenticated, anon;
+
+-- Leaders and members write the work. A supervisor reviews it and comments, but does not write it.
+-- A step's subtasks are locked while the step waits for review or is closed.
+create function rs.save_work(p_team uuid, p_key text, p_value jsonb, p_rev bigint) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me rs.members := rs._me(p_team); cur rs.work; st text; n bigint; who text;
+begin
+  if me.role = 'supervisor' then raise exception 'A supervisor reviews the work but does not write it.' using errcode = '42501'; end if;
+  if p_key is null or p_key !~ '^[a-z0-9][a-z0-9._/-]{0,120}$' then raise exception 'Unknown piece of work.'; end if;
+  if p_key like 'sub/%' then
+    select status into st from rs.steps where team_id = p_team and step_key = substr(p_key, 5);
+    if st = 'review' then raise exception 'This step is waiting for review, so its subtasks are locked.' using errcode = '42501'; end if;
+    if st in ('approved', 'done') then raise exception 'This step is closed. A supervisor can reopen it.' using errcode = '42501'; end if;
+  end if;
+  select * into cur from rs.work where team_id = p_team and key = p_key for update;
+  if cur.key is null then
+    if coalesce(p_rev, 0) <> 0 then
+      return jsonb_build_object('ok', false, 'rev', 0, 'value', null);
+    end if;
+    insert into rs.work (team_id, key, value, rev, updated_by) values (p_team, p_key, coalesce(p_value, 'null'::jsonb), 1, me.id)
+      on conflict (team_id, key) do nothing returning rev into n;
+    if n is null then
+      -- someone else made the row at the same moment: hand back theirs to merge
+      select * into cur from rs.work where team_id = p_team and key = p_key;
+      select name into who from rs.members where id = cur.updated_by;
+      return jsonb_build_object('ok', false, 'rev', cur.rev, 'value', cur.value, 'by', who);
+    end if;
+    return jsonb_build_object('ok', true, 'rev', n);
+  end if;
+  if cur.rev <> coalesce(p_rev, 0) then
+    select name into who from rs.members where id = cur.updated_by;
+    return jsonb_build_object('ok', false, 'rev', cur.rev, 'value', cur.value, 'by', who);
+  end if;
+  update rs.work set value = coalesce(p_value, 'null'::jsonb), rev = cur.rev + 1, updated_by = me.id, updated_at = now()
+    where team_id = p_team and key = p_key;
+  return jsonb_build_object('ok', true, 'rev', cur.rev + 1);
+end $$;
+
+create function rs.create_link(p_team uuid, p_role text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare me rs.members := rs._me(p_team); c text;
+begin
+  if me.role <> 'leader' then raise exception 'Only a leader can make a join link.' using errcode = '42501'; end if;
+  if p_role not in ('member', 'supervisor') then raise exception 'A link is for members or for a supervisor.'; end if;
+  insert into rs.links (team_id, role, made_by, max_uses) values (p_team, p_role, me.id, case when p_role = 'supervisor' then 1 else 30 end)
+    returning code into c;
+  perform rs._log(p_team, me.id, 'made a join link for a ' || p_role);
+  return c;
+end $$;
+
+create function rs.stop_links(p_team uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me rs.members := rs._me(p_team);
+begin
+  if me.role <> 'leader' then raise exception 'Only a leader can stop join links.' using errcode = '42501'; end if;
+  update rs.links set revoked = true where team_id = p_team and not revoked;
+  perform rs._log(p_team, me.id, 'stopped the join links');
+end $$;
+
+-- What a link leads to, so the join page can say "Join <project> as a member". Signed-in people only.
+create function rs.link_info(p_code text) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare l rs.links; t rs.teams;
+begin
+  if (select auth.uid()) is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
+  select * into l from rs.links where code = p_code;
+  if l.code is null or l.revoked or l.expires_at <= now() or l.uses >= l.max_uses then
+    return jsonb_build_object('ok', false);
+  end if;
+  select * into t from rs.teams where id = l.team_id;
+  return jsonb_build_object('ok', true, 'team', t.id, 'name', t.name, 'project', t.project, 'role', l.role,
+    'member', rs.my_member(t.id) is not null);
+end $$;
+
+create function rs.join_link(p_code text, p_name text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare l rs.links; m uuid; nm text := left(btrim(coalesce(p_name, '')), 80);
+begin
+  if (select auth.uid()) is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
+  select * into l from rs.links where code = p_code for update;
+  if l.code is null or l.revoked or l.expires_at <= now() or l.uses >= l.max_uses then
+    raise exception 'This join link does not work any more. Ask your leader for a new one.';
+  end if;
+  select id into m from rs.members where team_id = l.team_id and user_id = (select auth.uid()) and not removed;
+  if m is not null then return jsonb_build_object('team', l.team_id, 'me', m, 'already', true); end if;
+  if nm = '' then raise exception 'Type your name.'; end if;
+  insert into rs.members (team_id, user_id, name, role) values (l.team_id, (select auth.uid()), nm, l.role) returning id into m;
+  update rs.links set uses = uses + 1 where code = l.code;
+  perform rs._log(l.team_id, m, 'joined as ' || l.role);
+  return jsonb_build_object('team', l.team_id, 'me', m, 'already', false);
+end $$;
+
+-- My projects with my role in each, for the account page.
+create function rs.my_projects() returns table (id uuid, name text, project text, role text, updated_at timestamptz)
+language sql stable security invoker set search_path = '' as $$
+  select t.id, t.name, t.project, m.role, t.updated_at from rs.teams t
+  join rs.members m on m.team_id = t.id and m.user_id = (select auth.uid()) and not m.removed
+  order by t.updated_at desc
+$$;
+
+create function rs.leave_team(p_team uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me rs.members := rs._me(p_team);
+begin
+  if me.role = 'leader' and (select count(*) from rs.members where team_id = p_team and role = 'leader' and not removed) < 2 then
+    raise exception 'You are the only leader. Make someone else leader first, or delete the project.';
+  end if;
+  update rs.members set removed = true, user_id = null, updated_at = now() where id = me.id;
+  delete from rs.step_people where member_id = me.id;
+  delete from rs.task_people where member_id = me.id;
+  perform rs._log(p_team, me.id, 'left the project');
+end $$;
+
+create function rs.delete_team(p_team uuid, p_name text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me rs.members := rs._me(p_team);
+begin
+  if me.role <> 'leader' then raise exception 'Only a leader can delete the project.' using errcode = '42501'; end if;
+  if p_name is distinct from (select name from rs.teams where id = p_team) then raise exception 'Type the project name exactly to delete it.'; end if;
+  delete from rs.teams where id = p_team;
+end $$;
+
+revoke execute on all functions in schema rs from public, anon;
+grant execute on function rs.save_work, rs.create_link, rs.stop_links, rs.link_info, rs.join_link, rs.my_projects,
+  rs.leave_team, rs.delete_team to authenticated;
