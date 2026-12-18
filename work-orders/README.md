@@ -21,9 +21,12 @@ This folder holds work orders written in HQ (a Claude project). Claude Code buil
 
 ## Models
 
-- The lead agent (orchestrator) runs on Fable or Opus: Ahmad picks
-  which when he starts the session (Fable costs more of his usage, so
-  Opus is a normal choice, not a fallback). If he did not say, use the
-  model the session is running on and do not stop to ask. Either way
+- MAIN RULE (2026-12-19): Opus is the model for everything: the lead
+  agent (orchestrator), builders and sub-agents. Fable is brought in,
+  or suggested to Ahmad, only when a task is really hard for Opus to
+  understand. Size, length or importance alone is not a reason. When
+  that happens, the lead says in one line why Opus is struggling and
+  Ahmad decides; it never switches to Fable on its own. If Ahmad
+  starts a session on Fable himself, that is his choice. Either way
   the lead thinks and assigns; builders and sub-agents are Opus.
   Never switch models silently.
