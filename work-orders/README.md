@@ -18,3 +18,12 @@ This folder holds work orders written in HQ (a Claude project). Claude Code buil
 4. Limits
 5. Stop and ask when
 6. Report-back (filled in by Claude Code)
+
+## Models
+
+- The lead agent (orchestrator) runs on Fable or Opus: Ahmad picks
+  which when he starts the session (Fable costs more of his usage, so
+  Opus is a normal choice, not a fallback). If he did not say, use the
+  model the session is running on and do not stop to ask. Either way
+  the lead thinks and assigns; builders and sub-agents are Opus.
+  Never switch models silently.
