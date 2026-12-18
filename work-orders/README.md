@@ -19,6 +19,8 @@ This folder holds work orders written in HQ (a Claude project). Claude Code buil
 5. Stop and ask when
 6. Report-back (filled in by Claude Code)
 
+Any order with a draft (preview, sample, design, text) follows the rule "Approved drafts are built exactly" in the root `CLAUDE.md`: the result must be the exact approved draft.
+
 ## Models
 
 - MAIN RULE (2026-12-19): Opus is the model for everything: the lead
