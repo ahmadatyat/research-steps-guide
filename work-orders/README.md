@@ -18,3 +18,15 @@ This folder holds work orders written in HQ (a Claude project). Claude Code buil
 4. Limits
 5. Stop and ask when
 6. Report-back (filled in by Claude Code)
+
+## Models
+
+- MAIN RULE (2026-12-19): Opus is the model for everything: the lead
+  agent (orchestrator), builders and sub-agents. Fable is brought in,
+  or suggested to Ahmad, only when a task is really hard for Opus to
+  understand. Size, length or importance alone is not a reason. When
+  that happens, the lead says in one line why Opus is struggling and
+  Ahmad decides; it never switches to Fable on its own. If Ahmad
+  starts a session on Fable himself, that is his choice. Either way
+  the lead thinks and assigns; builders and sub-agents are Opus.
+  Never switch models silently.
