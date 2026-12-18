@@ -19,7 +19,7 @@ sh backend/supabase/test/run.sh    # database rule tests; needs a local Postgres
 
 - `check` and `test` read the built `docs/`, so always build first. `docs/` is committed: rebuild and commit it with any change to `content/`, `assets/` or `scripts/build.mjs`.
 - `scripts/test.mjs` is one long script of numbered sections that collects failures and prints them at the end. There is no test runner and no way to run a single test; run the whole file (`node scripts/test.mjs docs`).
-- Build options: `OUT=<dir>` writes somewhere other than `docs/`; `EXPLICIT_INDEX=1` writes links as `.../index.html` for previews outside GitHub Pages.
+- Build options: `OUT=<dir>` writes somewhere other than `docs/`; `EXPLICIT_INDEX=1` writes links as `.../index.html` for previews outside GitHub Pages; `RS_SUPABASE_URL` and `RS_SUPABASE_KEY` (the publishable key only; the build refuses secret keys) switch accounts on. The committed `docs/` is built without them, so accounts are off there and no project address or key is ever in the repo.
 - The build exits non-zero and lists problems for broken `@token` links, non-https links and bad `fit.mjs` entries.
 
 ## Architecture
@@ -44,10 +44,11 @@ sh backend/supabase/test/run.sh    # database rule tests; needs a local Postgres
 
 ### Browser side (`assets/`)
 
-- Plain ES5-style IIFEs with no dependencies. All user state is in `localStorage` under the `rs.` prefix (`rs.sub` for subtask ticks, text and owners, `rs.design`, `rs.theme`, `rs.teams`, tool inputs and so on; `rs.work` is the old work box, now read-only); nothing is sent anywhere except the literature search, which queries PubMed, Europe PMC and OpenAlex from the browser.
+- Plain ES5-style IIFEs with no dependencies. All user state is in `localStorage` under the `rs.` prefix (`rs.sub` for subtask ticks, text and owners, `rs.design`, `rs.theme`, `rs.teams`, tool inputs and so on; `rs.work` is the old work box, now read-only); nothing is sent anywhere except the literature search, which queries PubMed, Europe PMC and OpenAlex from the browser, and, when signed in to a project, that project's work, which goes to Supabase.
 - `main.js` (every page: theme menu, search palette, More sheet, nav highlight, progress, search, design fit), `tools.js` (the calculators and the literature search; the sample size tool wraps `vendor/sample_size_calculators.js`), `work.js` (the subtask list and Where am I?), `team.js` (teams, roles, task board, invite codes and team files), `drive.js` (backup file and Google Drive saving), `terms.js` (hover definitions), `learn.js` (self-tests and practice).
 - Google Drive saving is off until `googleClientId` in `assets/config.js` is set (public identifier, not a secret; setup steps in `PLANS.md`).
-- `backend/supabase/schema.sql` and `assets/team-supabase.js` are a prepared but switched-off online store for teams: row level security plus one database function per change, mirroring the role rules in `assets/team.js`. Keep the two rule sets in step.
+- Accounts and shared saving (order 01, see `backend/README.md`): `backend/supabase/schema.sql` is the whole database (schema `rs`, row level security, one function per change, mirroring the role rules in `assets/team.js`; keep the two rule sets in step). A team is a project; its work lives in `rs.work`, one row per piece (`sub/<step key>` per step, else the browser key without `rs.`), saved with a revision number so stale saves are refused and merged. `assets/cloud.js` keeps the browser keys as the working copy: switching project stashes keys to `rs.p.<id>` (`rs.p.local` for pre-sign-in work, never deleted), it wraps `Storage.prototype.setItem` to schedule saves, and dispatches `rs:remote` when a teammate's change arrives (`work.js` repaints on it). Which keys belong to a project is `PROJECT_KEY` in `cloud.js`. Account and Join pages: `assets/account.js`. Every page loads `cloud-config.js` (generated, `window.RS_CLOUD`, null when off) and `cloud.js` after `main.js`.
+- The live database is changed only by migrations that match `schema.sql`; after applying, compare the md5 of all `rs` function sources against a local build of the file.
 
 ### Rules the tests enforce
 

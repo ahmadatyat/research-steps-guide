@@ -1,5 +1,6 @@
 /* researchsteps: the subtask list on every step, and "Where am I?".
-   Everything is saved in this browser (localStorage, keys rs.sub and rs.topic). */
+   Everything is saved in this browser (localStorage, keys rs.sub and rs.topic); when signed in to a project,
+   assets/cloud.js also saves it to the project online. */
 (function () {
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
@@ -49,13 +50,19 @@
   $$('[data-subs]').forEach(function (box) {
     var key = box.getAttribute('data-subs'), info = JSON.parse($('[data-subs-data]', box).textContent);
     var rows = $$('.sub[data-sub]', box), topicIn = $('[data-topic]', box);
-    var all = get('sub', {}) || {}, mine = all[key] || {};
-    rows.forEach(function (li) {
-      var m = mine[li.getAttribute('data-sub')] || {};
-      $('[data-sub-done]', li).checked = !!m.d;
-      $('[data-sub-text]', li).value = m.t || '';
-      $('[data-sub-owner]', li).value = m.o || '';
-    });
+    var all = get('sub', {}) || {};
+    // Fills the list from storage. Also runs when a teammate's change arrives (rs:remote, from cloud.js);
+    // the box someone is typing in is left alone.
+    function fill() {
+      var mine = (get('sub', {}) || {})[key] || {};
+      rows.forEach(function (li) {
+        var m = mine[li.getAttribute('data-sub')] || {}, t = $('[data-sub-text]', li), o = $('[data-sub-owner]', li);
+        $('[data-sub-done]', li).checked = !!m.d;
+        if (t !== document.activeElement) t.value = m.t || '';
+        if (o !== document.activeElement) o.value = m.o || '';
+      });
+    }
+    fill();
     // People in the team (if there is one) and names already used are offered as owners.
     var dl = $('datalist', box);
     if (dl) {
@@ -136,6 +143,13 @@
       $('[data-subs-legacy-text]', legacy).textContent = (old.text || '').trim() + (old.link ? '\nFile: ' + old.link : '');
       legacy.hidden = false;
     }
+    document.addEventListener('rs:remote', function (e) {
+      var keys = (e.detail && e.detail.keys) || [];
+      if (keys.indexOf('*') === -1 && keys.indexOf('sub/' + key) === -1 && keys.indexOf('topic') === -1) return;
+      fill();
+      if (topicIn && topicIn !== document.activeElement) topicIn.value = get('topic', '') || '';
+      searches(); paint();
+    });
     searches(); paint();
   });
 

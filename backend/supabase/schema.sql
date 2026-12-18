@@ -24,7 +24,7 @@ create table rs.teams (
   signoff_by uuid,
   signoff_note text check (length(signoff_note) <= 1000),
   signoff_at timestamptz,
-  created_by uuid not null default auth.uid() references auth.users (id) on delete set null,
+  created_by uuid default auth.uid() references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -703,3 +703,24 @@ end $$;
 revoke execute on all functions in schema rs from public, anon;
 grant execute on function rs.save_work, rs.create_link, rs.stop_links, rs.link_info, rs.join_link, rs.my_projects,
   rs.leave_team, rs.delete_team to authenticated;
+
+-- Delete my account: projects where I am the only person are deleted; where others remain and I am the only
+-- leader, I must make someone else leader first. Then my places in projects end and my sign-in is deleted.
+create function rs.delete_me(p_confirm text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r record; uid uuid := (select auth.uid());
+begin
+  if uid is null then raise exception 'Sign in first.' using errcode = '42501'; end if;
+  if p_confirm is distinct from 'delete my account' then raise exception 'Type "delete my account" to confirm.'; end if;
+  for r in select m.team_id, m.role, t.name from rs.members m join rs.teams t on t.id = m.team_id where m.user_id = uid and not m.removed loop
+    if not exists (select 1 from rs.members where team_id = r.team_id and not removed and user_id is distinct from uid and (user_id is not null or role = 'leader')) then
+      delete from rs.teams where id = r.team_id;
+    elsif r.role = 'leader' and not exists (select 1 from rs.members where team_id = r.team_id and role = 'leader' and not removed and user_id is distinct from uid) then
+      raise exception 'You are the only leader of %. Make someone else leader first.', r.name;
+    end if;
+  end loop;
+  update rs.members set removed = true, user_id = null, updated_at = now() where user_id = uid;
+  delete from auth.users where id = uid;
+end $$;
+revoke execute on function rs.delete_me from public, anon;
+grant execute on function rs.delete_me to authenticated;

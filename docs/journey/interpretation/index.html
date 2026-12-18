@@ -28,6 +28,7 @@
       <a href="../../progress/" data-tip="Progress" data-nav="progress"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="nl">Progress</span></a>
     </nav>
     <div class="tools">
+      <a class="round acct" href="../../account/" data-cloud-account data-cloud-only hidden aria-label="Sign in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a4 4 0 1 0 .1 0M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></a>
       <button class="pill search" type="button" data-palette-open aria-label="Search the guide"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .1 0M15 15l6 6"/></svg><span class="search-l">Search…</span><span class="kbd" aria-hidden="true">Ctrl K</span></button>
       <div class="pop-wrap">
         <button class="round" type="button" data-theme-menu aria-haspopup="true" aria-expanded="false" aria-label="Theme: light, dark or match system"><svg class="moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z"/></svg><svg class="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
@@ -51,7 +52,7 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-label="More">
     <div class="grip" aria-hidden="true"></div>
     <div class="sheet-head"><h2 class="sheet-h">More</h2><button type="button" class="round" data-sheet-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-    <div class="sheet-links"><a class="pop-item" href="../../progress/"><span><b>Progress</b><small>Your steps and saved work</small></span></a><a class="pop-item" href="../../where-am-i/"><span><b>Where am I?</b><small>Find your step and the time left</small></span></a><a class="pop-item" href="../../tools/"><span><b>Tools</b><small>Sample size, PICO, PRISMA and more</small></span></a><a class="pop-item" href="../../templates/"><span><b>Templates</b><small>Fill-in templates</small></span></a><a class="pop-item" href="../../reporting-guidelines/"><span><b>Reporting guidelines</b><small>The checklist for each design</small></span></a><a class="pop-item" href="../../glossary/"><span><b>Glossary</b><small>Research words in plain language</small></span></a><a class="pop-item" href="../../search/"><span><b>Search</b><small>Search every page</small></span></a><a class="pop-item" href="../../about/"><span><b>About</b><small>Who this guide is for</small></span></a></div>
+    <div class="sheet-links"><a class="pop-item" href="../../account/" data-cloud-only hidden><span><b>Account</b><small data-cloud-who>Sign in</small></span></a><a class="pop-item" href="../../progress/"><span><b>Progress</b><small>Your steps and saved work</small></span></a><a class="pop-item" href="../../where-am-i/"><span><b>Where am I?</b><small>Find your step and the time left</small></span></a><a class="pop-item" href="../../tools/"><span><b>Tools</b><small>Sample size, PICO, PRISMA and more</small></span></a><a class="pop-item" href="../../templates/"><span><b>Templates</b><small>Fill-in templates</small></span></a><a class="pop-item" href="../../reporting-guidelines/"><span><b>Reporting guidelines</b><small>The checklist for each design</small></span></a><a class="pop-item" href="../../glossary/"><span><b>Glossary</b><small>Research words in plain language</small></span></a><a class="pop-item" href="../../search/"><span><b>Search</b><small>Search every page</small></span></a><a class="pop-item" href="../../about/"><span><b>About</b><small>Who this guide is for</small></span></a></div>
     <span class="pop-h">Theme</span>
     <div class="sw" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="false">Match system</button></div>
   </div>
@@ -86,6 +87,7 @@
 <div class="subs-head"><div><span class="k">Step 12 · 9 subtasks</span><h2 id="subs-h">What to do in this step</h2></div><span class="subs-count" data-subs-count role="status">0 of 9 done</span></div>
 <div class="subs-out"><span class="k">This step makes</span><p><strong>Key messages.</strong> The main finding in one sentence with its number and confidence interval, what else could explain it, the limitations, and what it means.</p></div>
 <details class="qhelp"><summary>How does this list work?</summary><div class="qhelp-body"><p>Do the subtasks in order. Write the work in each box, put a name on it, and tick it when it is done. The step is done when every subtask is ticked. Everything is saved in this browser; save a copy from <a href="../../progress/#project-file">Progress</a>.</p></div></details>
+<p class="small soft cloud-line" data-cloud-project hidden></p><p class="small soft cloud-line" data-cloud-sync role="status"></p>
 <label class="f plan-topic"><span>Your topic, used in the searches below</span><input type="text" data-topic placeholder="e.g. asthma in children" autocomplete="off"></label>
 <ol class="sub-list" role="list">
 <li class="sub" data-sub="main-finding" id="sub-main-finding">
@@ -209,6 +211,8 @@
         <a href="../../glossary/">Glossary</a>
         <a href="../../search/">Search</a>
         <a href="../../about/">About this guide</a>
+        <a href="../../privacy/">Privacy</a>
+        <a href="../../account/" data-cloud-only hidden>Account</a>
         <a href="../../credits/">Credits</a>
       </nav>
     </div>
@@ -217,6 +221,8 @@
 </footer>
 <script src="../../assets/fit-data.js" defer></script>
 <script src="../../assets/main.js" defer></script>
+<script src="../../assets/cloud-config.js" defer></script>
+<script src="../../assets/cloud.js" defer></script>
 <script src="../../assets/work.js" defer></script>
 <script src="../../assets/ai-text.js" defer></script>
 <script src="../../assets/ai.js" defer></script>

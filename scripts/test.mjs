@@ -1564,5 +1564,179 @@ let exampleCount = 0, subtaskCount = 0;
   storage = {};
 }
 
+// 25. Accounts and shared saving (work order 01): sign-in, projects, sync with merging, import, join links.
+// A mocked database with the same save rule as rs.save_work (a save names its revision; a stale one is refused
+// and gets the newer value back). Two browsers are two jsdom windows, each with its own storage.
+{
+  const cloudJs = readFileSync(join(root, 'assets/cloud.js'), 'utf8');
+  const acctJs = readFileSync(join(root, 'assets/account.js'), 'utf8');
+  const wait = (ms = 30) => new Promise((r) => setTimeout(r, ms));
+  const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+  const NAMES = { ua: 'Lina', ub: 'Omar', uc: 'Dr Sara', ud: 'Dan' };
+  const db = { rows: {}, teams: {}, members: {}, links: {}, locked: new Set(), calls: [], refused: 0 };
+  const err = (message, code) => ({ data: null, error: { message, code } });
+  const delay = () => new Promise((r) => setTimeout(r, Math.random() * 6));
+  let n = 0;
+  const server = (uid) => async (fn, a) => {
+    await delay();
+    db.calls.push([uid, fn, clone(a)]);
+    const me = a && a.p_team && db.members[a.p_team] && db.members[a.p_team][uid];
+    if (fn === 'my_projects') return { data: Object.keys(db.teams).filter((t) => db.members[t][uid]).map((t) => ({ id: t, name: db.teams[t].name, project: db.teams[t].project, role: db.members[t][uid].role })), error: null };
+    if (fn === 'create_team') { const id = 'p' + (++n); db.teams[id] = { name: a.p_name, project: a.p_project }; db.members[id] = { [uid]: { name: a.p_my_name, role: a.p_my_role } }; return { data: { team: id, me: uid }, error: null }; }
+    if (fn === 'save_work') {
+      if (!me) return err('You are not in this team.', '42501');
+      if (me.role === 'supervisor') return err('A supervisor reviews the work but does not write it.', '42501');
+      if (db.locked.has(a.p_team + '|' + a.p_key)) return err('This step is waiting for review, so its subtasks are locked.', '42501');
+      const k = a.p_team + '|' + a.p_key, cur = db.rows[k];
+      if ((cur ? cur.rev : 0) !== a.p_rev) { db.refused++; return { data: { ok: false, rev: cur ? cur.rev : 0, value: cur ? clone(cur.value) : null, by: cur ? db.members[a.p_team][cur.by].name : null }, error: null }; }
+      db.rows[k] = { value: clone(a.p_value), rev: (cur ? cur.rev : 0) + 1, by: uid };
+      return { data: { ok: true, rev: db.rows[k].rev }, error: null };
+    }
+    if (fn === 'create_link') { if (!me || me.role !== 'leader') return err('Only a leader can make a join link.', '42501'); const c = 'c0ffee' + (++n); db.links[c] = { team: a.p_team, role: a.p_role }; return { data: c, error: null }; }
+    if (fn === 'link_info') { const l = db.links[a.p_code]; return { data: l ? { ok: true, team: l.team, name: db.teams[l.team].name, role: l.role, member: !!db.members[l.team][uid] } : { ok: false }, error: null }; }
+    if (fn === 'join_link') { const l = db.links[a.p_code]; if (!l) return err('This join link does not work any more.'); db.members[l.team][uid] = db.members[l.team][uid] || { name: a.p_name, role: l.role }; return { data: { team: l.team, me: uid }, error: null }; }
+    return { data: null, error: null };
+  };
+  const mockClient = (uid) => ({
+    rpc: server(uid),
+    from: () => ({ select: () => ({ eq: async (col, team) => { await delay(); if (!db.members[team] || !db.members[team][uid]) return { data: [], error: null }; return { data: Object.keys(db.rows).filter((k) => k.indexOf(team + '|') === 0).map((k) => ({ key: k.slice(team.length + 1), value: clone(db.rows[k].value), rev: db.rows[k].rev })), error: null }; } }) }),
+    auth: {
+      getSession: async () => ({ data: { session: uid ? { user: { id: uid, email: uid + '@example.test', user_metadata: { full_name: NAMES[uid] } } } : null } }),
+      onAuthStateChange: () => {},
+      signInWithOAuth: async (o) => { db.calls.push([uid, 'signin', o]); return {}; },
+      signOut: async () => ({}),
+    },
+  });
+  const wins = [];
+  // Opens a page as `uid` (null: signed out) with accounts on, then runs cloud.js (and account.js if asked).
+  const browser = async (path, uid, seed = {}, hash = '') => {
+    storage = seed;
+    const t = open(path, '', hash);
+    t.w.RS_CLOUD = { url: 'https://aaaaaaaaaaaaaaaaaaaa.supabase.co', key: 'sb_publishable_test' };
+    t.w.RS_SUPABASE = mockClient(uid);
+    try { t.w.eval(cloudJs); if (/assets\/account\.js/.test(t.d.documentElement.innerHTML) || path === 'account/' || path === 'join/') t.w.eval(acctJs); } catch (e) { t.errors.push('throw: ' + e.message); }
+    wins.push(t.w);
+    await wait(40);
+    return t;
+  };
+  const C = (t) => t.w.RS_CLOUD_API;
+
+  // --- merging two versions keeps both people's changes
+  {
+    const t = await browser('journey/', null);
+    const m = C(t).merge3;
+    ok(JSON.stringify(m({ a: { t: 'x' } }, { a: { t: 'x' }, b: { t: 'mine' } }, { a: { t: 'x', d: 1 } })) === JSON.stringify({ a: { t: 'x', d: 1 }, b: { t: 'mine' } }), 'cloud: merge keeps a new subtask from me and a tick from a teammate');
+    const both = m('', 'my text', 'their text', 'Omar');
+    ok(/my text/.test(both) && /their text/.test(both) && /Omar wrote at the same time/.test(both), 'cloud: two different texts in one box are both kept, with the name');
+    ok(JSON.stringify(m([1], [1, 2], [1, 3])) === '[1,3,2]', 'cloud: two lists (saved records) are joined without duplicates');
+    ok(m('a', 'a', 'a b') === 'a b' && m({ x: 1 }, {}, { x: 1 }).x === undefined, 'cloud: a change by one side only is taken as it is');
+  }
+
+  // --- two people type into the same step at the same time: nothing is lost
+  const key = 'journey/literature-review', ids = SUBS[key];
+  {
+    const P = { id: 'race', name: 'ICU project', role: 'leader' };
+    db.teams.race = { name: 'ICU project', project: '' };
+    db.members.race = { ua: { name: 'Lina', role: 'leader' }, ub: { name: 'Omar', role: 'member' } };
+    const act = (p) => JSON.stringify(p);
+    const A = await browser(`${key}/`, 'ua', { 'rs.cloud.active': act(P) });
+    const B = await browser(`${key}/`, 'ub', { 'rs.cloud.active': act({ ...P, role: 'member' }) });
+    const type = (t, id, text) => { const li = t.d.querySelector(`.sub[data-sub="${id}"]`), ta = li.querySelector('[data-sub-text]'); ta.value = text; ta.dispatchEvent(new t.w.Event('input', { bubbles: true })); };
+    const tick = (t, id) => { const cb = t.d.querySelector(`.sub[data-sub="${id}"] [data-sub-done]`); cb.checked = true; cb.dispatchEvent(new t.w.Event('change', { bubbles: true })); };
+    type(A, ids[0], 'Lina: searched PubMed'); type(B, ids[0], 'Omar: searched Embase');
+    type(A, ids[1], 'Lina: 40 papers'); type(B, ids[2], 'Omar: kept 12'); tick(B, ids[1]);
+    await Promise.all([C(A).sync(), C(B).sync()]);
+    await Promise.all([C(A).sync(), C(B).sync()]);
+    await C(A).sync();
+    const row = (db.rows['race|sub/' + key] || {}).value || {};
+    const lost = [];
+    if (!/Lina: searched PubMed/.test(row[ids[0]] && row[ids[0]].t) || !/Omar: searched Embase/.test(row[ids[0]] && row[ids[0]].t)) lost.push('the two texts in subtask 1');
+    if (!/Lina: 40 papers/.test(row[ids[1]] && row[ids[1]].t) || !(row[ids[1]] && row[ids[1]].d)) lost.push("Lina's text or Omar's tick in subtask 2");
+    if (!/Omar: kept 12/.test(row[ids[2]] && row[ids[2]].t)) lost.push("Omar's subtask 3");
+    ok(!lost.length, 'cloud: two people saving one step at once lost: ' + lost.join(', '));
+    ok(db.refused > 0, 'cloud: the race should have made the database refuse a stale save at least once');
+    const shown = (t, id) => t.d.querySelector(`.sub[data-sub="${id}"] [data-sub-text]`).value;
+    ok(/Omar: kept 12/.test(shown(A, ids[2])) && /Lina: 40 papers/.test(shown(B, ids[1])) && B.d.querySelector(`.sub[data-sub="${ids[1]}"] [data-sub-done]`).checked, "cloud: each browser shows the other's work after syncing");
+    ok(/All changes saved/.test(A.d.querySelector('[data-cloud-sync]').textContent) && /ICU project/.test(A.d.querySelector('[data-cloud-project]').textContent), 'cloud: the step page says where the work is saved');
+    console.log(`Shared saving race: 2 browsers, 5 edits in one step at once, ${5 - lost.length} of 5 kept, ${db.refused} stale saves refused and merged.`);
+
+    // a locked step (waiting for review): the change is refused and the database's version comes back
+    db.locked.add('race|sub/' + key);
+    type(A, ids[3], 'typed while locked');
+    await C(A).sync();
+    ok(!/typed while locked/.test(A.w.localStorage.getItem('rs.sub') || '') && /locked/.test(A.d.querySelector('[data-cloud-sync]').textContent), 'cloud: a locked step is not changed, and the page says why');
+    db.locked.clear();
+
+    // a supervisor reads the work but cannot change it
+    db.members.race.uc = { name: 'Dr Sara', role: 'supervisor' };
+    const S = await browser(`${key}/`, 'uc', { 'rs.cloud.active': act({ ...P, role: 'supervisor' }) });
+    await C(S).sync();
+    ok(S.d.querySelector(`.sub[data-sub="${ids[0]}"] [data-sub-text]`).disabled && /Omar: searched Embase/.test(S.d.querySelector(`.sub[data-sub="${ids[0]}"] [data-sub-text]`).value), 'cloud: a supervisor sees the work, and the boxes are read-only');
+    ok(!db.calls.some((c) => c[0] === 'uc' && c[1] === 'save_work'), 'cloud: a supervisor never saves work');
+  }
+
+  // --- switching projects keeps each project's work apart, and never deletes the browser's own work
+  {
+    db.teams.p_one = { name: 'One', project: '' }; db.members.p_one = { ua: { name: 'Lina', role: 'leader' } };
+    db.teams.p_two = { name: 'Two', project: '' }; db.members.p_two = { ua: { name: 'Lina', role: 'leader' } };
+    const t = await browser('journey/', 'ua', { 'rs.topic': '"my own topic"', 'rs.tool.pico': '{"p":"children"}' });
+    await C(t).use({ id: 'p_one', name: 'One', role: 'leader' });
+    ok(t.w.localStorage.getItem('rs.topic') === null && JSON.parse(t.w.localStorage.getItem('rs.p.local'))['rs.topic'] === '"my own topic"', 'cloud: working on a project puts your own work aside, not away');
+    t.w.localStorage.setItem('rs.topic', '"asthma"'); await C(t).sync();
+    await C(t).use({ id: 'p_two', name: 'Two', role: 'leader' });
+    ok(t.w.localStorage.getItem('rs.topic') === null, 'cloud: project Two does not show project One\'s work');
+    await C(t).use({ id: 'p_one', name: 'One', role: 'leader' });
+    ok(t.w.localStorage.getItem('rs.topic') === '"asthma"', 'cloud: back on project One, its work is there');
+    await C(t).use(null);
+    ok(t.w.localStorage.getItem('rs.topic') === '"my own topic"' && t.w.localStorage.getItem('rs.tool.pico') === '{"p":"children"}', 'cloud: "just this browser" brings back your own work unchanged');
+    ok(db.rows['p_one|topic'] && db.rows['p_one|topic'].value === 'asthma' && !db.rows['p_two|topic'], 'cloud: each project\'s work is saved to that project only');
+  }
+
+  // --- the Account page: signed out, signed in, the one-time import, join links
+  {
+    storage = {};
+    const off = open('account/');
+    off.w.eval(cloudJs); off.w.eval(acctJs); wins.push(off.w);
+    ok(!off.d.querySelector('[data-acct-state="off"]').hidden && off.d.querySelector('[data-acct-state="in"]').hidden, 'account: with accounts off, the page says so');
+    ok(off.d.querySelector('[data-cloud-account]').hidden, 'account: with accounts off, there is no account button');
+
+    const out = await browser('account/', null);
+    ok(!out.d.querySelector('[data-acct-state="out"]').hidden && !out.d.querySelector('[data-cloud-account]').hidden, 'account: signed out shows Sign in, and the account button is there');
+    out.d.querySelector('[data-acct-signin]').click(); await wait();
+    ok(db.calls.some((c) => c[1] === 'signin' && c[2].provider === 'google'), 'account: Sign in goes to Google');
+
+    const seed = { 'rs.sub': JSON.stringify({ [key]: { [ids[0]]: { t: 'work from before', d: 1 } } }), 'rs.topic': '"wheeze"' };
+    const t = await browser('account/', 'ud', seed);
+    ok(!t.d.querySelector('[data-acct-state="in"]').hidden && t.d.querySelector('[data-acct-name]').textContent === 'Dan', 'account: signed in shows your name');
+    const imp = t.d.querySelector('[data-acct-import]');
+    ok(!imp.hidden && imp.querySelector('[name="you"]').value === 'Dan', 'account: work from before sign-in is offered for import');
+    imp.querySelector('[name="name"]').value = 'Wheeze study';
+    imp.dispatchEvent(new t.w.Event('submit', { bubbles: true, cancelable: true })); await wait(80);
+    const pid = Object.keys(db.teams).find((k) => db.teams[k].name === 'Wheeze study');
+    ok(pid && db.rows[pid + '|sub/' + key] && db.rows[pid + '|sub/' + key].value[ids[0]].t === 'work from before' && db.rows[pid + '|topic'].value === 'wheeze', 'account: import puts the browser\'s work into the new project online');
+    ok(t.w.localStorage.getItem('rs.topic') === '"wheeze"' && /work from before/.test(t.w.localStorage.getItem('rs.p.local')), 'account: after import the work is still in this browser (nothing deleted)');
+    ok(t.d.querySelector('[data-acct-import]').hidden, 'account: the import is offered once');
+    ok(!t.d.querySelector('[data-acct-links]').hidden, 'account: the leader sees the join links');
+    t.d.querySelector('[data-acct-mklink="supervisor"]').click(); await wait();
+    const link = t.d.querySelector('[data-acct-link-box] textarea').value;
+    ok(/\/research-steps-guide\/join\/#c0ffee\d+$/.test(link) && db.calls.some((c) => c[1] === 'create_link' && c[2].p_role === 'supervisor'), 'account: a supervisor link is made and shown: ' + link);
+
+    // --- the Join page, opened from that link by someone else
+    const code = link.split('#')[1];
+    const j0 = await browser('join/', null, {}, '#' + code);
+    ok(!j0.d.querySelector('[data-acct-state="out"]').hidden, 'join: signed out, the page asks to sign in first');
+    const j = await browser('join/', 'uc', {}, '#' + code);
+    ok(!j.d.querySelector('[data-acct-state="in"]').hidden && j.d.querySelector('[data-join-team]').textContent === 'Wheeze study' && j.d.querySelector('[data-join-role]').textContent === 'the supervisor', 'join: the page names the project and the role');
+    j.d.querySelector('[data-acct-state="in"]').dispatchEvent(new j.w.Event('submit', { bubbles: true, cancelable: true })); await wait(80);
+    ok(db.members[pid].uc && db.members[pid].uc.role === 'supervisor' && !j.d.querySelector('[data-acct-state="done"]').hidden && JSON.parse(j.w.localStorage.getItem('rs.cloud.active')).id === pid, 'join: joining makes you part of the project and opens it');
+    const bad = await browser('join/', 'ub', {}, '#deadbeef');
+    ok(!bad.d.querySelector('[data-acct-state="bad"]').hidden, 'join: a link that does not work says so');
+  }
+
+  for (const w of wins) w.close();
+  storage = {};
+  console.log('Accounts checked with a mocked database: merging, two browsers at once, locked steps, supervisor read-only, switching projects, import, join links and the join page.');
+}
+
 if (fails.length) { console.log(`\n${fails.length} FAILED:\n- ` + fails.join('\n- ')); process.exit(1); }
 console.log('\nAll behavior tests passed.');

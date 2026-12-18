@@ -21,6 +21,7 @@ import { kit } from '../content/workspace.mjs';
 import { aiJourneyA } from '../content/ai-journey-a.mjs';
 import { aiJourneyB } from '../content/ai-journey-b.mjs';
 import { aiReview } from '../content/ai-review.mjs';
+import { privacy } from '../content/privacy.mjs';
 import vm from 'node:vm';
 import { roles as teamRoles, parts as teamParts } from '../content/teams.mjs';
 import { pyramid, selfTests, pubmedFilters, phases, timelineWeights, templates, practice, similarSites } from '../content/borrowed.mjs';
@@ -29,6 +30,20 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.env.OUT || join(root, 'docs');
 // EXPLICIT_INDEX=1 writes links as .../index.html, for previews outside GitHub Pages.
 const EXPLICIT = process.env.EXPLICIT_INDEX === '1';
+// Accounts and shared saving (work order 01). The Supabase project address and its publishable key come from
+// the environment, never from a file in the repo: RS_SUPABASE_URL and RS_SUPABASE_KEY. Without them the site is
+// built with accounts off. Only a publishable (public) key is accepted, never a secret or service key.
+const CLOUD = (() => {
+  const url = (process.env.RS_SUPABASE_URL || '').trim().replace(/\/+$/, ''), key = (process.env.RS_SUPABASE_KEY || '').trim();
+  if (!url && !key) return null;
+  const bad = [];
+  if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)) bad.push('RS_SUPABASE_URL must look like https://<project>.supabase.co');
+  let role = '';
+  if (/^eyJ/.test(key)) { try { role = JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role; } catch { role = '?'; } }
+  if (!(/^sb_publishable_[A-Za-z0-9_-]+$/.test(key) || role === 'anon')) bad.push('RS_SUPABASE_KEY must be the publishable key (sb_publishable_...), never a secret or service key');
+  if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
+  return { url, key };
+})();
 
 const pathways = [journey, systematicReview];
 const designBySlug = Object.fromEntries(designs.map((d) => [d.slug, d]));
@@ -117,6 +132,7 @@ const icon = {
   system: ic('M3 5h18v11H3zM8 20h8M12 16v4'),
   more: ic('M5 12h.01M12 12h.01M19 12h.01'),
   close: ic('M6 6l12 12M18 6 6 18'),
+  user: ic('M12 4a4 4 0 1 0 .1 0M4.5 20a7.5 7.5 0 0 1 15 0'),
   list: ic('M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'),
 };
 
@@ -151,6 +167,10 @@ function paletteData(depth) {
     ],
   };
 }
+// Every page loads the account layer after main.js and before its own scripts, so a project's work is in place
+// before the page reads it. With accounts on, the team page and step pages also get the database team store.
+const cloudScripts = (scripts) => [...(CLOUD ? ['assets/vendor/supabase.js'] : []), 'assets/cloud-config.js', 'assets/cloud.js',
+  ...scripts.flatMap((x) => (x === 'assets/team.js' && CLOUD ? ['assets/team-supabase.js', x] : [x]))];
 let lastLayout = null;
 const searchDocs = [];
 function layout({ title, description, depth, body, active = '', meter = '', scripts = [] }) {
@@ -185,6 +205,7 @@ function layout({ title, description, depth, body, active = '', meter = '', scri
       ${navItems.map(([k, href, label, ic]) => `<a href="${L(href)}"${cur(k)} data-tip="${label}" data-nav="${k}">${icon[ic]}<span class="nl">${label}</span></a>`).join('\n      ')}
     </nav>
     <div class="tools">
+      <a class="round acct" href="${L('account/')}" data-cloud-account data-cloud-only hidden aria-label="Sign in">${icon.user}</a>
       <button class="pill search" type="button" data-palette-open aria-label="Search the guide">${icon.search}<span class="search-l">Search…</span><span class="kbd" aria-hidden="true">Ctrl K</span></button>
       <div class="pop-wrap">
         <button class="round" type="button" data-theme-menu aria-haspopup="true" aria-expanded="false" aria-label="Theme: light, dark or match system">${icon.moon}${icon.sun}</button>
@@ -204,7 +225,7 @@ function layout({ title, description, depth, body, active = '', meter = '', scri
   <div class="sheet" role="dialog" aria-modal="true" aria-label="More">
     <div class="grip" aria-hidden="true"></div>
     <div class="sheet-head"><h2 class="sheet-h">More</h2><button type="button" class="round" data-sheet-close aria-label="Close">${icon.close}</button></div>
-    <div class="sheet-links">${moreLinks.map(([href, label, sub]) => `<a class="pop-item" href="${L(href)}"><span><b>${label}</b><small>${sub}</small></span></a>`).join('')}</div>
+    <div class="sheet-links"><a class="pop-item" href="${L('account/')}" data-cloud-only hidden><span><b>Account</b><small data-cloud-who>Sign in</small></span></a>${moreLinks.map(([href, label, sub]) => `<a class="pop-item" href="${L(href)}"><span><b>${label}</b><small>${sub}</small></span></a>`).join('')}</div>
     <span class="pop-h">Theme</span>
     <div class="sw" role="group" aria-label="Theme">${[['light', 'Light'], ['dark', 'Dark'], ['system', 'Match system']].map(([v, l]) => `<button type="button" data-theme-set="${v}" aria-pressed="false">${l}</button>`).join('')}</div>
   </div>
@@ -248,6 +269,8 @@ ${body}
         <a href="${L('glossary/')}">Glossary</a>
         <a href="${L('search/')}">Search</a>
         <a href="${L('about/')}">About this guide</a>
+        <a href="${L('privacy/')}">Privacy</a>
+        <a href="${L('account/')}" data-cloud-only hidden>Account</a>
         <a href="${L('credits/')}">Credits</a>
       </nav>
     </div>
@@ -255,7 +278,7 @@ ${body}
   </div>
 </footer>
 <script src="${L('assets/fit-data.js')}" defer></script>
-<script src="${L('assets/main.js')}" defer></script>${scripts.map((x) => `\n<script src="${L(x)}" defer></script>`).join('')}
+<script src="${L('assets/main.js')}" defer></script>${cloudScripts(scripts).map((x) => `\n<script src="${L(x)}" defer></script>`).join('')}
 </body>
 </html>
 `;
@@ -463,7 +486,8 @@ function subtaskSection(pw, i, depth, where) {
   const html = `<section class="block card subs" id="subtasks" data-subs="${key}" aria-labelledby="subs-h">
 <div class="subs-head"><div><span class="k">Step ${n} · ${k.subtasks.length} subtasks</span><h2 id="subs-h">What to do in this step</h2></div><span class="subs-count" data-subs-count role="status">0 of ${k.subtasks.length} done</span></div>
 <div class="subs-out"><span class="k">This step makes</span><p><strong>${esc(k.output.name)}.</strong> ${inline(k.output.d, depth, where)}</p></div>
-${qhelp('How does this list work?', `<p>Do the subtasks in order. Write the work in each box, put a name on it, and tick it when it is done. The step is done when every subtask is ticked. Everything is saved in this browser; save a copy from <a href="${rel('progress/', depth)}#project-file">Progress</a>.</p>`)}
+${qhelp('How does this list work?', `<p>Do the subtasks in order. Write the work in each box, put a name on it, and tick it when it is done. The step is done when every subtask is ticked. Everything is saved in this browser; save a copy from <a href="${rel('progress/', depth)}#project-file">Progress</a>.${CLOUD ? ` When you are signed in and working on a project (see <a href="${rel('account/', depth)}">Account</a>), it is also saved online and your team sees it.` : ''}</p>`)}
+<p class="small soft cloud-line" data-cloud-project hidden></p><p class="small soft cloud-line" data-cloud-sync role="status"></p>
 ${hasQ ? `<label class="f plan-topic"><span>Your topic, used in the searches below</span><input type="text" data-topic placeholder="e.g. asthma in children" autocomplete="off"></label>` : ''}
 <ol class="sub-list" role="list">
 ${items}
@@ -853,6 +877,140 @@ function aboutPage() {
   write('about', layout({ title: 'About', description: site.description, depth, body, active: 'library' }));
 }
 
+
+// ---------- privacy, account, join (work order 01) ----------
+function privacyPage() {
+  const depth = 1, where = 'privacy';
+  const body = `
+<div class="read">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Privacy</div>
+    <div class="eyebrow">Privacy</div>
+    <h1>${esc(privacy.title)}</h1>
+    <p class="lede">${inline(privacy.lede, depth, where)}</p>
+    <p class="small soft">Last changed ${esc(privacy.updated)}.</p>
+  </div>
+  ${privacy.sections.map((x) => `<section class="block card flat prose" id="${x.id}"><h2>${esc(x.q)}</h2>${x.paras.map((t) => `<p>${inline(t, depth, where)}</p>`).join('')}</section>`).join('\n  ')}
+</div>`;
+  write('privacy', layout({ title: 'Privacy', description: 'What researchsteps keeps, where, who can see it, and how to delete it.', depth, body }));
+}
+
+function accountPage() {
+  const depth = 1;
+  const status = '<p class="tool-status" data-acct-status role="status"></p>';
+  const body = `
+<div class="read" data-acct data-join-url="${rel('join/', depth)}">
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Account</div>
+    <div class="eyebrow">Account</div>
+    <h1>Your account and projects.</h1>
+    <p class="lede">Sign in to save your work online and share one project with your team.</p>
+  </div>
+  <section class="block card flat" data-acct-state="off" hidden><h2>Accounts are off here</h2><p>This copy of the site was built without sign-in. Your work is saved in this browser; keep a copy from <a href="${rel('progress/', depth)}#project-file">Progress</a>.</p></section>
+  <section class="block card flat" data-acct-state="out" hidden>
+    <h2>Sign in</h2>
+    <p>Use your Google account. Your work then saves online, and your team sees the same project.</p>
+    <div class="btns"><button type="button" class="btn btn-dark" data-acct-signin>Sign in with Google</button></div>
+    ${qhelp('Do I need an account?', `<p>No. The Library, the steps and the tools all work without one, and your work stays in this browser. Sign in when you want your work on more than one device, or to work as a team.</p><p>When you sign in, we keep your name, your email and your project work. <a href="${rel('privacy/', depth)}">What we keep and who sees it</a>.</p>`)}
+  </section>
+  <div data-acct-state="in" hidden>
+    <section class="block card flat acct-me">
+      <div><span class="k">Signed in as</span><p><strong data-acct-name></strong> <span class="small soft" data-acct-email></span></p></div>
+      <div class="btns"><button type="button" class="btn btn-line btn-sm" data-acct-signout>Sign out</button></div>
+    </section>
+    ${status}
+    <section class="block card flat">
+      <h2>Your projects</h2>
+      <p class="small soft">Pick the project you are working on. Every step page and tool then shows that project's work.</p>
+      <ul class="acct-projects" data-acct-projects role="list"></ul>
+      ${qhelp('What happens to my work when I switch?', `<p>Each project keeps its own work. When you switch, this browser puts the old project's work aside and shows the new one's. "Just this browser" is your own work from before you signed in; it is never deleted.</p>`)}
+    </section>
+    <form class="block card flat" data-acct-import hidden>
+      <h2>Bring in the work from this browser</h2>
+      <p>You have work saved in this browser from before you signed in. Put it into a new project, so it is saved online and your team can see it.</p>
+      <div class="acct-fields">
+        <label class="f"><span>Project name</span><input type="text" name="name" maxlength="80" required autocomplete="off"></label>
+        <label class="f"><span>Your name, as your team will see it</span><input type="text" name="you" maxlength="80" required autocomplete="name"></label>
+      </div>
+      <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Make a project from my work</button></div>
+      ${qhelp('Is anything deleted from my browser?', `<p>No. A copy of your work stays in this browser as "Just this browser". Nothing is removed unless you remove it yourself.</p>`)}
+    </form>
+    <form class="block card flat" data-acct-new>
+      <h2>Start a new project</h2>
+      <div class="acct-fields">
+        <label class="f"><span>Project name</span><input type="text" name="name" maxlength="80" required autocomplete="off" placeholder="e.g. Inhaler use in children"></label>
+        <label class="f"><span>Your question, if you have one</span><input type="text" name="question" maxlength="200" autocomplete="off"></label>
+        <label class="f"><span>Kind of project</span><select name="pathway"><option value="journey">A research study</option><option value="systematic-review">A systematic review</option></select></label>
+        <label class="f"><span>Your name, as your team will see it</span><input type="text" name="you" maxlength="80" required autocomplete="name"></label>
+      </div>
+      <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Start the project</button></div>
+      ${qhelp('Who is the leader?', `<p>Whoever starts the project. The leader brings people in, gives out steps and tasks, and can delete the project. Make someone else leader later on the <a href="${rel('team/', depth)}">Team page</a>.</p>`)}
+    </form>
+    <section class="block card flat" data-acct-links hidden>
+      <h2 class="acct-h">Bring your team in: <span data-acct-project-name></span></h2>
+      <p>Make a link and send it. Whoever opens it and signs in joins this project.</p>
+      <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-acct-mklink="member">Copy a member link</button><button type="button" class="btn btn-line btn-sm" data-acct-mklink="supervisor">Copy a supervisor link</button><button type="button" class="btn btn-ghost btn-sm" data-acct-stoplinks>Stop all links</button></div>
+      <div class="tool-code" data-acct-link-box><textarea readonly aria-label="Join link"></textarea></div>
+      <p class="tool-status" data-acct-status role="status"></p>
+      ${qhelp('How long does a link work?', `<p>A member link works for 30 people, for 14 days. A supervisor link works once, for 14 days, so only the person you send it to becomes supervisor. "Stop all links" ends every link at once, for example if one was sent to the wrong person.</p>`)}
+    </section>
+    <section class="block card flat" data-acct-leave hidden>
+      <h2 class="acct-h">Leave <span data-acct-project-name></span></h2>
+      <p class="small soft">You stop being part of the project. The work stays with the project.</p>
+      <div class="btns"><button type="button" class="btn btn-line btn-sm" data-acct-leave-go>Leave the project</button></div>
+    </section>
+    <form class="block card flat" data-acct-delete data-acct-delete-form hidden>
+      <h2 class="acct-h">Delete <span data-acct-project-name></span></h2>
+      <p class="small soft">This removes the project and all its work for everyone in it. It cannot be undone. Type the project name to confirm.</p>
+      <label class="f"><span>Project name</span><input type="text" name="confirm" autocomplete="off"></label>
+      <div class="btns"><button type="submit" class="btn btn-line btn-sm">Delete the project</button></div>
+    </form>
+    <form class="block card flat" data-acct-me-form>
+      <h2>Delete my account</h2>
+      <p class="small soft">Removes your sign-in and takes you out of every project. A project where you are the only person is deleted. Type <strong>delete my account</strong> to confirm.</p>
+      <label class="f"><span>Confirm</span><input type="text" name="confirm" autocomplete="off"></label>
+      <div class="btns"><button type="submit" class="btn btn-line btn-sm">Delete my account</button></div>
+    </form>
+  </div>
+  <p class="small soft"><a href="${rel('privacy/', depth)}">Privacy: what we keep and who sees it</a></p>
+</div>`;
+  write('account', layout({ title: 'Account', description: 'Sign in, pick your project, bring your team in.', depth, body, scripts: ['assets/account.js'] }));
+}
+
+function joinPage() {
+  const depth = 1;
+  const body = `
+<div class="read" data-join>
+  <div class="page-head">
+    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Join a project</div>
+    <div class="eyebrow">Join a project</div>
+    <h1>Join your team's project.</h1>
+  </div>
+  <section class="block card flat" data-acct-state="off" hidden><h2>Accounts are off here</h2><p>This copy of the site was built without sign-in, so join links do not work here.</p></section>
+  <section class="block card flat" data-acct-state="nocode" hidden><h2>No join link</h2><p>Open the whole link your leader sent you. It ends with a long code after a # sign.</p></section>
+  <section class="block card flat" data-acct-state="out" hidden>
+    <h2>Sign in to join</h2>
+    <p>You were invited to a project. Sign in with Google, and you will come back here to join.</p>
+    <div class="btns"><button type="button" class="btn btn-dark" data-acct-signin>Sign in with Google</button></div>
+    <p class="small soft"><a href="${rel('privacy/', depth)}">What we keep and who sees it</a></p>
+  </section>
+  <section class="block card flat" data-acct-state="bad" hidden><h2>This link does not work any more</h2><p>It may have run out, been used up or been stopped. Ask your leader for a new one.</p></section>
+  <form class="block card flat" data-acct-state="in" hidden>
+    <h2 class="acct-h">Join <span data-join-team></span> as <span data-join-role></span></h2>
+    <p class="callout" data-join-already hidden>You are already in this project. Press Join to open it.</p>
+    <label class="f"><span>Your name, as your team will see it</span><input type="text" name="you" maxlength="80" required autocomplete="name"></label>
+    <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Join</button></div>
+  </form>
+  <section class="block card flat" data-acct-state="done" hidden>
+    <h2 class="acct-h">You are in <span data-join-done-team></span>.</h2>
+    <p>Every step page now shows this project's work, and saves online.</p>
+    <div class="btns"><a class="btn btn-dark btn-sm" href="${rel('team/', depth)}">Open the team</a><a class="btn btn-line btn-sm" href="${rel('journey/', depth)}">Go to the steps</a></div>
+  </section>
+  <p class="tool-status" data-acct-status role="status"></p>
+</div>`;
+  write('join', layout({ title: 'Join a project', description: 'Join your team\'s project from a link.', depth, body, scripts: ['assets/account.js'] }));
+}
+
 // ---------- tools ----------
 const toolBySlug = Object.fromEntries(tools.map((t) => [t.slug, t]));
 const toolsForPage = {};
@@ -1105,7 +1263,7 @@ function creditsPage() {
   </div>
   <section class="card flat block"><div class="table-scroll"><table class="data"><thead><tr><th scope="col">Project</th><th scope="col">Licence</th><th scope="col">How this site uses it</th></tr></thead><tbody>${rows}</tbody></table></div></section>
   <section class="block" id="similar-sites"><h2>Similar sites, and what we learned from them</h2>${qhelp('Was anything copied from them?', '<p>No. Where a site does something useful that this one did not, we built our own version in our own words. No text, pictures or code was copied from them. They are all worth reading.</p>')}${similarSites.map((x) => `<article class="card flat site-card"><h3><a href="${esc(x.url)}" rel="noopener">${esc(x.name)}</a></h3><p class="small soft">${esc(x.by)} · ${esc(x.license)}</p><dl class="site-dl"><div><dt>What it does well</dt><dd>${esc(x.unique)}</dd></div><div><dt>What we built from the idea</dt><dd>${esc(x.built)}</dd></div><div><dt>What we reused</dt><dd>${esc(x.reused)}</dd></div></dl></article>`).join('')}</section>
-  <section class="card flat block prose"><details class="qhelp"><summary>Licence notice</summary><div class="qhelp-body"><p>The two-group sample size formulas are from sample_size_calculators.js, copyright © 2012 Sealed Envelope Ltd, used under the MIT licence. The full notice is kept at the top of <a href="${rel('assets/vendor/sample_size_calculators.js', depth)}">the copied file</a> and in <a href="${rel('assets/vendor/sample_size_calculators.LICENSE.txt', depth)}">its licence file</a>.</p><p>Where a project is marked "idea only", no code or text was copied. The tools on this site were written from scratch and follow the published guidance cited on each tool page.</p></div></details></section>
+  <section class="card flat block prose"><details class="qhelp"><summary>Licence notice</summary><div class="qhelp-body"><p>The two-group sample size formulas are from sample_size_calculators.js, copyright © 2012 Sealed Envelope Ltd, used under the MIT licence. The full notice is kept at the top of <a href="${rel('assets/vendor/sample_size_calculators.js', depth)}">the copied file</a> and in <a href="${rel('assets/vendor/sample_size_calculators.LICENSE.txt', depth)}">its licence file</a>.</p><p>Sign-in and online saving use supabase-js, copyright © 2020 Supabase, used under the MIT licence, kept unchanged in <a href="${rel('assets/vendor/supabase.js', depth)}">the copied file</a> with <a href="${rel('assets/vendor/supabase.LICENSE.txt', depth)}">its licence file</a>. It is loaded only when accounts are on.</p><p>Where a project is marked "idea only", no code or text was copied. The tools on this site were written from scratch and follow the published guidance cited on each tool page.</p></div></details></section>
 </div>`;
   write('credits', layout({ title: 'Credits', description: 'Open-source projects used or credited by researchsteps.', depth, body, active: 'library' }));
 }
@@ -1384,7 +1542,8 @@ function teamPage() {
   const depth = 1;
   const data = { pathways: pathways.map((pw) => ({ base: pw.base, name: pw.name, steps: pw.steps.map((st, i) => ({ key: `${pw.base}/${st.slug}`, n: no(pw, i), title: st.title, href: rel(`${pw.base}/${st.slug}/`, depth) })) })), roles: teamRoles };
   const roleCards = teamRoles.map((r) => `<div class="team-role-card"><p><span class="role-chip r-${r.id}">${esc(r.name)}</span></p><p class="small soft">${esc(r.who)}</p><ul class="ticks small">${r.can.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><ul class="ticks crosses small">${r.cannot.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
-  const help = `${qhelp('How do teams work without accounts?', `<p>The team is kept in your browser. The leader makes it, adds people and sends each one an <strong>invite code</strong>. When someone pastes their code here, they get the team as that person. After working, people send the <strong>team file</strong> back and the leader opens it: both copies are merged, so nobody loses work.</p><p>The leader gives each step and task to people, each with a role on it: <strong>responsible</strong>, <strong>helper</strong>, <strong>checker</strong> or <strong>advisor</strong>. Tasks move between Not started, In progress, Stuck and Done. On tasks the leader marks, a move waits for the leader to approve it.</p><p>When sign-in is connected later, the same team moves online and these steps go away.</p>`)}
+  const help = CLOUD ? `${qhelp('How do teams work?', `<p>A team is one project, saved online. Sign in on the <a href="${rel('account/', depth)}">Account page</a>, start a project there, and send your team a join link. Everyone who joins sees the same work on every step page as soon as it is saved.</p><p>The leader gives each step and task to people, each with a role on it: <strong>responsible</strong>, <strong>helper</strong>, <strong>checker</strong> or <strong>advisor</strong>. Only the supervisor can approve a step; the database checks this, not just the page.</p>`)}
+${qhelp('Who should be the supervisor?', `<p>A doctor, senior researcher or methods expert who checks the work. Only the supervisor can approve a step, so nobody marks their own work as reviewed. A team without a supervisor can still run: the leader closes steps without review.</p>`)}` : `${qhelp('How do teams work without accounts?', `<p>The team is kept in your browser. The leader makes it, adds people and sends each one an <strong>invite code</strong>. When someone pastes their code here, they get the team as that person. After working, people send the <strong>team file</strong> back and the leader opens it: both copies are merged, so nobody loses work.</p><p>The leader gives each step and task to people, each with a role on it: <strong>responsible</strong>, <strong>helper</strong>, <strong>checker</strong> or <strong>advisor</strong>. Tasks move between Not started, In progress, Stuck and Done. On tasks the leader marks, a move waits for the leader to approve it.</p><p>When sign-in is connected later, the same team moves online and these steps go away.</p>`)}
 ${qhelp('Who should be the supervisor?', `<p>A doctor, senior researcher or methods expert who checks the work. Only the supervisor can approve a step, so nobody marks their own work as reviewed. A team without a supervisor can still run: the leader closes steps without review.</p>`)}`;
   const body = `
 <div class="read">
@@ -1513,6 +1672,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'assets'), { recursive: true });
 cpSync(join(root, 'assets'), join(out, 'assets'), { recursive: true });
 writeFileSync(join(out, '.nojekyll'), '');
+writeFileSync(join(out, 'assets', 'cloud-config.js'), `/* Made by scripts/build.mjs from RS_SUPABASE_URL and RS_SUPABASE_KEY (the public publishable key). null: accounts off. */\nwindow.RS_CLOUD = ${JSON.stringify(CLOUD)};\n`);
 
 // Hover definitions: short plain-text versions of the glossary.
 const stripMd = (t) => t.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*?/g, '');
@@ -1553,6 +1713,9 @@ function buildAll() {
   designs.forEach(designPage);
   guidelinesPage();
   aboutPage();
+  privacyPage();
+  accountPage();
+  joinPage();
   toolsHub();
   for (const t of tools) toolPage(t);
   creditsPage();

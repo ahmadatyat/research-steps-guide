@@ -216,5 +216,27 @@ do $$ begin if exists (select 1 from rs.work) then raise exception 'a person who
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select rs.delete_team(:'p2', 'Asthma project');
 do $$ begin if exists (select 1 from rs.work where team_id is not null) then raise exception 'work left after delete'; end if; end $$;
+
+-- deleting my account: a project where I am alone goes; where I am the only leader of others, I am stopped
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select (rs.create_team('Solo project', '', 'journey', 'Sara')->>'team') as solo \gset
+select pg_temp.fails('select rs.delete_me(''yes'')', 'to confirm');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select (rs.create_team('Shared project', '', 'journey', 'Lina')->>'team') as shared \gset
+select rs.create_link(:'shared', 'member') as sl \gset
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select rs.join_link(:'sl', 'Sara');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.fails('select rs.delete_me(''delete my account'')', 'only leader of');
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+select rs.delete_me('delete my account');
+reset role;
+do $$ begin
+  if exists (select 1 from auth.users where id = '00000000-0000-0000-0000-00000000000c') then raise exception 'account not deleted'; end if;
+  if exists (select 1 from rs.teams where name = 'Solo project') then raise exception 'solo project left behind'; end if;
+  if not exists (select 1 from rs.teams where name = 'Shared project') then raise exception 'shared project deleted'; end if;
+  if exists (select 1 from rs.members where name = 'Sara' and user_id is not null) then raise exception 'Sara still in a project'; end if;
+end $$;
+set role authenticated;
 reset role;
 select 'All database rule tests passed.' as result;

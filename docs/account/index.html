@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account | researchsteps.</title>
+<meta name="description" content="Sign in, pick your project, bring your team in.">
+<meta name="theme-color" content="#e5e5e2">
+<script>try{var t=JSON.parse(localStorage.getItem('rs.theme')||'null');if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<link rel="preload" href="../assets/fonts/urbanist-latin.woff2" as="font" type="font/woff2" crossorigin>
+<meta property="og:title" content="Account | researchsteps.">
+<meta property="og:description" content="Sign in, pick your project, bring your team in.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="wrap topbar-row">
+    <a class="brand" href="../" aria-label="researchsteps home"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">researchsteps<small>Research guide</small></span></a>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <i class="gl" aria-hidden="true"></i>
+      <a href="../" data-tip="Home" data-nav="home"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span class="nl">Home</span></a>
+      <a href="../journey/" data-tip="Steps" data-nav="steps"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5a2.5 2.5 0 1 0 .1 0M18 2.5a2.5 2.5 0 1 0 .1 0M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg><span class="nl">Steps</span></a>
+      <a href="../library/" data-tip="Library" data-nav="library"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10"/></svg><span class="nl">Library</span></a>
+      <a href="../team/" data-tip="Team" data-nav="team"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.8a3.2 3.2 0 1 0 .1 0M3 20a6 6 0 0 1 12 0M17.5 6.6a2.4 2.4 0 1 0 .1 0M16.5 14.6A4.6 4.6 0 0 1 21 19"/></svg><span class="nl">Team</span></a>
+      <a href="../progress/" data-tip="Progress" data-nav="progress"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span class="nl">Progress</span></a>
+    </nav>
+    <div class="tools">
+      <a class="round acct" href="../account/" data-cloud-account data-cloud-only hidden aria-label="Sign in"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4a4 4 0 1 0 .1 0M4.5 20a7.5 7.5 0 0 1 15 0"/></svg></a>
+      <button class="pill search" type="button" data-palette-open aria-label="Search the guide"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3a7 7 0 1 0 .1 0M15 15l6 6"/></svg><span class="search-l">Search…</span><span class="kbd" aria-hidden="true">Ctrl K</span></button>
+      <div class="pop-wrap">
+        <button class="round" type="button" data-theme-menu aria-haspopup="true" aria-expanded="false" aria-label="Theme: light, dark or match system"><svg class="moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z"/></svg><svg class="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button>
+        <div class="pop" data-theme-pop role="group" aria-label="Theme" hidden>
+          <span class="pop-h">Theme</span>
+          <button type="button" class="pop-item" data-theme-set="light" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 .1 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><span>Light</span></button><button type="button" class="pop-item" data-theme-set="dark" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.1A9 9 0 0 1 9.9 3.2 9 9 0 1 0 20.8 14.1Z"/></svg><span>Dark</span></button><button type="button" class="pop-item" data-theme-set="system" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span>Match system</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+<nav class="pbar" aria-label="Main, phone">
+  <a href="../"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="../journey/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16.5a2.5 2.5 0 1 0 .1 0M18 2.5a2.5 2.5 0 1 0 .1 0M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5"/></svg><span>Steps</span></a>
+  <a href="../library/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10"/></svg><span>Library</span></a>
+  <a href="../team/"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4.8a3.2 3.2 0 1 0 .1 0M3 20a6 6 0 0 1 12 0M17.5 6.6a2.4 2.4 0 1 0 .1 0M16.5 14.6A4.6 4.6 0 0 1 21 19"/></svg><span>Team</span></a>
+  <button type="button" data-sheet-open aria-haspopup="dialog"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg><span>More</span></button>
+</nav>
+<div class="ov sheet-ov" data-sheet hidden>
+  <div class="bd" data-sheet-close></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="More">
+    <div class="grip" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 class="sheet-h">More</h2><button type="button" class="round" data-sheet-close aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    <div class="sheet-links"><a class="pop-item" href="../account/" data-cloud-only hidden><span><b>Account</b><small data-cloud-who>Sign in</small></span></a><a class="pop-item" href="../progress/"><span><b>Progress</b><small>Your steps and saved work</small></span></a><a class="pop-item" href="../where-am-i/"><span><b>Where am I?</b><small>Find your step and the time left</small></span></a><a class="pop-item" href="../tools/"><span><b>Tools</b><small>Sample size, PICO, PRISMA and more</small></span></a><a class="pop-item" href="../templates/"><span><b>Templates</b><small>Fill-in templates</small></span></a><a class="pop-item" href="../reporting-guidelines/"><span><b>Reporting guidelines</b><small>The checklist for each design</small></span></a><a class="pop-item" href="../glossary/"><span><b>Glossary</b><small>Research words in plain language</small></span></a><a class="pop-item" href="../search/"><span><b>Search</b><small>Search every page</small></span></a><a class="pop-item" href="../about/"><span><b>About</b><small>Who this guide is for</small></span></a></div>
+    <span class="pop-h">Theme</span>
+    <div class="sw" role="group" aria-label="Theme"><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="dark" aria-pressed="false">Dark</button><button type="button" data-theme-set="system" aria-pressed="false">Match system</button></div>
+  </div>
+</div>
+<div class="ov" data-palette hidden>
+  <div class="bd" data-palette-close></div>
+  <div class="dlg pal" role="dialog" aria-modal="true" aria-label="Search the guide">
+    <input type="search" data-pal-q aria-label="Search steps and pages" placeholder="Search steps and pages" autocomplete="off">
+    <div class="results" data-pal-results role="listbox" aria-label="Results"></div>
+    <small class="pal-foot">Enter opens the highlighted page. Enter with nothing highlighted searches every page. Esc closes.</small>
+    <script type="application/json" data-pal-data>{"search":"../search/","groups":[["Go to",[{"t":"Home","h":"../"},{"t":"Research journey","h":"../journey/"},{"t":"Systematic review pathway","h":"../systematic-review/"},{"t":"Library","h":"../library/"},{"t":"Team","h":"../team/"},{"t":"Progress","h":"../progress/"},{"t":"Where am I?","h":"../where-am-i/"},{"t":"Tools","h":"../tools/"},{"t":"Templates","h":"../templates/"},{"t":"Reporting guidelines","h":"../reporting-guidelines/"},{"t":"Glossary","h":"../glossary/"},{"t":"Search","h":"../search/"}]],["Research journey",[{"t":"00 Set up the team and agree authorship","s":"Research journey","h":"../journey/team/"},{"t":"01 Find the gap and frame the question","s":"Research journey","h":"../journey/research-question/"},{"t":"02 Search and review the literature","s":"Research journey","h":"../journey/literature-review/"},{"t":"03 Choose the study design and reporting guideline","s":"Research journey","h":"../journey/study-design/"},{"t":"04 Plan sampling and sample size","s":"Research journey","h":"../journey/sampling/"},{"t":"05 Define the variables and draft the tools","s":"Research journey","h":"../journey/data-collection-tools/"},{"t":"06 Write the analysis plan and the data plan","s":"Research journey","h":"../journey/analysis-plan/"},{"t":"07 Write the protocol","s":"Research journey","h":"../journey/protocol/"},{"t":"08 Get ethics approval and permissions","s":"Research journey","h":"../journey/ethics/"},{"t":"09 Register the study and run the pilot","s":"Research journey","h":"../journey/registration-pilot/"},{"t":"10 Gather and manage the data","s":"Research journey","h":"../journey/data-gathering/"},{"t":"11 Analyse the data","s":"Research journey","h":"../journey/data-analysis/"},{"t":"12 Interpret the results honestly","s":"Research journey","h":"../journey/interpretation/"},{"t":"13 Choose the journal","s":"Research journey","h":"../journey/choose-journal/"},{"t":"14 Write the manuscript","s":"Research journey","h":"../journey/writing/"},{"t":"15 Prepare and submit","s":"Research journey","h":"../journey/journal-submission/"},{"t":"16 Respond to peer review","s":"Research journey","h":"../journey/peer-review/"},{"t":"17 Share and credit the work","s":"Research journey","h":"../journey/dissemination/"}]],["Systematic review",[{"t":"01 Set the review question and check it is needed","s":"Systematic review pathway","h":"../systematic-review/question/"},{"t":"02 Write the protocol and register on PROSPERO","s":"Systematic review pathway","h":"../systematic-review/protocol/"},{"t":"03 Build and run the search strategy","s":"Systematic review pathway","h":"../systematic-review/search/"},{"t":"04 Screen titles, abstracts and full texts","s":"Systematic review pathway","h":"../systematic-review/screening/"},{"t":"05 Extract the data","s":"Systematic review pathway","h":"../systematic-review/extraction/"},{"t":"06 Assess risk of bias","s":"Systematic review pathway","h":"../systematic-review/risk-of-bias/"},{"t":"07 Synthesise and meta-analyse","s":"Systematic review pathway","h":"../systematic-review/synthesis/"},{"t":"08 Rate the certainty of evidence with GRADE","s":"Systematic review pathway","h":"../systematic-review/certainty/"},{"t":"09 Write the review with PRISMA 2020","s":"Systematic review pathway","h":"../systematic-review/reporting/"}]],["Study designs",[{"t":"Systematic review and meta-analysis","h":"../designs/systematic-review/"},{"t":"Scoping review","h":"../designs/scoping-review/"},{"t":"Randomized controlled trial","h":"../designs/rct/"},{"t":"Quasi-experimental study","h":"../designs/quasi-experimental/"},{"t":"Cohort study","h":"../designs/cohort/"},{"t":"Case-control study","h":"../designs/case-control/"},{"t":"Cross-sectional study","h":"../designs/cross-sectional/"},{"t":"Case report","h":"../designs/case-report/"},{"t":"Case series","h":"../designs/case-series/"},{"t":"Diagnostic accuracy study","h":"../designs/diagnostic-accuracy/"},{"t":"Prediction model study","h":"../designs/prediction-model/"},{"t":"Qualitative study","h":"../designs/qualitative/"},{"t":"Clinical audit and quality improvement","h":"../designs/clinical-audit/"},{"t":"Umbrella review (overview of reviews)","h":"../designs/umbrella-review/"},{"t":"Ecological study","h":"../designs/ecological/"},{"t":"Mixed methods study","h":"../designs/mixed-methods/"},{"t":"Health economic evaluation","h":"../designs/economic-evaluation/"}]],["Tools",[{"t":"Sample size calculator","h":"../tools/sample-size/"},{"t":"PRISMA 2020 flow diagram","h":"../tools/prisma-flow/"},{"t":"PICO question builder","h":"../tools/pico/"},{"t":"Risk-of-bias traffic-light chart","h":"../tools/risk-of-bias/"},{"t":"Literature search","h":"../tools/literature-search/"},{"t":"2×2 table calculator","h":"../tools/two-by-two/"},{"t":"Review overlap (CCA) calculator","h":"../tools/overlap/"},{"t":"Cost-effectiveness calculator","h":"../tools/cost-effect/"},{"t":"Reference checker","h":"../tools/reference-check/"},{"t":"Research timeline planner","h":"../tools/timeline/"}]]]}</script>
+  </div>
+</div>
+
+<main id="main">
+
+<div class="read" data-acct data-join-url="../join/">
+  <div class="page-head">
+    <div class="crumbs"><a href="../">Home</a> / Account</div>
+    <div class="eyebrow">Account</div>
+    <h1>Your account and projects.</h1>
+    <p class="lede">Sign in to save your work online and share one project with your team.</p>
+  </div>
+  <section class="block card flat" data-acct-state="off" hidden><h2>Accounts are off here</h2><p>This copy of the site was built without sign-in. Your work is saved in this browser; keep a copy from <a href="../progress/#project-file">Progress</a>.</p></section>
+  <section class="block card flat" data-acct-state="out" hidden>
+    <h2>Sign in</h2>
+    <p>Use your Google account. Your work then saves online, and your team sees the same project.</p>
+    <div class="btns"><button type="button" class="btn btn-dark" data-acct-signin>Sign in with Google</button></div>
+    <details class="qhelp"><summary>Do I need an account?</summary><div class="qhelp-body"><p>No. The Library, the steps and the tools all work without one, and your work stays in this browser. Sign in when you want your work on more than one device, or to work as a team.</p><p>When you sign in, we keep your name, your email and your project work. <a href="../privacy/">What we keep and who sees it</a>.</p></div></details>
+  </section>
+  <div data-acct-state="in" hidden>
+    <section class="block card flat acct-me">
+      <div><span class="k">Signed in as</span><p><strong data-acct-name></strong> <span class="small soft" data-acct-email></span></p></div>
+      <div class="btns"><button type="button" class="btn btn-line btn-sm" data-acct-signout>Sign out</button></div>
+    </section>
+    <p class="tool-status" data-acct-status role="status"></p>
+    <section class="block card flat">
+      <h2>Your projects</h2>
+      <p class="small soft">Pick the project you are working on. Every step page and tool then shows that project's work.</p>
+      <ul class="acct-projects" data-acct-projects role="list"></ul>
+      <details class="qhelp"><summary>What happens to my work when I switch?</summary><div class="qhelp-body"><p>Each project keeps its own work. When you switch, this browser puts the old project's work aside and shows the new one's. "Just this browser" is your own work from before you signed in; it is never deleted.</p></div></details>
+    </section>
+    <form class="block card flat" data-acct-import hidden>
+      <h2>Bring in the work from this browser</h2>
+      <p>You have work saved in this browser from before you signed in. Put it into a new project, so it is saved online and your team can see it.</p>
+      <div class="acct-fields">
+        <label class="f"><span>Project name</span><input type="text" name="name" maxlength="80" required autocomplete="off"></label>
+        <label class="f"><span>Your name, as your team will see it</span><input type="text" name="you" maxlength="80" required autocomplete="name"></label>
+      </div>
+      <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Make a project from my work</button></div>
+      <details class="qhelp"><summary>Is anything deleted from my browser?</summary><div class="qhelp-body"><p>No. A copy of your work stays in this browser as "Just this browser". Nothing is removed unless you remove it yourself.</p></div></details>
+    </form>
+    <form class="block card flat" data-acct-new>
+      <h2>Start a new project</h2>
+      <div class="acct-fields">
+        <label class="f"><span>Project name</span><input type="text" name="name" maxlength="80" required autocomplete="off" placeholder="e.g. Inhaler use in children"></label>
+        <label class="f"><span>Your question, if you have one</span><input type="text" name="question" maxlength="200" autocomplete="off"></label>
+        <label class="f"><span>Kind of project</span><select name="pathway"><option value="journey">A research study</option><option value="systematic-review">A systematic review</option></select></label>
+        <label class="f"><span>Your name, as your team will see it</span><input type="text" name="you" maxlength="80" required autocomplete="name"></label>
+      </div>
+      <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Start the project</button></div>
+      <details class="qhelp"><summary>Who is the leader?</summary><div class="qhelp-body"><p>Whoever starts the project. The leader brings people in, gives out steps and tasks, and can delete the project. Make someone else leader later on the <a href="../team/">Team page</a>.</p></div></details>
+    </form>
+    <section class="block card flat" data-acct-links hidden>
+      <h2 class="acct-h">Bring your team in: <span data-acct-project-name></span></h2>
+      <p>Make a link and send it. Whoever opens it and signs in joins this project.</p>
+      <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-acct-mklink="member">Copy a member link</button><button type="button" class="btn btn-line btn-sm" data-acct-mklink="supervisor">Copy a supervisor link</button><button type="button" class="btn btn-ghost btn-sm" data-acct-stoplinks>Stop all links</button></div>
+      <div class="tool-code" data-acct-link-box><textarea readonly aria-label="Join link"></textarea></div>
+      <p class="tool-status" data-acct-status role="status"></p>
+      <details class="qhelp"><summary>How long does a link work?</summary><div class="qhelp-body"><p>A member link works for 30 people, for 14 days. A supervisor link works once, for 14 days, so only the person you send it to becomes supervisor. "Stop all links" ends every link at once, for example if one was sent to the wrong person.</p></div></details>
+    </section>
+    <section class="block card flat" data-acct-leave hidden>
+      <h2 class="acct-h">Leave <span data-acct-project-name></span></h2>
+      <p class="small soft">You stop being part of the project. The work stays with the project.</p>
+      <div class="btns"><button type="button" class="btn btn-line btn-sm" data-acct-leave-go>Leave the project</button></div>
+    </section>
+    <form class="block card flat" data-acct-delete data-acct-delete-form hidden>
+      <h2 class="acct-h">Delete <span data-acct-project-name></span></h2>
+      <p class="small soft">This removes the project and all its work for everyone in it. It cannot be undone. Type the project name to confirm.</p>
+      <label class="f"><span>Project name</span><input type="text" name="confirm" autocomplete="off"></label>
+      <div class="btns"><button type="submit" class="btn btn-line btn-sm">Delete the project</button></div>
+    </form>
+    <form class="block card flat" data-acct-me-form>
+      <h2>Delete my account</h2>
+      <p class="small soft">Removes your sign-in and takes you out of every project. A project where you are the only person is deleted. Type <strong>delete my account</strong> to confirm.</p>
+      <label class="f"><span>Confirm</span><input type="text" name="confirm" autocomplete="off"></label>
+      <div class="btns"><button type="submit" class="btn btn-line btn-sm">Delete my account</button></div>
+    </form>
+  </div>
+  <p class="small soft"><a href="../privacy/">Privacy: what we keep and who sees it</a></p>
+</div>
+</main>
+<footer class="footer">
+  <div class="wrap">
+    <div class="footer-row">
+      <div>
+        <a class="brand" href="../"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">researchsteps</span></a>
+        <p class="muted">A clear guide to medical research, one step at a time.</p>
+      </div>
+      <nav aria-label="Guides"><span class="k">Guides</span>
+        <a href="../library/">Library</a>
+        <a href="../journey/">Research journey</a>
+        <a href="../systematic-review/">Systematic review pathway</a>
+        <a href="../designs/">Study designs</a>
+        <a href="../tools/">Tools</a>
+        <a href="../guides/">Guides by study design</a>
+        <a href="../examples/">Worked examples</a>
+        <a href="../practice/">Practice: read a paper</a>
+      </nav>
+      <nav aria-label="Reference"><span class="k">Reference</span>
+        <a href="../reporting-guidelines/">Reporting guidelines</a>
+        <a href="../templates/">Templates</a>
+        <a href="../progress/">My progress</a>
+        <a href="../team/">Team</a>
+        <a href="../where-am-i/">Where am I?</a>
+        <a href="../glossary/">Glossary</a>
+        <a href="../search/">Search</a>
+        <a href="../about/">About this guide</a>
+        <a href="../privacy/">Privacy</a>
+        <a href="../account/" data-cloud-only hidden>Account</a>
+        <a href="../credits/">Credits</a>
+      </nav>
+    </div>
+    <p class="small">researchsteps. is an independent educational guide. It does not replace your institution's ethics committee, your supervisor, a statistician or the official text of any reporting guideline. Reporting guidelines and tools named here belong to their authors.</p>
+  </div>
+</footer>
+<script src="../assets/fit-data.js" defer></script>
+<script src="../assets/main.js" defer></script>
+<script src="../assets/cloud-config.js" defer></script>
+<script src="../assets/cloud.js" defer></script>
+<script src="../assets/account.js" defer></script>
+</body>
+</html>

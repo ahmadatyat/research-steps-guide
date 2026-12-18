@@ -43,7 +43,14 @@
     return s.save(team);
   }
   var active = function () { return lget('rs.team.active', ''); };
-  var setActive = function (id) { lset('rs.team.active', id || ''); };
+  var setActive = function (id) {
+    lset('rs.team.active', id || '');
+    // Online, the team is the project: the step work on every page follows it (assets/cloud.js).
+    var C = window.RS_CLOUD_API;
+    if (id && C && C.on && store().online && (!C.active() || C.active().id !== id)) {
+      C.call('my_projects', {}).then(function (list) { var p = (list || []).filter(function (x) { return x.id === id; })[0]; if (p) C.use(p); });
+    }
+  };
   // Online, the database says who you are (team.me); in this browser, you pick your name.
   var meOf = function (team) { if (team.me) return member(team, team.me) ? team.me : ''; var m = (lget('rs.team.me', {}) || {})[team.id]; return member(team, m) ? m : ''; };
   var setMe = function (teamId, mid) { var all = lget('rs.team.me', {}) || {}; if (mid) all[teamId] = mid; else delete all[teamId]; lset('rs.team.me', all); };
@@ -543,7 +550,7 @@
       return '<ul class="team-people">' + rows + '</ul>' + add + '<div class="tool-code"><textarea readonly aria-label="Invite code"></textarea></div><h3>What each role can do</h3><div class="team-roles">' + whatCan + '</div>';
     }
     function share(r) {
-      if (store().online) return '<p>Your team is online. Everyone in it sees the same work as soon as it is saved.</p><p class="small soft">To bring someone in, the leader adds them under People and sends them their invite code. A code works once, for 14 days.</p>';
+      if (store().online) return '<p>Your team is online. Everyone in it sees the same work as soon as it is saved.</p><p class="small soft">To bring someone in, the leader makes a join link on the <a href="' + (window.RS_ACCOUNT_URL || '../account/') + '">Account page</a> and sends it. A member link works for 30 people, a supervisor link once, both for 14 days.</p>';
       return '<p>Until sign-in is connected, the team lives in each person\'s browser. Share it like this:</p><ol class="prose small"><li><strong>Send the team file</strong> to your team (WhatsApp, email, a shared Drive folder).</li><li><strong>Each person opens it</strong> on this page with Open a team file. Their copy and yours are merged, so nobody loses work.</li><li><strong>After working</strong>, they send their file back and the leader opens it to merge.</li></ol>' +
         '<div class="btns"><button type="button" class="btn btn-dark btn-sm" data-team-export>' + (framed ? 'Copy the team file' : 'Download the team file') + '</button><button type="button" class="btn btn-line btn-sm" data-team-code>Copy a team code</button></div>' +
         '<p class="small soft">Anyone with the file or code can read the team\'s work and pick any name in it. Do not put patient details in the team.</p>' +
