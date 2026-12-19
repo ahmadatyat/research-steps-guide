@@ -675,7 +675,7 @@ ${vTitle(s.title, sub, `<a class="v-pill" href="${rel(pw.base + '/', depth)}">�
 <article class="v-split v-sp-step" data-step-key="${key}" data-step-title="${esc(pw.name)}, step ${n}: ${esc(s.title)}">
 <div class="v-main">
 ${S.subs.html}
-${toolRow ? `<div class="v-card v-i3 v-mt v-toolcard"><h2>Tools for this step</h2>${learnRow(toolRow)}</div>` : ''}
+${stepTools.sections.length ? `<section class="v-toolcard" id="step-tools" aria-label="Tools for this step">${stepTools.sections.map((item) => item.html).join('\n')}</section>` : ''}
 <div class="v-card v-i3 v-mt v-learncard" id="learn"><h2>Learn this step</h2>
 <p class="v-lede">${inline(s.summary, depth, where)}</p>
 ${facts ? `<div class="v-grid v-n4 v-facts">${facts}</div>` : ''}
@@ -952,7 +952,7 @@ function toolEmbeds(key, depth) {
   if (!list) return { sections: [], scripts: [] };
   const sections = list.map((t, k) => {
     const id = k ? `tool-${k + 1}` : 'tool';
-    return { id, title: t.name, html: `<details class="block card flat fold tool-section" id="${id}"${k ? '' : ' open'}><summary><h2><span class="tool-badge">Tool</span> ${esc(t.name)}</h2><span class="hint">Works here</span></summary><div class="tool-host">${toolGuide(t.slug)}${toolForms[t.slug]()}</div><p class="small soft">${esc(t.short)} <a class="more" href="${rel(`tools/${t.slug}/`, depth)}">Full page</a></p></details>` };
+    return { id, title: t.name, inner: `<div class="tool-host legacy v-toolbox">${toolGuide(t.slug)}${toolForms[t.slug]()}</div>`, hint: 'Works here', html: `<div class="v v-toolwrap"><details class="v-card tool-section" id="${id}"${k ? '' : ' open'}><summary><span class="v-tag v-t-doing">Tool</span><b>${esc(t.name)}</b><small class="v-sm">Works here</small></summary><div class="tool-host legacy v-toolbox">${toolGuide(t.slug)}${toolForms[t.slug]()}</div><p class="v-toolfoot">${esc(t.short)} <a href="${rel(`tools/${t.slug}/`, depth)}">Full page ↗</a></p></details></div>` };
   });
   return { sections, scripts: toolScripts(list) };
 }
@@ -1146,38 +1146,28 @@ function toolPage(t) {
     if (!d) errors.push(`Unknown page ${k} in tool ${t.slug}`);
     return d ? `<a href="${rel(`${k}/`, depth)}">${esc(d.name)}</a>` : '';
   }).filter(Boolean);
-  const body = `
-<div class="wrap">
-  <div class="page-head">
-    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / <a href="${rel('tools/', depth)}">Tools</a> / ${esc(t.name)}</div>
-    <div class="eyebrow">Tool</div>
-    <h1>${esc(t.name)}</h1>
-    <p class="lede">${inline(t.lede, depth, where)}</p>
-    <p class="small soft">${t.net ? 'Runs in your browser. Your search words go only to the databases you pick, when you press Search.' : 'Runs in your browser. Nothing you type is sent anywhere.'}</p>
-  </div>
-  <div class="tool-host">${toolGuide(t.slug)}${toolForms[t.slug]()}</div>
-  <p class="small soft">Also on: ${used.join(' · ')}</p>
-  ${closed('notes', 'What should I know before relying on it?', list(t.notes, 'ticks prose', depth, where), plural(t.notes.length, 'point', 'points')).html}
-  ${t.refs.length ? closed('references', 'Where does this come from?', refsHtml(t.refs, depth, where), plural(t.refs.length, 'source', 'sources')).html : ''}
+  const body = `<div class="v-frame v-toolpage">
+${vTitle(t.name, `${esc(t.short.replace(/\.\s*$/, ""))} · ${t.net ? 'runs in your browser; your search words go only to the databases you pick' : 'runs in your browser; nothing you type is sent anywhere'}`, `<a class="v-pill" href="${rel('tools/', depth)}">← All tools</a>`)}
+<p class="v-lede v-toollede">${inline(t.lede, depth, where)}</p>
+<div class="tool-host legacy v-toolbox">${toolGuide(t.slug)}${toolForms[t.slug]()}</div>
+<div class="v-split v-sp-paper">
+<div class="v-card"><h2>Before you rely on it</h2><div class="legacy v-learn-body">${list(t.notes, 'ticks prose', depth, where)}</div>${t.refs.length ? `<details class="v-learn" id="references"><summary>Where does this come from?<small class="hint">${esc(plural(t.refs.length, 'source', 'sources'))}</small></summary><div class="legacy v-learn-body">${refsHtml(t.refs, depth, where)}</div></details>` : ''}</div>
+<div class="v-card"><h2>Also on</h2><p>The steps and designs that use this tool</p>${t.steps.map((k) => { const [base, slug] = k.split('/'); const pw = pathways.find((x) => x.base === base); const st = pw && pw.steps.find((x) => x.slug === slug); const d = !pw && designBySlug[slug]; return st || d ? `<a class="v-tile" href="${rel(`${k}/`, depth)}"><small>${st ? esc(pw.name) : 'Study design'}</small>${esc(st ? st.title : d.name)}</a>` : ''; }).join('')}</div>
+</div>
+${used.length ? '' : ''}
 </div>`;
   const scripts = toolScripts([t]);
-  write(`tools/${t.slug}`, layout({ title: t.name, description: t.lede, depth, body, active: 'tools', scripts }));
+  write(`tools/${t.slug}`, layout({ title: t.name, description: t.lede, depth, body, active: 'tools', scripts, app: true }));
 }
 
 function toolsHub() {
   const depth = 1;
-  const tiles = tools.map((t) => `<a class="tile" href="${rel(`tools/${t.slug}/`, depth)}"><span class="n">${esc(t.abbr)}</span><span><strong>${esc(t.name)}</strong><span class="s">${esc(t.short)}</span></span></a>`).join('');
-  const body = `
-<div class="wrap">
-  <div class="page-head">
-    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Tools</div>
-    <div class="eyebrow">Tools</div>
-    <h1>Small tools for the jobs every study has.</h1>
-    <p class="lede">Each tool runs in your browser, keeps your inputs on your device (the literature search sends only your search words to the databases), and links back to the steps where you need it. Some are built on open-source projects. See the <a href="${rel('credits/', depth)}">credits</a>.</p>
-  </div>
-  <section class="section tight"><div class="grid tiles">${tiles}</div></section>
+  const cards = tools.map((t) => `<div class="v-card v-libc"><div class="v-row"><span class="v-avatar v-mark">${esc(t.abbr)}</span><small class="v-tagp">● ${t.net ? 'Searches online' : 'In your browser'}</small></div><h2 class="v-libt">${esc(t.name)}</h2><p>${esc(t.short)}</p><a class="v-pill v-tiny" href="${rel(`tools/${t.slug}/`, depth)}">Open ↗</a></div>`).join('');
+  const body = `<div class="v-frame">
+${vTitle('Tools', 'Small tools for the jobs every study has. Your inputs stay on your device.', `<a class="v-pill" href="${rel('credits/', depth)}">Credits</a>`)}
+<div class="v-grid v-n3">${cards}</div>
 </div>`;
-  write('tools', layout({ title: 'Tools', description: 'Literature search, sample size, PRISMA 2020 flow diagram, PICO question builder, risk-of-bias chart, 2×2 table calculator and timeline planner, all in the browser.', depth, body, active: 'tools' }));
+  write('tools', layout({ title: 'Tools', description: 'Literature search, sample size, PRISMA 2020 flow diagram, PICO question builder, risk-of-bias chart, 2×2 table calculator and timeline planner, all in the browser.', depth, body, active: 'tools', app: true }));
 }
 
 function creditsPage() {

@@ -593,3 +593,8 @@ main.v > .v-frame { padding-top: 0; }
 .v .v-form1 .v-chk { display: flex; align-items: center; gap: 10px; color: var(--ink); }
 .v .v-form1 > button, .v .v-form1 > .v-row > button { justify-self: start; }
 .v .v-sw.v-ink:not(:has(.v-gl)) button.v-on, .v .v-sw.v-ink:not(:has(.v-gl)) button[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-radius: 99px; }
+/* tool pages */
+.v .v-toollede { max-width: 860px; margin: -6px 0 16px; color: var(--sub); }
+.v .v-toolpage .v-toolbox { margin-bottom: 16px; }
+.v .v-toolcard { margin-top: 16px; }
+.v .v-libc .v-mark { width: 40px; height: 40px; font-size: 13px; }

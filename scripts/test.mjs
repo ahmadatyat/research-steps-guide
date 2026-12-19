@@ -1336,7 +1336,7 @@ let exampleCount = 0, subtaskCount = 0;
     const { w, d } = t, root = d.querySelector('[data-tool="litsearch"]');
     ok(!t.errors.length, `${prefix}lit: script errors ` + t.errors.join(' | '));
     ok(root && !urls.length, `${prefix}lit: the tool is on its page and asks nothing before Search`);
-    ok(/Your search words go only to the databases/.test(d.querySelector('.page-head').textContent), `${prefix}lit: the page says what is sent`);
+    ok(/your search words go only to the databases/i.test(d.querySelector('[data-v-sub]').textContent), `${prefix}lit: the page says what is sent`);
     ok(d.querySelectorAll('[data-lit-open] .is-off').length === 6, `${prefix}lit: open-in buttons wait for search words`);
     const pb = root.querySelector('[data-lit-pico]');
     ok(pb && !pb.hidden, `${prefix}lit: Use my PICO search shows when the PICO builder has a search`);
@@ -1396,7 +1396,7 @@ let exampleCount = 0, subtaskCount = 0;
     clr.click();
     ok(r2.querySelector('[data-lit-count]').textContent === '0', `${prefix}lit: a second press clears the list`);
     for (const pg of ['journey/literature-review/', 'systematic-review/search/', 'designs/systematic-review/', 'designs/scoping-review/', 'designs/umbrella-review/']) ok(open(prefix + pg).d.querySelector('[data-tool="litsearch"]'), `${prefix}lit: the search is on ${pg}`);
-    ok(/Literature search/.test(open(prefix + 'tools/').d.querySelector('.tiles').textContent), `${prefix}lit: listed on the Tools page`);
+    ok(/Literature search/.test(open(prefix + 'tools/').d.querySelector('.v-grid').textContent), `${prefix}lit: listed on the Tools page`);
   }
   console.log('Literature search checked with mocked answers: filters, merging, safety, saving, RIS and CSV, failures.');
   storage = {};
