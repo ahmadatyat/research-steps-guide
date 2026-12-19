@@ -385,8 +385,9 @@
   var fmtDate = function (iso) { if (!iso) return ''; var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso); if (!m) return ''; return +m[3] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + m[1]; };
   var today = function () { var t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
   var nameOf = function (team, id) { var m = (team.members || []).filter(function (x) { return x.id === id; })[0]; return m ? m.name + (m.removed ? ' (left)' : '') : 'Someone'; };
-  var chip = function (s) { return '<span class="team-chip s-' + esc(s) + '">' + esc(STATUS[s] || s) + '</span>'; };
-  var roleChip = function (r) { return '<span class="role-chip r-' + esc(r) + '">' + esc(ROLE_NAME[r] || r) + '</span>'; };
+  var TONE = { todo: 'v-t-todo', doing: 'v-t-doing', review: 'v-t-wait', changes: 'v-t-back', approved: 'v-t-ok', done: 'v-t-ok' };
+  var chip = function (s) { return '<span class="v-tag ' + (TONE[s] || 'v-t-todo') + ' team-chip s-' + esc(s) + '">' + esc(STATUS[s] || s) + '</span>'; };
+  var roleChip = function (r) { return '<span class="v-tagp role-chip r-' + esc(r) + '">' + esc(ROLE_NAME[r] || r) + '</span>'; };
   function stepCounts(team) {
     var keys = (DATA.pw[team.pathway] || []).filter(function (k) { return needed(team, k); });
     var c = { total: keys.length, closed: 0, review: 0, late: 0 };
@@ -430,7 +431,7 @@
   // ---------------------------------------------------------------- the team page
   function teamPage(root) {
     var app = $('[data-team-app]', root), team = null, me = '';
-    var tab = location.hash === '#reviews' ? 'review' : 'board';
+    var tab = location.hash === '#reviews' ? 'review' : 'people';
     function save(msg, what, args) { return persist(team, what, args).then(function (t) { if (t) team = t; render(); if (msg) say(root, msg); }, function (err) { say(root, (err && err.message) || 'That could not be saved.', true); return load(); }); }
     function moveTask(id, to) {
       var res = act(team, me, 'moveTask', { task: id, to: to });
@@ -453,102 +454,184 @@
       }).then(function (list) { var st = $('[data-team-start]', root), fb = $('.file-btn', root); if (st) st.open = !team; if (fb) fb.hidden = !!store().online; render(list); });
     }
     var lastList = [];
+    // v2 Team (work order 09): Members and Workload as in the preview; the team's working parts that v2 does not
+    // draw (who does what on steps, reviews and sign-off, tasks, discussion, sharing) sit in further v2 tabs
+    // (Ahmad, 2026-12-19: "add them"). Every action still goes through act() and the store, as before.
+    var memberQ = '', memberF = 'all';
+    var ini = function (n) { return String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase() || '–'; };
+    var avCls = function (i) { return i ? ' v-av' + Math.min(i, 2) : ''; };
     function render(list) {
       if (list) lastList = list;
-      $('[data-team-switch]', root).innerHTML = lastList.length > 1 ? '<label class="f inline"><span>Team</span><select data-team-pick>' + lastList.map(function (x) { return '<option value="' + esc(x.id) + '"' + (team && x.id === team.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' : '';
-      if (!team) { app.innerHTML = ''; return; }
+      $('[data-team-switch]', root).innerHTML = lastList.length > 1 ? '<label class="v-lab-in">Team<select data-team-pick>' + lastList.map(function (x) { return '<option value="' + esc(x.id) + '"' + (team && x.id === team.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' : '';
+      var sub = $('[data-team-sub]');
+      if (!team) { app.innerHTML = ''; if (sub) sub.textContent = 'Start a team, or join one with an invite code'; return; }
       var r = roleOf(team, me);
       meNow = me;
-      var c = stepCounts(team);
-      var head = '<section class="card flat block team-head"><div class="team-title"><div><p class="eyebrow">Your team</p><h2>' + esc(team.name) + '</h2>' + (team.project ? '<p class="soft">' + esc(team.project) + '</p>' : '') + '</div>' +
-        '<div class="team-me">' + (store().online ? (me ? '<span class="small soft">You are <strong>' + esc(nameOf(team, me)) + '</strong></span>' : '') : '<label class="f inline"><span>You are</span><select data-team-me><option value="">Pick your name</option>' + people(team).map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === me ? ' selected' : '') + '>' + esc(m.name) + ' (' + ROLE_NAME[m.role] + ')</option>'; }).join('') + '</select></label>') + (r ? roleChip(r) : '') + '</div></div>' +
-        '<div class="team-stats"><div><strong>' + c.closed + ' of ' + c.total + '</strong><span>steps closed</span></div><div><strong>' + c.review + '</strong><span>waiting for review</span></div><div' + (c.late ? ' class="is-late"' : '') + '><strong>' + c.late + '</strong><span>past due</span></div><div><strong>' + people(team).length + '</strong><span>people</span></div></div>' +
-        '<div class="bar"><span style="width:' + (c.total ? Math.round(c.closed / c.total * 100) : 0) + '%"></span></div>' +
-        (team.signoff ? '<p class="callout ok team-signed"><strong>Signed off by ' + esc(nameOf(team, team.signoff.by)) + ' on ' + esc(fmtDate(team.signoff.at)) + '.</strong> ' + esc(team.signoff.note) + '</p>' : '') +
-        (me ? '' : '<p class="callout warn">Pick your name above to see what you can do. Not on the list? Ask your leader to add you and send you an invite code.</p>') + '</section>';
-      var tabs = [['board', 'Steps'], ['review', 'Reviews' + (c.review ? ' (' + c.review + ')' : '')], ['tasks', 'Tasks'], ['talk', 'Discussion'], ['people', 'People'], ['share', 'Share']];
-      var nav = '<nav class="team-tabs" role="tablist" aria-label="Team sections">' + tabs.map(function (t) { return '<button type="button" role="tab" data-team-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '">' + esc(t[1]) + '</button>'; }).join('') + '</nav>';
-      var body = { board: board, review: reviews, tasks: tasks, talk: talk, people: peoplePanel, share: share }[tab](r);
-      app.innerHTML = head + nav + '<div class="team-panel" role="tabpanel">' + body + '</div>';
+      var c = stepCounts(team), ppl = people(team), sup = ppl.filter(function (m) { return m.role === 'supervisor'; }).length;
+      if (sub) sub.textContent = (ppl.length - sup) + (ppl.length - sup === 1 ? ' student' : ' students') + ' and ' + sup + (sup === 1 ? ' supervisor' : ' supervisors') + ' · ' + c.closed + ' of ' + c.total + ' steps closed' + (c.review ? ' · ' + c.review + ' waiting for review' : '');
+      var head = '<div class="v-row v-wrap team-title"><div><h2>' + esc(team.name) + '</h2>' + (team.project ? '<p>' + esc(team.project) + '</p>' : '') + '</div>' +
+        '<div class="v-row v-wrap team-me">' + (store().online ? (me ? '<span class="v-sm">You are <b>' + esc(nameOf(team, me)) + '</b></span>' : '') : '<label class="v-lab-in">You are<select data-team-me><option value="">Pick your name</option>' + ppl.map(function (m) { return '<option value="' + esc(m.id) + '"' + (m.id === me ? ' selected' : '') + '>' + esc(m.name) + ' (' + ROLE_NAME[m.role] + ')</option>'; }).join('') + '</select></label>') + (r ? roleChip(r) : '') + '</div></div>' +
+        (team.signoff ? '<p class="v-warn v-ok team-signed"><b>Signed off by ' + esc(nameOf(team, team.signoff.by)) + ' on ' + esc(fmtDate(team.signoff.at)) + '.</b>' + esc(team.signoff.note) + '</p>' : '') +
+        (me ? '' : '<p class="v-warn">Pick your name above to see what you can do. Not on the list? Ask your leader to add you and send you an invite code.</p>');
+      var tabs = [['people', 'Members'], ['load', 'Workload'], ['board', 'Steps'], ['review', 'Reviews' + (c.review ? ' (' + c.review + ')' : '')], ['tasks', 'Tasks'], ['talk', 'Discussion'], ['share', 'Share']];
+      var nav = '<nav class="v-tabs team-tabs" role="tablist" aria-label="Team sections">' + tabs.map(function (t) { return '<button type="button" role="tab" data-team-tab="' + t[0] + '" aria-selected="' + (tab === t[0]) + '"' + (tab === t[0] ? ' class="v-on"' : '') + '>' + esc(t[1]) + '</button>'; }).join('') + '</nav>';
+      var body = { board: board, review: reviews, tasks: tasks, talk: talk, people: peoplePanel, load: workload, share: share }[tab](r);
+      app.innerHTML = head + nav + '<div class="team-panel" role="tabpanel">' + body + '</div><div class="tool-code"><textarea readonly aria-label="Invite code or team file"></textarea></div>';
+      $$('[data-w]', app).forEach(function (i) { i.style.width = i.getAttribute('data-w') + '%'; });
+      $$('[data-heat]', app).forEach(function (c2) { c2.style.background = 'color-mix(in srgb, var(--ink) ' + c2.getAttribute('data-heat') + '%, transparent)'; });
+    }
+    // how much each person carries: steps and tasks they are on, and the subtasks with their name in this browser
+    function loadOf(m) {
+      var steps = DATA.pw[team.pathway].filter(function (k) { return onIt(stepOf(team, k), m.id); });
+      var openSteps = steps.filter(function (k) { var s = stepOf(team, k).status; return s !== 'approved' && s !== 'done'; });
+      var tks = team.tasks.filter(function (t) { return !t.removed && onIt(t, m.id); });
+      var openT = tks.filter(function (t) { return t.status !== 'done'; });
+      var subs = lget('rs.sub', {}) || {}, mineSubs = 0, mineOpen = 0;
+      Object.keys(subs).forEach(function (k) { Object.keys(subs[k] || {}).forEach(function (id) { var x = subs[k][id]; if (x && x.o === m.name) { mineSubs++; if (!x.d) mineOpen++; } }); });
+      var waiting = m.role === 'supervisor' ? DATA.pw[team.pathway].filter(function (k) { return stepOf(team, k).status === 'review'; }).length : 0;
+      return { steps: steps, openSteps: openSteps, tasks: tks, openT: openT, subs: mineSubs, subsOpen: mineOpen, waiting: waiting };
+    }
+    function peoplePanel(r) {
+      var ppl = people(team), all = ppl.map(loadOf), most = Math.max(1, Math.max.apply(null, all.map(function (x) { return x.openSteps.length + x.openT.length + x.subsOpen; })));
+      var shown = ppl.filter(function (m) { return (memberF === 'all' || (memberF === 'sup' ? m.role === 'supervisor' : m.role !== 'supervisor')) && (!memberQ || (m.name + ' ' + (m.title || '')).toLowerCase().indexOf(memberQ) >= 0); });
+      var cards = shown.map(function (m) {
+        var i = ppl.indexOf(m), L = all[i], load = Math.round(100 * (L.openSteps.length + L.openT.length + L.subsOpen) / most);
+        var mini = [[L.openSteps.length, 'steps'], m.role === 'supervisor' ? [L.waiting, 'to review'] : [L.openT.length + L.subsOpen, 'open subtasks'], [team.comments.filter(function (x) { return x.by === m.id; }).length, 'messages']];
+        return '<div class="v-card v-pcard team-person"><div class="v-row"><span class="v-avatar v-lg' + avCls(i) + '">' + esc(ini(m.name)) + '</span><small class="v-tagp">● ' + esc(ROLE_NAME[m.role]) + '</small></div><h2 class="v-ct">' + esc(m.name) + (m.id === me ? ' <span class="v-sm v-inl">(you)</span>' : '') + '</h2><small>' + esc(m.title || (m.role === 'supervisor' ? 'Approves steps and signs off' : 'Team member')) + '</small>' +
+          '<div class="v-mini">' + mini.map(function (x) { return '<div>' + x[0] + '<small>' + x[1] + '</small></div>'; }).join('') + '</div><div class="v-track"><i data-w="' + load + '"></i></div><small>' + (load ? load + '% of the busiest person\'s open work' : 'Nothing open right now') + '</small>' +
+          '<button type="button" class="v-cover" data-person-open="' + esc(m.id) + '" aria-label="See ' + esc(m.name) + '\'s work"></button></div>';
+      }).join('');
+      var authors = ppl.filter(function (m) { return m.role !== 'supervisor'; }).concat(ppl.filter(function (m) { return m.role === 'supervisor'; }));
+      var agree = '<div class="v-card v-black"><h2>Authorship agreement</h2><p>From Step 00</p><p class="v-mt">Order: ' + esc(authors.map(function (m) { return m.name; }).join(', ')) + (sup(ppl) ? ' (last)' : '') + '. Revisit it at each milestone. Changes need everyone\'s yes.</p><a class="v-pill v-mt" href="' + esc(stepHref(DATA.pw.journey[0])) + '">Open agreement</a></div>';
+      var filt = '<div class="v-row v-filt"><input type="search" aria-label="Search people" placeholder="⌕  Search people" data-team-q value="' + esc(memberQ) + '"><div class="v-sw v-ink" role="group" aria-label="Who to show">' + [['all', 'Everyone'], ['students', 'Students'], ['sup', 'Supervisor']].map(function (x) { return '<button type="button" data-team-filter="' + x[0] + '" aria-pressed="' + (memberF === x[0]) + '"' + (memberF === x[0] ? ' class="v-on"' : '') + '>' + x[1] + '</button>'; }).join('') + '</div></div>';
+      var empty = shown.length ? '' : '<div class="v-empty">Nobody matches. <button type="button" class="v-lnk" data-team-clear>Clear search</button></div>';
+      var recent = team.comments.slice(-3);
+      var talkCard = '<div class="v-card"><h2>Discussion</h2>' + (recent.length ? recent.map(function (x) { return '<div class="v-msg"><span class="v-avatar v-s28">' + esc(ini(nameOf(team, x.by))) + '</span><div><b>' + esc(nameOf(team, x.by)) + '</b> <span class="v-sm v-inl">' + esc(fmtDate(x.at)) + '</span><p>' + esc(x.text) + '</p></div></div>'; }).join('') : '<p class="v-emptyc">No messages yet.</p>') + '<button type="button" class="v-pill v-mt" data-team-tab="talk">Open the discussion</button></div>';
+      var rows = ppl.map(function (m, i) {
+        var ctl = r === 'leader' ? '<label class="v-lab-in"><span class="sr">Role of ' + esc(m.name) + '</span><select data-team-role="' + esc(m.id) + '">' + ROLES.map(function (x) { return '<option value="' + x + '"' + (m.role === x ? ' selected' : '') + '>' + ROLE_NAME[x] + '</option>'; }).join('') + '</select></label><button type="button" class="v-pill v-tiny" data-team-invite="' + esc(m.id) + '">Invite code</button>' + (m.id !== me ? '<button type="button" class="v-pill v-tiny" data-team-rm="' + esc(m.id) + '">Remove</button>' : '') : roleChip(m.role);
+        return '<div class="v-tile v-row v-wrap"><span class="v-row v-start"><span class="v-avatar v-s28' + avCls(i) + '">' + esc(ini(m.name)) + '</span><b class="v-m0">' + esc(m.name) + '</b></span><span class="v-row v-wrap v-tight">' + ctl + '</span></div>';
+      }).join('');
+      var add = r === 'leader' ? '<form class="v-form1" data-team-member-form id="team-invite"><h2 class="v-mt">Add someone</h2><label>Name<input type="text" name="name" maxlength="80" autocomplete="off" placeholder="Full name"></label><label>Role<select name="role"><option value="member">Member</option><option value="supervisor">Supervisor</option><option value="leader">Leader</option></select></label><label>Title (optional)<input type="text" name="title" maxlength="80" placeholder="For example: Consultant cardiologist, or 5th-year student"></label><button type="submit" class="v-primary">Add, then copy their invite code</button></form>' : '';
+      var invites = '<div class="v-card"><h2>Invites</h2><p>Until sign-in is on, each person joins with their own invite code.</p>' + rows + add + '</div>';
+      return filt + '<div class="v-grid v-n3">' + cards + agree + '</div>' + empty + '<div class="v-split v-sp-team">' + talkCard + invites + '</div>' + rolesHelp(r);
+      function sup(list) { return list.some(function (m) { return m.role === 'supervisor'; }); }
+    }
+    function rolesHelp(r) {
+      return '<details class="v-dt v-mt"><summary>What each role can do</summary><div class="v-grid v-n3">' + DATA.roles.map(function (x) { return '<div class="v-card"><p>' + roleChip(x.id) + (x.id === r ? ' <span class="v-sm v-inl">You</span>' : '') + '</p><p>' + esc(x.who) + '</p><ul class="v-list">' + x.can.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul><ul class="v-list v-not">' + x.cannot.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>'; }).join('') + '</div></details>';
+    }
+    // Workload (v2 PC 6b): the site records no hours, so the cells count open work per person by phase.
+    function workload() {
+      var ppl = people(team), all = ppl.map(loadOf);
+      var openAll = all.reduce(function (n, x) { return n + x.openSteps.length + x.openT.length + x.subsOpen; }, 0);
+      var over = all.filter(function (x) { return x.openSteps.length + x.openT.length + x.subsOpen >= 8; }).length;
+      var stepsOn = DATA.pw[team.pathway].filter(function (k) { var s = stepOf(team, k); return who(s).length && s.status !== 'approved' && s.status !== 'done'; }).length;
+      var stats = [['v-black', 'Open work', openAll, 'Subtasks, steps and tasks'], ['', 'Steps being worked on', stepsOn, 'Given to someone'], ['', 'Over full', over, '8 or more open items'], ['', 'Team size', ppl.length, ppl.filter(function (m) { return m.role === 'supervisor'; }).length + ' supervisor']];
+      var phaseOf = function (k) { return ((window.RS_FIT || {}).steps || {})[k] ? window.RS_FIT.steps[k].ph : 'Review'; };
+      var phases = []; DATA.pw[team.pathway].forEach(function (k) { var p = phaseOf(k); if (phases.indexOf(p) < 0) phases.push(p); });
+      var subs = lget('rs.sub', {}) || {};
+      var heat = ppl.map(function (m, i) {
+        var cells = phases.map(function (p) {
+          var n = DATA.pw[team.pathway].filter(function (k) { return phaseOf(k) === p; }).reduce(function (t, k) {
+            var st = stepOf(team, k), own = Object.keys(subs[k] || {}).filter(function (id) { var x = subs[k][id]; return x && x.o === m.name && !x.d; }).length;
+            return t + own + (onIt(st, m.id) && st.status !== 'approved' && st.status !== 'done' ? 1 : 0);
+          }, 0);
+          return n;
+        });
+        var total = cells.reduce(function (a, b) { return a + b; }, 0);
+        return '<div class="v-tr"><span class="v-who"><span class="v-avatar v-s28' + avCls(i) + '">' + esc(ini(m.name)) + '</span>' + esc(m.name.split(' ')[0]) + '</span>' + cells.map(function (n) { return '<span class="v-hc' + (n >= 6 ? ' v-over' : '') + '" data-heat="' + (n >= 6 ? 100 : Math.round(6 + n * 12)) + '">' + n + '</span>'; }).join('') + '<span class="v-r">' + total + '</span></div>';
+      }).join('');
+      return '<div class="v-grid v-stats v-n4">' + stats.map(function (s, i) { return '<div class="v-card v-stat ' + s[0] + ' v-s' + i + '"><span>' + s[1] + '</span><strong>' + s[2] + '</strong><small>' + s[3] + '</small></div>'; }).join('') + '</div>' +
+        '<div class="v-card"><h2>Open work by phase</h2><p>Open subtasks with each person\'s name, and the steps given to them. Dark cells are full. The site records no hours yet.</p><div class="v-tbl v-heat v-heat' + phases.length + '"><div class="v-tr v-th"><span>Person</span>' + phases.map(function (p) { return '<span>' + esc(p) + '</span>'; }).join('') + '<span>Total</span></div>' + heat + '</div></div>';
     }
     function board(r) {
       var F = window.RS_FIT;
-      var design = r === 'leader' && F ? '<div class="team-design"><label class="f inline"><span>Study design</span><select data-team-design><option value="">Not chosen</option>' + Object.keys(F.names).map(function (k) { return '<option value="' + esc(k) + '"' + (team.design === k ? ' selected' : '') + '>' + esc(F.names[k]) + '</option>'; }).join('') + '</select></label><span class="small soft">Steps this design does not need are marked and left out of the count.</span></div>'
-        : (team.design && F ? '<p class="small soft">Study design: <strong>' + esc(F.names[team.design]) + '</strong>. Steps it does not need are marked.</p>' : '');
+      var design = r === 'leader' && F ? '<label class="v-lab-in team-design">Study design<select data-team-design><option value="">Not chosen</option>' + Object.keys(F.names).map(function (k) { return '<option value="' + esc(k) + '"' + (team.design === k ? ' selected' : '') + '>' + esc(F.names[k]) + '</option>'; }).join('') + '</select></label>'
+        : (team.design && F ? '<p>Study design: <b class="v-inl">' + esc(F.names[team.design]) + '</b>. Steps it does not need are marked.</p>' : '');
       var pw = DATA.pathways.filter(function (p) { return p.base === team.pathway; })[0];
       var rows = pw.steps.map(function (s) {
         var st = stepOf(team, s.key), kind = fitKind(team, s.key), off = !needed(team, s.key);
-        var onStep = who(st).length ? peopleHtml(team, st) : '<span class="soft">Nobody yet</span>';
+        var onStep = who(st).length ? peopleHtml(team, st) : '<span class="v-sm">Nobody yet</span>';
         var late = st.due && st.due < today() && st.status !== 'approved' && st.status !== 'done';
         var controls = '';
-        if (r === 'leader') controls += '<details class="team-assign"><summary>Who does what</summary><div class="team-assign-body">' + picker(team, st, 'step', s.key) + '<label class="f inline"><span>Due</span><input type="date" data-team-due="' + esc(s.key) + '" value="' + esc(st.due) + '"></label></div></details>';
-        controls += stepButtons(team, me, s.key, r);
-        return '<li class="team-step' + (off ? ' is-off' : '') + '" data-step="' + esc(s.key) + '"><span class="n">' + esc(s.n) + '</span><div class="team-step-body"><p class="team-step-t"><a href="' + esc(s.href) + '">' + esc(s.title) + '</a> ' + chip(st.status) + (kind === 'skip' ? ' <span class="fit-chip">Skip</span>' : kind === 'optional' ? ' <span class="fit-chip">Optional</span>' : kind === 'change' ? ' <span class="fit-chip">Changes</span>' : '') + '</p>' +
-          '<div class="small">' + onStep + (st.due ? ' · <span' + (late ? ' class="is-late"' : '') + '>due ' + esc(fmtDate(st.due)) + (late ? ' (past due)' : '') + '</span>' : '') + '</div><div class="team-ctl">' + controls + '</div></div></li>';
+        if (r === 'leader') controls += '<details class="v-dt team-assign"><summary>Who does what</summary><div class="team-assign-body">' + picker(team, st, 'step', s.key) + '<label class="v-lab-in">Due<input type="date" data-team-due="' + esc(s.key) + '" value="' + esc(st.due) + '"></label></div></details>';
+        controls += stepButtons(team, me, s.key, r, true);
+        return '<li class="v-tile team-step' + (off ? ' is-off' : '') + '" data-step="' + esc(s.key) + '"><div class="v-row v-wrap"><span><small>Step ' + esc(s.n) + (kind === 'skip' ? ' · skip for your design' : kind === 'optional' ? ' · optional for your design' : kind === 'change' ? ' · changes for your design' : '') + '</small><a class="v-steplink" href="' + esc(s.href) + '">' + esc(s.title) + '</a></span>' + chip(st.status) + '</div>' +
+          '<div class="v-sm">' + onStep + (st.due ? ' · <span' + (late ? ' class="is-late"' : '') + '>due ' + esc(fmtDate(st.due)) + (late ? ' (past due)' : '') + '</span>' : '') + '</div><div class="v-row v-start v-wrap team-ctl">' + controls + '</div></li>';
       }).join('');
-      var sign = r === 'supervisor' && !team.signoff ? '<section class="team-signoff"><h3>Sign off the project</h3><p class="small soft">When every step the project needs is approved, sign off so the team knows it is ready to submit.</p><label class="f"><span>Note for the team (optional)</span><input type="text" data-team-signoff-note maxlength="1000"></label><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-team-act="signOff">Sign off</button></div></section>' : '';
-      return design + '<ol class="team-steps">' + rows + '</ol>' + sign;
+      var sign = r === 'supervisor' && !team.signoff ? '<div class="v-card v-black team-signoff"><h2>Sign off the project</h2><p>When every step the project needs is approved, sign off so the team knows it is ready to submit.</p><label class="v-lab">Note for the team (optional)</label><input type="text" data-team-signoff-note maxlength="1000" aria-label="Note for the team"><button type="button" class="v-pill v-mt" data-team-act="signOff">Sign off</button></div>' : '';
+      return '<div class="v-card"><div class="v-row v-wrap"><div><h2>Who does what on each step</h2><p>Give each step to people, set its due date, and send it for review.</p></div>' + design + '</div><ol class="team-steps">' + rows + '</ol></div>' + sign;
     }
     function reviews(r) {
       var waiting = DATA.pw[team.pathway].filter(function (k) { return stepOf(team, k).status === 'review'; });
       var q = waiting.length ? waiting.map(function (k) {
         var st = stepOf(team, k), w = st.work;
-        var work = w ? '<div class="team-work">' + (w.note ? '<p><strong>Note:</strong> ' + esc(w.note) + '</p>' : '') + (w.text ? '<details' + (r === 'supervisor' ? ' open' : '') + '><summary>Written work from ' + esc(nameOf(team, w.by)) + '</summary><div class="team-work-text">' + esc(w.text).replace(/\n/g, '<br>') + '</div></details>' : '') + (w.link ? '<p class="small">Link: <a href="' + esc(w.link) + '" target="_blank" rel="noopener noreferrer">' + esc(w.link) + '</a></p>' : '') + '</div>' : '<p class="small soft">No written work was attached.</p>';
-        var form = r === 'supervisor' ? '<div class="team-review-form" data-review-for="' + esc(k) + '"><label class="f"><span>Your note to the team</span><textarea rows="3" data-review-note maxlength="2000" placeholder="What is good, and what must change"></textarea></label><label class="f inline"><span>Score out of 100 (optional)</span><input type="number" min="0" max="100" step="1" inputmode="numeric" data-review-score></label><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-team-review="approved">Approve</button><button type="button" class="btn btn-line btn-sm" data-team-review="changes">Ask for changes</button></div></div>' : '';
-        return '<li class="team-rev"><p class="team-step-t"><a href="' + esc(stepHref(k)) + '">' + esc(cap(DATA.title[k])) + '</a> ' + chip('review') + '</p><p class="small soft">Sent by ' + esc(nameOf(team, st.by)) + ' on ' + esc(fmtDate(st.updated)) + '</p>' + work + form + '</li>';
+        var work = w ? '<div class="team-work">' + (w.note ? '<p><b class="v-inl">Note:</b> ' + esc(w.note) + '</p>' : '') + (w.text ? '<details class="v-dt"' + (r === 'supervisor' ? ' open' : '') + '><summary>Written work from ' + esc(nameOf(team, w.by)) + '</summary><p class="v-disc">' + esc(w.text).replace(/\n/g, '<br>') + '</p></details>' : '') + (w.link ? '<p class="v-sm">Link: <a href="' + esc(w.link) + '" target="_blank" rel="noopener noreferrer">' + esc(w.link) + '</a></p>' : '') + '</div>' : '<p class="v-sm">No written work was attached.</p>';
+        var form = r === 'supervisor' ? '<div class="v-form1 team-review-form" data-review-for="' + esc(k) + '"><label>Your note to the team<textarea rows="3" data-review-note maxlength="2000" placeholder="What is good, and what must change"></textarea></label><label>Score out of 100 (optional)<input type="number" min="0" max="100" step="1" inputmode="numeric" data-review-score></label><div class="v-row v-start v-wrap"><button type="button" class="v-primary" data-team-review="approved">Approve</button><button type="button" class="v-pill" data-team-review="changes">Ask for changes</button></div></div>' : '';
+        return '<li class="v-tile team-rev"><div class="v-row v-wrap"><a class="v-steplink" href="' + esc(stepHref(k)) + '">' + esc(cap(DATA.title[k])) + '</a>' + chip('review') + '</div><small>Sent by ' + esc(nameOf(team, st.by)) + ' on ' + esc(fmtDate(st.updated)) + '</small>' + work + form + '</li>';
       }).join('') : '';
       var past = team.reviews.slice().reverse().slice(0, 40).map(function (v) {
-        return '<li><p><strong>' + esc(cap(DATA.title[v.step] || v.step)) + '</strong> ' + chip(v.decision) + (v.score != null ? ' <span class="team-score">' + v.score + '/100</span>' : '') + '</p><p class="small soft">' + esc(nameOf(team, v.by)) + ', ' + esc(fmtDate(v.at)) + '</p>' + (v.note ? '<p>' + esc(v.note) + '</p>' : '') + '</li>';
+        return '<li class="v-tile"><div class="v-row v-wrap"><b class="v-m0">' + esc(cap(DATA.title[v.step] || v.step)) + '</b><span>' + chip(v.decision) + (v.score != null ? ' <span class="v-tag v-t-todo">' + v.score + '/100</span>' : '') + '</span></div><small>' + esc(nameOf(team, v.by)) + ', ' + esc(fmtDate(v.at)) + '</small>' + (v.note ? '<p>' + esc(v.note) + '</p>' : '') + '</li>';
       }).join('');
-      var lead = r === 'supervisor' ? 'Steps sent to you for review. Approve them, or ask for changes with a note.' : hasSupervisor(team) ? 'Steps waiting for the supervisor, and every review so far.' : 'This team has no supervisor yet, so nothing can be reviewed. The leader can add one under People.';
-      return '<p class="soft">' + lead + '</p>' + (q ? '<ol class="team-revs">' + q + '</ol>' : '<p class="soft small">Nothing is waiting for review.</p>') + '<h3>Past reviews</h3>' + (past ? '<ol class="team-log">' + past + '</ol>' : '<p class="soft small">No reviews yet.</p>');
+      var lead = r === 'supervisor' ? 'Steps sent to you for review. Approve them, or ask for changes with a note.' : hasSupervisor(team) ? 'Steps waiting for the supervisor, and every review so far.' : 'This team has no supervisor yet, so nothing can be reviewed. The leader can add one under Members.';
+      return '<div class="v-split v-sp-paper"><div class="v-card"><h2>Waiting for review</h2><p>' + lead + '</p>' + (q ? '<ol class="team-revs">' + q + '</ol>' : '<p class="v-emptyc">Nothing is waiting for review.</p>') + '</div><div class="v-card"><h2>Past reviews</h2>' + (past ? '<ol class="team-log">' + past + '</ol>' : '<p class="v-emptyc">No reviews yet.</p>') + '</div></div>';
     }
     function tasks(r) {
       var list = team.tasks.filter(function (t) { return !t.removed; });
       var waiting = list.filter(function (t) { return t.pending; });
-      var top = r === 'leader' && waiting.length ? '<p class="callout warn"><strong>' + waiting.length + ' move' + (waiting.length > 1 ? 's are' : ' is') + ' waiting for your approval.</strong> Approve or decline them on the cards.</p>' : '';
+      var top = r === 'leader' && waiting.length ? '<p class="v-warn"><b>' + waiting.length + ' move' + (waiting.length > 1 ? 's are' : ' is') + ' waiting for your approval.</b>Approve or decline them on the cards.</p>' : '';
       var card = function (t) {
         var may = can.moveTask(team, me, t), asks = t.approve && r !== 'leader';
-        var moves = may ? '<label class="f inline kan-move"><span class="sr">Move this task</span><select data-task-move="' + esc(t.id) + '"><option value="">' + (asks ? 'Ask to move to…' : 'Move to…') + '</option>' + TASK_ORDER.filter(function (x) { return x !== t.status; }).map(function (x) { return '<option value="' + x + '">' + TASK[x] + '</option>'; }).join('') + '</select></label>' : '';
-        var pend = t.pending ? '<p class="kan-pending small"><strong>' + esc(nameOf(team, t.pending.by)) + '</strong> asked to move it to <strong>' + esc(TASK[t.pending.to]) + '</strong>.</p>' + (r === 'leader' ? '<div class="btns"><button type="button" class="btn btn-dark btn-sm" data-task-decide="1" data-task-id="' + esc(t.id) + '">Approve</button><button type="button" class="btn btn-line btn-sm" data-task-decide="0" data-task-id="' + esc(t.id) + '">Decline</button></div>' : '') : '';
-        var edit = r === 'leader' ? '<details class="team-assign"><summary>Edit</summary><div class="team-assign-body">' + picker(team, t, 'task', t.id) + '<label class="f-check"><input type="checkbox" data-task-approve="' + esc(t.id) + '"' + (t.approve ? ' checked' : '') + '><span>The leader approves every move</span></label><div class="btns"><button type="button" class="btn btn-ghost btn-sm" data-team-task-rm="' + esc(t.id) + '">Remove task</button></div></div></details>' : '';
-        return '<li class="kan-card' + (t.pending ? ' is-pending' : '') + '" data-task-card="' + esc(t.id) + '"' + (may ? ' draggable="true"' : '') + '><p class="kan-t">' + esc(t.title) + '</p>' +
-          (who(t).length ? '<div class="small">' + peopleHtml(team, t) + '</div>' : '<p class="small soft">Nobody yet</p>') +
-          '<p class="small soft">' + (t.due ? 'Due ' + esc(fmtDate(t.due)) : '') + (t.approve ? (t.due ? ' · ' : '') + 'Leader approves moves' : '') + '</p>' + pend + moves + edit + '</li>';
+        var moves = may ? '<label class="v-lab-in kan-move"><span class="sr">Move this task</span><select data-task-move="' + esc(t.id) + '"><option value="">' + (asks ? 'Ask to move to…' : 'Move to…') + '</option>' + TASK_ORDER.filter(function (x) { return x !== t.status; }).map(function (x) { return '<option value="' + x + '">' + TASK[x] + '</option>'; }).join('') + '</select></label>' : '';
+        var pend = t.pending ? '<p class="v-sm kan-pending"><b class="v-inl">' + esc(nameOf(team, t.pending.by)) + '</b> asked to move it to <b class="v-inl">' + esc(TASK[t.pending.to]) + '</b>.</p>' + (r === 'leader' ? '<div class="v-row v-start"><button type="button" class="v-primary v-tiny" data-task-decide="1" data-task-id="' + esc(t.id) + '">Approve</button><button type="button" class="v-pill v-tiny" data-task-decide="0" data-task-id="' + esc(t.id) + '">Decline</button></div>' : '') : '';
+        var edit = r === 'leader' ? '<details class="v-dt team-assign"><summary>Edit</summary><div class="team-assign-body">' + picker(team, t, 'task', t.id) + '<label class="v-chk"><input type="checkbox" data-task-approve="' + esc(t.id) + '"' + (t.approve ? ' checked' : '') + '>The leader approves every move</label><button type="button" class="v-pill v-tiny" data-team-task-rm="' + esc(t.id) + '">Remove task</button></div></details>' : '';
+        return '<li class="v-tw kan-card' + (t.pending ? ' is-pending' : '') + '" data-task-card="' + esc(t.id) + '"' + (may ? ' draggable="true"' : '') + '><div class="v-tile"><b>' + esc(t.title) + '</b>' +
+          (who(t).length ? '<div class="v-sm">' + peopleHtml(team, t) + '</div>' : '<small>Nobody yet</small>') +
+          '<small>' + (t.due ? 'Due ' + esc(fmtDate(t.due)) : '') + (t.approve ? (t.due ? ' · ' : '') + 'Leader approves moves' : '') + '</small>' + pend + moves + edit + '</div></li>';
       };
       var cols = TASK_ORDER.map(function (st) {
         var here = list.filter(function (t) { return t.status === st; });
-        return '<section class="kan-col" data-kan="' + st + '"><h3>' + esc(TASK[st]) + ' <span class="soft">' + here.length + '</span></h3><ol class="kan-list">' + here.map(card).join('') + '</ol></section>';
+        return '<section class="v-column kan-col" data-kan="' + st + '"><div class="v-row v-ch"><b>○ ' + esc(TASK[st]) + ' <span class="v-sm v-in">' + here.length + '</span></b></div><ol class="kan-list">' + here.map(card).join('') + '</ol>' + (here.length ? '' : '<p class="v-emptyc">Drop a task here</p>') + '</section>';
       }).join('');
-      var add = r === 'leader' ? '<form class="team-add" data-team-task-form><h3>Add a task</h3><label class="f"><span>Task</span><input type="text" name="title" maxlength="200" placeholder="For example: book the ethics committee meeting"></label><div class="f-row"><label class="f"><span>Responsible</span><select name="assignee"><option value="">Nobody yet</option>' + people(team).map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>'; }).join('') + '</select></label><label class="f"><span>Due</span><input type="date" name="due"></label></div><label class="f-check"><input type="checkbox" name="approve"><span>The leader approves every move of this task</span></label><div class="btns"><button type="submit" class="btn btn-dark btn-sm">Add task</button></div><p class="small soft">Add helpers, checkers and their jobs with Edit on the card.</p></form>'
-        : '<p class="small soft">Move the tasks you are on with Move to, or drag them. On a task that needs approval, the move waits for the leader.</p>';
-      return top + '<div class="kanban">' + cols + '</div>' + add;
+      var add = r === 'leader' ? '<form class="v-card v-form1" data-team-task-form><h2>Add a task</h2><label>Task<input type="text" name="title" maxlength="200" placeholder="For example: book the ethics committee meeting"></label><div class="v-form2 v-m0"><label>Responsible<select name="assignee"><option value="">Nobody yet</option>' + people(team).map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.name) + '</option>'; }).join('') + '</select></label><label>Due<input type="date" name="due"></label></div><label class="v-chk"><input type="checkbox" name="approve">The leader approves every move of this task</label><button type="submit" class="v-primary">Add task</button><p class="v-sm">Add helpers, checkers and their jobs with Edit on the card.</p></form>'
+        : '<p class="v-sm">Move the tasks you are on with Move to, or drag them. On a task that needs approval, the move waits for the leader.</p>';
+      return top + '<div class="v-board kanban">' + cols + '</div>' + add;
     }
     function talk(r) {
       var keys = DATA.pw[team.pathway];
-      var list = team.comments.slice().reverse().slice(0, 100).map(function (c) {
-        return '<li class="team-c' + (c.expert ? ' is-expert' : '') + '"><p class="small"><strong>' + esc(nameOf(team, c.by)) + '</strong>' + (c.expert ? ' <span class="role-chip r-supervisor">Expert note</span>' : '') + (c.step ? ' on <a href="' + esc(stepHref(c.step)) + '">' + esc(DATA.title[c.step] || c.step) + '</a>' : '') + ' <span class="soft">' + esc(fmtDate(c.at)) + '</span></p><p>' + esc(c.text).replace(/\n/g, '<br>') + '</p></li>';
+      var list = team.comments.slice().reverse().slice(0, 100).map(function (c2, i) {
+        return '<div class="v-msg team-c' + (c2.expert ? ' is-expert' : '') + '"><span class="v-avatar v-s28' + avCls(i % 3) + '">' + esc(ini(nameOf(team, c2.by))) + '</span><div><b>' + esc(nameOf(team, c2.by)) + '</b> <span class="v-sm v-inl">' + esc(fmtDate(c2.at)) + (c2.step ? ' · ' + esc(DATA.title[c2.step] || c2.step) : '') + '</span>' + (c2.expert ? ' <span class="v-tag v-t-doing">Expert note</span>' : '') + '<p>' + esc(c2.text).replace(/\n/g, '<br>') + '</p></div></div>';
       }).join('');
-      var form = me ? '<form class="team-add" data-team-comment-form><label class="f"><span>Write to the team</span><textarea name="text" rows="3" maxlength="2000"></textarea></label><div class="f-row"><label class="f"><span>About</span><select name="step"><option value="">The whole project</option>' + keys.map(function (k) { return '<option value="' + esc(k) + '">' + esc(cap(DATA.title[k])) + '</option>'; }).join('') + '</select></label>' + (r === 'supervisor' ? '<label class="f-check"><input type="checkbox" name="expert"><span>Pin as an expert note</span></label>' : '') + '</div><div class="btns"><button type="submit" class="btn btn-dark btn-sm">Post</button></div></form>' : '';
-      var acts = team.activity.slice().reverse().slice(0, 40).map(function (x) { return '<li><span class="soft small">' + esc(fmtDate(x.at)) + '</span> ' + esc(nameOf(team, x.by)) + ' ' + esc(x.text) + '</li>'; }).join('');
-      return form + (list ? '<ol class="team-comments">' + list + '</ol>' : '<p class="soft">No messages yet.</p>') + '<details class="team-activity"><summary>Everything that happened</summary><ol class="team-log">' + acts + '</ol></details>';
+      var form = me ? '<form class="v-form1 team-talk-form" data-team-comment-form><label class="v-lab-in">Write to the team<textarea name="text" rows="2" maxlength="2000" placeholder="Message"></textarea></label><div class="v-row v-wrap"><label class="v-lab-in">About<select name="step"><option value="">The whole project</option>' + keys.map(function (k) { return '<option value="' + esc(k) + '">' + esc(cap(DATA.title[k])) + '</option>'; }).join('') + '</select></label>' + (r === 'supervisor' ? '<label class="v-chk"><input type="checkbox" name="expert">Pin as an expert note</label>' : '') + '<button type="submit" class="v-primary">Send</button></div></form>' : '';
+      var acts = team.activity.slice().reverse().slice(0, 40).map(function (x) { return '<li><span class="v-sm v-inl">' + esc(fmtDate(x.at)) + '</span> ' + esc(nameOf(team, x.by)) + ' ' + esc(x.text) + '</li>'; }).join('');
+      return '<div class="v-split v-sp-paper"><div class="v-card"><h2>Discussion</h2>' + (list || '<p class="v-emptyc">No messages yet.</p>') + form + '</div><div class="v-card"><h2>Everything that happened</h2><ol class="team-log v-log">' + (acts || '<li class="v-sm">Nothing yet.</li>') + '</ol></div></div>';
     }
-    function peoplePanel(r) {
-      var rows = people(team).map(function (m) {
-        var ctl = r === 'leader' ? '<label class="f inline"><span class="sr">Role of ' + esc(m.name) + '</span><select data-team-role="' + esc(m.id) + '">' + ROLES.map(function (x) { return '<option value="' + x + '"' + (m.role === x ? ' selected' : '') + '>' + ROLE_NAME[x] + '</option>'; }).join('') + '</select></label><button type="button" class="btn btn-line btn-sm" data-team-invite="' + esc(m.id) + '">Invite code</button>' + (m.id !== me ? '<button type="button" class="btn btn-ghost btn-sm" data-team-rm="' + esc(m.id) + '">Remove</button>' : '') : roleChip(m.role);
-        return '<li class="team-person"><div><strong>' + esc(m.name) + '</strong>' + (m.id === me ? ' <span class="soft small">(you)</span>' : '') + (m.title ? '<span class="small soft"> · ' + esc(m.title) + '</span>' : '') + '</div><div class="team-person-ctl">' + ctl + '</div></li>';
-      }).join('');
-      var add = r === 'leader' ? '<form class="team-add" data-team-member-form><h3>Add someone</h3><div class="f-row"><label class="f"><span>Name</span><input type="text" name="name" maxlength="80" autocomplete="off"></label><label class="f"><span>Role</span><select name="role"><option value="member">Member</option><option value="supervisor">Supervisor</option><option value="leader">Leader</option></select></label></div><label class="f"><span>Title (optional)</span><input type="text" name="title" maxlength="80" placeholder="For example: Consultant cardiologist, or 5th-year student"></label><div class="btns"><button type="submit" class="btn btn-dark btn-sm">Add</button></div><p class="small soft">Then press Invite code next to their name and send it to them. Opening it on their device puts them in the team as that person.</p></form>' : '';
-      var whatCan = DATA.roles.map(function (x) { return '<div class="team-role-card' + (x.id === r ? ' is-you' : '') + '"><p>' + roleChip(x.id) + (x.id === r ? ' <span class="small soft">You</span>' : '') + '</p><p class="small soft">' + esc(x.who) + '</p><ul class="ticks small">' + x.can.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul><ul class="ticks crosses small">' + x.cannot.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>'; }).join('');
-      return '<ul class="team-people">' + rows + '</ul>' + add + '<div class="tool-code"><textarea readonly aria-label="Invite code"></textarea></div><h3>What each role can do</h3><div class="team-roles">' + whatCan + '</div>';
+    function share() {
+      if (store().online) return '<div class="v-card"><h2>Share</h2><p>Your team is online. Everyone in it sees the same work as soon as it is saved.</p><p>To bring someone in, the leader adds them under Members and sends them their invite code. A code works once, for 14 days.</p></div>';
+      return '<div class="v-split v-sp-paper"><div class="v-card"><h2>Share the team</h2><p>Until sign-in is on, the team lives in each person\'s browser.</p><ol class="v-list"><li><b class="v-inl">Send the team file</b> to your team (WhatsApp, email, a shared Drive folder).</li><li><b class="v-inl">Each person opens it</b> on this page with Open a team file. Their copy and yours are merged, so nobody loses work.</li><li><b class="v-inl">After working</b>, they send their file back and the leader opens it to merge.</li></ol>' +
+        '<div class="v-row v-start v-wrap v-mt"><button type="button" class="v-primary" data-team-export>' + (framed ? 'Copy the team file' : 'Download the team file') + '</button><button type="button" class="v-pill" data-team-code>Copy a team code</button></div>' +
+        '<p class="v-warn">Anyone with the file or code can read the team\'s work and pick any name in it. Do not put patient details in the team.</p></div>' +
+        '<div class="v-card"><h2>Leave this team on this device</h2><p>Removes the team from this browser only. Download the team file first if you want to keep it.</p><button type="button" class="v-pill v-mt" data-team-forget>Remove from this browser</button></div></div>';
     }
-    function share(r) {
-      if (store().online) return '<p>Your team is online. Everyone in it sees the same work as soon as it is saved.</p><p class="small soft">To bring someone in, the leader adds them under People and sends them their invite code. A code works once, for 14 days.</p>';
-      return '<p>Until sign-in is connected, the team lives in each person\'s browser. Share it like this:</p><ol class="prose small"><li><strong>Send the team file</strong> to your team (WhatsApp, email, a shared Drive folder).</li><li><strong>Each person opens it</strong> on this page with Open a team file. Their copy and yours are merged, so nobody loses work.</li><li><strong>After working</strong>, they send their file back and the leader opens it to merge.</li></ol>' +
-        '<div class="btns"><button type="button" class="btn btn-dark btn-sm" data-team-export>' + (framed ? 'Copy the team file' : 'Download the team file') + '</button><button type="button" class="btn btn-line btn-sm" data-team-code>Copy a team code</button></div>' +
-        '<p class="small soft">Anyone with the file or code can read the team\'s work and pick any name in it. Do not put patient details in the team.</p>' +
-        '<div class="tool-code"><textarea readonly aria-label="Team file"></textarea></div>' +
-        '<h3>Leave this team on this device</h3><p class="small soft">Removes the team from this browser only. Download the team file first if you want to keep it.</p><div class="btns"><button type="button" class="btn btn-line btn-sm" data-team-forget>Remove from this browser</button></div>';
+    // the person drawer (v2): role, what they carry, their steps and tasks
+    function openPerson(id) {
+      var m = member(team, id); if (!m) return;
+      var L = loadOf(m), ov = $('[data-person-ov]');
+      if (!ov) { var w = d.createElement('div'); w.className = 'v'; w.innerHTML = '<div class="v-ov" data-person-ov hidden><div class="v-bd" data-person-close></div><div class="v-drw" role="dialog" aria-modal="true" aria-labelledby="person-h"><div class="v-grip" data-person-grip aria-hidden="true"></div><div data-person-body></div></div></div>'; d.body.appendChild(w); ov = $('[data-person-ov]', w);
+        ov.addEventListener('click', function (e) { if (e.target.closest('[data-person-close]')) { ov.hidden = true; return; } var t = e.target.closest('[data-person-talk]'); if (t) { ov.hidden = true; tab = 'talk'; render(); } });
+        d.addEventListener('keydown', function (e) { if (e.key === 'Escape') ov.hidden = true; });
+        var g = $('[data-person-grip]', ov), p = $('.v-drw', ov), y0 = null;
+        g.addEventListener('pointerdown', function (e) { y0 = e.clientY; if (g.setPointerCapture) g.setPointerCapture(e.pointerId); });
+        g.addEventListener('pointermove', function (e) { if (y0 !== null) p.style.translate = '0 ' + Math.max(0, e.clientY - y0) + 'px'; });
+        var end = function (e) { if (y0 === null) return; var dy = e.clientY - y0; y0 = null; p.style.translate = ''; if (e.type === 'pointerup' && dy > 84) ov.hidden = true; };
+        g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+      }
+      var steps = L.steps.map(function (k) { var st = stepOf(team, k), p = st.people[id]; return '<a class="v-tile" href="' + esc(stepHref(k)) + '"><small>' + esc(cap(DATA.title[k])) + ' · ' + esc(STATUS[st.status] || st.status) + '</small><b class="v-m0">' + esc(PART[p.role] || '') + (p.job ? ': ' + esc(p.job) : '') + '</b></a>'; }).join('');
+      var tks = L.tasks.map(function (t) { return '<div class="v-tile"><small>Task · ' + esc(TASK[t.status]) + '</small><b class="v-m0">' + esc(t.title) + '</b></div>'; }).join('');
+      $('[data-person-body]', ov).innerHTML = '<div class="v-row v-dh"><h2 id="person-h">' + esc(m.name) + '</h2><button type="button" class="v-round" data-person-close aria-label="Close">✕</button></div><p>' + esc(ROLE_NAME[m.role]) + (m.title ? ' · ' + esc(m.title) : '') + '</p>' +
+        '<div class="v-pstats"><div><small>Steps</small><h2>' + L.openSteps.length + '</h2></div><div><small>Tasks</small><h2>' + L.openT.length + '</h2></div><div><small>Subtasks</small><h2>' + L.subsOpen + '</h2></div></div>' +
+        '<h2 class="v-mt">Assigned steps</h2>' + (steps || '<p class="v-emptyc">No steps given yet.</p>') + (tks ? '<h2 class="v-mt">Tasks</h2>' + tks : '') +
+        '<button type="button" class="v-pill v-mt" data-person-talk>Message in team discussion</button>';
+      ov.hidden = false; $('.v-round', ov).focus();
     }
     var cap = function (s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
     var stepHref = function (k) { var p = DATA.pathways.filter(function (x) { return x.base === k.split('/')[0]; })[0]; var s = p && p.steps.filter(function (x) { return x.key === k; })[0]; return s ? s.href : '#'; };
@@ -583,6 +666,12 @@
       else if (f.matches('[data-team-task-form]')) { var pp = {}; if (v('assignee')) pp[v('assignee')] = { role: 'responsible', job: '' }; doAct('addTask', { title: v('title'), people: pp, due: v('due'), approve: !!v('approve') }, 'Task added.'); }
       else if (f.matches('[data-team-comment-form]')) doAct('comment', { text: v('text'), step: v('step') || null, expert: !!v('expert') }, 'Posted.');
     });
+    root.addEventListener('input', function (e) {
+      if (!e.target.matches || !e.target.matches('[data-team-q]')) return;
+      memberQ = e.target.value.trim().toLowerCase();
+      var pos = e.target.selectionStart; render();
+      var q = $('[data-team-q]', root); if (q) { q.focus(); try { q.setSelectionRange(pos, pos); } catch (x) { /* */ } }
+    });
     root.addEventListener('change', function (e) {
       var el = e.target;
       if (el.matches('[data-team-file]')) {
@@ -606,6 +695,9 @@
       var b = e.target.closest && e.target.closest('button');
       if (!b || !team) return;
       if (b.hasAttribute('data-team-tab')) { tab = b.getAttribute('data-team-tab'); render(); return; }
+      if (b.hasAttribute('data-person-open')) { openPerson(b.getAttribute('data-person-open')); return; }
+      if (b.hasAttribute('data-team-filter')) { memberF = b.getAttribute('data-team-filter'); render(); return; }
+      if (b.hasAttribute('data-team-clear')) { memberQ = ''; memberF = 'all'; render(); return; }
       if (b.hasAttribute('data-pp-save')) { var box = b.closest('[data-pp]'), id = box.getAttribute('data-pp-id'); if (box.getAttribute('data-pp') === 'step') doAct('assign', { step: id, people: readPicker(box) }, 'Saved who does what.'); else doAct('taskPeople', { task: id, people: readPicker(box) }, 'Saved who does what.'); return; }
       if (b.hasAttribute('data-task-decide')) { var ok = b.getAttribute('data-task-decide') === '1'; doAct('decideTask', { task: b.getAttribute('data-task-id'), ok: ok }, ok ? 'Approved the move.' : 'Declined the move.'); return; }
       var step = b.closest('[data-step]');
@@ -643,7 +735,7 @@
   }
 
   // Buttons for one step, shown on the team page and on the step's own page.
-  function stepButtons(team, me, key, r) {
+  function stepButtons(team, me, key, r, v2) {
     var st = stepOf(team, key), out = [];
     if (!me) return '';
     var mine = can.workOn(team, me, key);
@@ -652,7 +744,7 @@
     if (r === 'leader' && !hasSupervisor(team) && st.status !== 'done') out.push(['markDone', 'Mark done', 'btn-dark']);
     if (r === 'supervisor' && (st.status === 'approved' || st.status === 'done')) out.push(['reopen', 'Reopen', 'btn-ghost']);
     if (r === 'supervisor' && st.status === 'review') out.push(['goReview', 'Review it', 'btn-dark']);
-    return out.map(function (x) { return '<button type="button" class="btn ' + x[2] + ' btn-sm" data-team-step="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('');
+    return out.map(function (x) { return '<button type="button" class="' + (v2 ? (x[2] === 'btn-dark' ? 'v-primary v-tiny' : 'v-pill v-tiny') : 'btn ' + x[2] + ' btn-sm') + '" data-team-step="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('');
   }
   // Send for review attaches this person's written work for the step from the step's subtask boxes.
   function stepAction(team, me, what, key, done) {

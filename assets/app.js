@@ -34,7 +34,8 @@
   // ---------------------------------------------------------------- the person and the pathway
   function team() { var all = store.get('teams', {}) || {}; return all[store.get('team.active', '')] || null; }
   function meName() {
-    var t = team(), id = store.get('team.me', '');
+    // rs.team.me holds { teamId: memberId } (team.js); an older copy may hold one id.
+    var t = team(), saved = store.get('team.me', ''), id = t && saved && typeof saved === 'object' ? saved[t.id] : saved;
     var m = t && (t.members || []).filter(function (p) { return p.id === id && !p.removed; })[0];
     return m ? m.name : '';
   }

@@ -1453,45 +1453,36 @@ function teamPage() {
   const roleCards = teamRoles.map((r) => `<div class="team-role-card"><p><span class="role-chip r-${r.id}">${esc(r.name)}</span></p><p class="small soft">${esc(r.who)}</p><ul class="ticks small">${r.can.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><ul class="ticks crosses small">${r.cannot.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
   const help = `${qhelp('How do teams work without accounts?', `<p>The team is kept in your browser. The leader makes it, adds people and sends each one an <strong>invite code</strong>. When someone pastes their code here, they get the team as that person. After working, people send the <strong>team file</strong> back and the leader opens it: both copies are merged, so nobody loses work.</p><p>The leader gives each step and task to people, each with a role on it: <strong>responsible</strong>, <strong>helper</strong>, <strong>checker</strong> or <strong>advisor</strong>. Tasks move between Not started, In progress, Stuck and Done. On tasks the leader marks, a move waits for the leader to approve it.</p><p>When sign-in is connected later, the same team moves online and these steps go away.</p>`)}
 ${qhelp('Who should be the supervisor?', `<p>A doctor, senior researcher or methods expert who checks the work. Only the supervisor can approve a step, so nobody marks their own work as reviewed. A team without a supervisor can still run: the leader closes steps without review.</p>`)}`;
-  const body = `
-<div class="read">
-  <div class="page-head">
-    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Team</div>
-    <div class="eyebrow">Team</div>
-    <h1>Run your research as a team.</h1>
-    <p class="lede">Give each step to someone, send it for review and get a supervisor's sign-off.</p>
-    ${help}
+  const body = `<div class="v-frame" data-team>
+${vTitle('Team', '<span data-team-sub>Start a team, or join one with an invite code</span>', `<button type="button" class="v-pill" data-team-code>Copy invite link</button><a class="v-primary" href="#team-invite">＋ Invite</a>`)}
+<p class="v-sm team-status" data-team-status role="status" aria-live="polite"></p>
+<div data-team-switch></div>
+<details class="v-card v-i1 team-startcard" data-team-start open><summary><h2 class="v-m0">Start or join a team</h2></summary>
+  <div class="v-split v-sp-team">
+    <form class="v-form1" data-team-create>
+      <h2>Start a team</h2>
+      <label>Team name<input type="text" name="name" maxlength="80" required placeholder="For example: Vitamin D in ICU"></label>
+      <label>The project in one line (optional)<input type="text" name="project" maxlength="200"></label>
+      <label>The project is<select name="pathway"><option value="journey">An original study (survey, cohort, trial…)</option><option value="systematic-review">A systematic review</option></select></label>
+      <div class="v-form2 v-m0"><label>Your name<input type="text" name="you" maxlength="80" required autocomplete="off"></label><label>You are the<select name="role"><option value="leader">Leader</option><option value="supervisor">Supervisor</option></select></label></div>
+      <label>Your title (optional)<input type="text" name="title" maxlength="80" placeholder="For example: Intern, or Consultant cardiologist"></label>
+      <button type="submit" class="v-primary">Start the team</button>
+    </form>
+    <form class="v-form1" data-team-join>
+      <h2>Join a team</h2>
+      <label>Paste your invite code or the team file<textarea rows="4" placeholder="RSTEAM1.…"></textarea></label>
+      <div class="v-row v-start v-wrap"><button type="submit" class="v-primary">Join</button><label class="v-pill file-btn">Open a team file<input type="file" accept=".json,application/json" data-team-file hidden></label></div>
+      <p class="v-sm">Opening a newer copy of a team you already have merges the changes in.</p>
+    </form>
   </div>
-  <div data-team>
-    <p class="tool-status team-status" data-team-status role="status" aria-live="polite"></p>
-    <div data-team-switch></div>
-    <details class="block card flat fold" data-team-start open><summary><h2>Start or join a team</h2></summary><div class="fold-body">
-      <div class="team-start">
-        <form class="team-add" data-team-create>
-          <h3>Start a team</h3>
-          <label class="f"><span>Team name</span><input type="text" name="name" maxlength="80" required placeholder="For example: Vitamin D in ICU"></label>
-          <label class="f"><span>The project in one line (optional)</span><input type="text" name="project" maxlength="200"></label>
-          <label class="f"><span>The project is</span><select name="pathway"><option value="journey">An original study (survey, cohort, trial…)</option><option value="systematic-review">A systematic review</option></select></label>
-          <div class="f-row"><label class="f"><span>Your name</span><input type="text" name="you" maxlength="80" required autocomplete="off"></label><label class="f"><span>You are the</span><select name="role"><option value="leader">Leader</option><option value="supervisor">Supervisor</option></select></label></div>
-          <label class="f"><span>Your title (optional)</span><input type="text" name="title" maxlength="80" placeholder="For example: Intern, or Consultant cardiologist"></label>
-          <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Start the team</button></div>
-        </form>
-        <form class="team-add" data-team-join>
-          <h3>Join a team</h3>
-          <label class="f"><span>Paste your invite code or the team file</span><textarea rows="4" placeholder="RSTEAM1.…"></textarea></label>
-          <div class="btns"><button type="submit" class="btn btn-dark btn-sm">Join</button><label class="btn btn-line btn-sm file-btn">Open a team file<input type="file" accept=".json,application/json" data-team-file hidden></label></div>
-          <p class="small soft">Opening a newer copy of a team you already have merges the changes in.</p>
-        </form>
-      </div>
-    </div></details>
-    <div data-team-app></div>
-  </div>
-  <section class="block card flat team-intro"><h2>Who does what</h2><div class="team-roles">${roleCards}</div>
-    <h3>Roles on a step or task</h3><p class="small soft">On top of their team role, each person gets a role on every step or task they are on.</p><ul class="pp-list part-defs">${teamParts.map((x) => `<li><span class="part-chip p-${x.id}">${esc(x.name)}</span> ${esc(x.d)}</li>`).join('')}</ul></section>
-  <p class="small soft">There is no sign-in yet, so anyone with the team file can read it and pick any name in it. Keep patient details out of the team.</p>
-  <script type="application/json" data-team-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+  ${help.replace(/class="qhelp"/g, 'class="v-dt"').replace(/class="qhelp-body"/g, 'class="v-sm"')}
+</details>
+<div data-team-app></div>
+<details class="v-dt v-mt"><summary>Roles on a step or task</summary><p class="v-sm">On top of their team role, each person gets a role on every step or task they are on.</p><ul class="v-list">${teamParts.map((x) => `<li><b class="v-inl">${esc(x.name)}</b>: ${esc(x.d)}</li>`).join('')}</ul></details>
+<p class="v-sm v-mt">There is no sign-in yet, so anyone with the team file can read it and pick any name in it. Keep patient details out of the team.</p>
+<script type="application/json" data-team-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </div>`;
-  write('team', layout({ title: 'Team', description: 'Create a research team, give each step to a member, send work for review and get a supervisor to approve it and sign off the project.', depth, body, active: 'team', scripts: ['assets/team.js'] }));
+  write('team', layout({ title: 'Team', description: 'Create a research team, give each step to a member, send work for review and get a supervisor to approve it and sign off the project.', depth, body, active: 'team', app: true, scripts: ['assets/team.js'] }));
 }
 
 function progressPage() {
