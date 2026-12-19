@@ -106,10 +106,15 @@ const icon = {
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   route: ic('M6 16.5a2.5 2.5 0 1 0 .1 0M18 2.5a2.5 2.5 0 1 0 .1 0M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5'),
   layers: ic('M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5'),
+  clock: ic('M12 3a9 9 0 1 0 .01 0M12 7v5l3 2'),
   calendar: ic('M4 6h16v15H4zM4 10h16M8 3v5M16 3v5'),
   paper: ic('M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6'),
   help: ic('M12 3a9 9 0 1 0 .01 0M9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1v1.5M12 17h.01'),
-  menu: ic('M4 7h16M4 12h16M4 17h16', 'phone-menu-icon'),
+  menu: ic('M4 7h16M4 12h16M4 17h16'),
+  bell: ic('M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'),
+  plus: ic('M12 5v14M5 12h14'),
+  download: ic('M12 4v11M7 10l5 5 5-5M5 20h14'),
+  doc: ic('M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6'),
   grid: ic('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'),
   home: ic('M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'),
   book: ic('M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10'),
@@ -125,12 +130,12 @@ const icon = {
 };
 
 // ---------- layout ----------
-// Calendar and Paper have reserved positions in the signed-out frame.
+// The v2 top bar: seven items, in the order of the approved preview.
 const navItems = [
   ['home', '', 'Home', 'home'],
   ['steps', 'journey/', 'Steps', 'steps'],
-  ['calendar', null, 'Calendar', 'calendar'],
-  ['paper', null, 'Paper', 'paper'],
+  ['calendar', 'calendar/', 'Calendar', 'calendar'],
+  ['paper', 'paper/', 'Paper', 'paper'],
   ['team', 'team/', 'Team', 'people'],
   ['library', 'library/', 'Library', 'book'],
   ['progress', 'progress/', 'Progress', 'bars'],
@@ -154,19 +159,22 @@ function paletteData(depth) {
     ],
   };
 }
+// The three small menus in the v2 top bar. Everything in them works without an account.
+function popBody(key, L) {
+  const tile = (href, t, d = '', attr = '') => `<a class="v-tile" href="${L(href.split('#')[0])}${href.includes('#') ? '#' + href.split('#')[1] : ''}"${attr}><span class="v-grow">${t}${d ? `<small>${d}</small>` : ''}</span></a>`;
+  if (key === 'notif') return `<h2>Coming up</h2><div data-notif-list><p class="v-emptyc">Nothing due yet. Set your start and submit dates in the calendar.</p></div>${tile('calendar/', 'Open the calendar')}`;
+  if (key === 'account') return `<h2>Saved in this browser</h2><p class="v-note">No account yet. Your work stays in this browser until you save a copy.</p>${tile('progress/#project-file', 'Save or load your work', 'Google Drive or a backup file')}${tile('team/', 'Your team')}${tile('about/', 'Help')}`;
+  return `<h2>New</h2>${tile('journey/', '＋ My next subtask', '', ' data-new-next')}${tile('calendar/#add-event', '＋ Add a date to the calendar')}${tile('progress/', '＋ Log AI use', 'On the step you are working on', ' data-new-ai')}${tile('team/', '＋ Invite a teammate')}${tile('progress/#project-file', '＋ Save a backup')}`;
+}
 let lastLayout = null;
 const searchDocs = [];
-function layout({ title, description, depth, body, active = '', scripts = [] }) {
+function layout({ title, description, depth, body, active = '', scripts = [], app = false }) {
   lastLayout = { title, description, body };
   const L = (t) => rel(t, depth);
   const group = { journey: 'steps', sr: 'steps', designs: 'library', guidelines: 'library', tools: 'library', guides: 'library', glossary: 'library' }[active] || active || (title ? '' : 'home');
   const cur = (k) => (group === k ? ' aria-current="page"' : '');
-  const navItem = ([key, href, label, glyph]) => {
-    const content = `${icon[glyph]}<span class="nl">${label}</span>`;
-    return href === null
-      ? `<button type="button" data-tip="${label} · unavailable" disabled>${content}<span class="sr"> unavailable</span></button>`
-      : `<a href="${L(href)}"${cur(key)} data-tip="${label}" data-nav="${key}">${content}</a>`;
-  };
+  const navItem = ([key, href, label, glyph]) => `<a href="${L(href)}"${cur(key)} data-tip="${label}" data-nav="${key}">${icon[glyph]}<span class="v-nl nl">${label}</span>${key === 'steps' ? '<span class="v-cnt" data-steps-cnt hidden></span>' : ''}</a>`;
+  const pbarItem = ([key, href, label, glyph]) => `<a href="${L(href)}"${cur(key)} data-nav="${key}">${icon[glyph]}<span>${label}</span></a>`;
   const fullTitle = title ? `${title} | ${site.name}` : `${site.name} ${site.tagline}`;
   return `<!doctype html>
 <html lang="en">
@@ -183,33 +191,44 @@ function layout({ title, description, depth, body, active = '', scripts = [] }) 
 <meta property="og:type" content="website">
 <link rel="icon" href="${L('assets/favicon.svg')}" type="image/svg+xml">
 <link rel="stylesheet" href="${L('assets/style.css')}">
+<link rel="stylesheet" href="${L('assets/v2.css')}">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="topbar">
-  <div class="wrap topbar-row">
-    <a class="brand" href="${L('')}" aria-label="${esc(site.wordmark)} home"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">${esc(site.wordmark)}<small>Research guide</small></span></a>
-    <nav class="nav" id="site-nav" data-nav-bar aria-label="Main">
-      <i class="gl" aria-hidden="true"></i>
+<div class="v v-top">
+<div class="v-frame v-frame-top">
+<header class="v-hdr">
+    <a class="v-brand" href="${L('')}" aria-label="${esc(site.wordmark)} home"><span class="v-avatar v-mark" aria-hidden="true">rs</span><span>researchsteps<small data-brand-sub>Research guide</small></span></a>
+    <nav class="v-nav" id="site-nav" data-nav-bar aria-label="Main">
+      <i class="v-gl gl" aria-hidden="true"></i>
       ${navItems.map(navItem).join('\n      ')}
     </nav>
-    <div class="tools">
-      <button class="pill search" type="button" data-palette-open aria-label="Search the guide">${icon.search}${icon.menu}<span class="search-l">Search…</span><span class="kbd" aria-hidden="true">Ctrl K</span></button>
-      <div class="pop-wrap">
-        <button class="round" type="button" data-theme-menu aria-haspopup="true" aria-expanded="false" aria-label="Theme: light, dark or match system">${icon.moon}${icon.sun}</button>
-        <div class="pop" data-theme-pop role="group" aria-label="Theme" hidden>
-          <span class="pop-h">Theme</span>
-          ${[['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'Match system', 'system']].map(([v, l, i]) => `<button type="button" class="pop-item" data-theme-set="${v}" aria-pressed="false">${icon[i].replace(/ class="(sun|moon)"/, '')}<span>${l}</span></button>`).join('')}
+    <div class="v-tools">
+      <button class="v-pill v-search" type="button" data-palette-open aria-label="Search the guide">${icon.search}<span>Search…</span><span class="v-kbd" data-kbd>Ctrl K</span></button>
+      <div class="pop-wrap v-popwrap">
+        <button class="v-pill v-round v-theme" type="button" data-theme-menu aria-haspopup="true" aria-expanded="false" aria-label="Theme: light, dark or match system">${icon.moon}${icon.sun}</button>
+        <div class="v-pop" data-theme-pop role="group" aria-label="Theme" hidden>
+          <h2>Theme</h2>
+          ${[['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'Match system', 'system']].map(([v, l, i]) => `<button type="button" class="v-tile" data-theme-set="${v}" aria-pressed="false">${icon[i].replace(/ class="(sun|moon)"/, '')}<span>${l}</span></button>`).join('')}
         </div>
       </div>
+      <div class="pop-wrap v-popwrap"><button class="v-primary v-round v-bell" type="button" data-pop-btn="notif" aria-haspopup="true" aria-expanded="false" aria-label="Notifications">${icon.bell}<sup data-bell-count hidden></sup></button><div class="v-pop v-wide" data-pop="notif" role="group" aria-label="Notifications" hidden>${popBody('notif', L)}</div></div>
+      <div class="pop-wrap v-popwrap"><button class="v-avatar v-acct" type="button" data-pop-btn="account" aria-haspopup="true" aria-expanded="false" aria-label="Your work in this browser"><span data-me-ini>Me</span></button><div class="v-pop" data-pop="account" role="group" aria-label="Your work in this browser" hidden>${popBody('account', L)}</div></div>
+      <div class="pop-wrap v-popwrap"><button class="v-primary v-create" type="button" data-pop-btn="new" aria-haspopup="true" aria-expanded="false" aria-label="New">${icon.plus}<span class="v-ctl">New</span></button><div class="v-pop" data-pop="new" role="group" aria-label="New" hidden>${popBody('new', L)}</div></div>
     </div>
-  </div>
 </header>
-<nav class="pbar" data-nav-bar aria-label="Main, phone">
-  <i class="gl" aria-hidden="true"></i>
-  ${navItems.slice(0, 4).map(navItem).join('\n  ')}
+<header class="v-phdr">
+    <button class="v-round v-pill" type="button" data-palette-open aria-label="Search and menu">${icon.menu}</button>
+    <a class="v-brand" href="${L('')}" aria-label="${esc(site.wordmark)} home"><span class="v-avatar v-mark" aria-hidden="true">rs</span></a>
+    <div class="v-tools"><button class="v-pill v-round v-theme" type="button" data-theme-toggle aria-label="Change theme">${icon.moon}${icon.sun}</button><a class="v-primary v-round" href="${L('calendar/')}" aria-label="Deadlines">${icon.bell}</a><a class="v-primary v-round" data-new-next href="${L('journey/')}" aria-label="Open my next subtask">${icon.plus}</a></div>
+</header>
+</div>
+</div>
+<div class="v v-pbarwrap"><nav class="v-pbar" data-nav-bar aria-label="Main, phone">
+  <i class="v-gl gl" aria-hidden="true"></i>
+  ${navItems.slice(0, 4).map(pbarItem).join('\n  ')}
   <button type="button" data-sheet-open data-nav="more" aria-haspopup="dialog"${['team', 'library', 'progress', 'search', 'help'].includes(group) ? ' aria-current="page"' : ''}>${icon.more}<span>More</span></button>
-</nav>
+</nav></div>
 <div class="ov sheet-ov" data-sheet hidden>
   <div class="bd" data-sheet-close></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="More">
@@ -230,10 +249,10 @@ function layout({ title, description, depth, body, active = '', scripts = [] }) 
     <script type="application/json" data-pal-data>${JSON.stringify(paletteData(depth)).replace(/</g, '\\u003c')}</script>
   </div>
 </div>
-<main id="main">
+<main id="main"${app ? ' class="v"' : ''}>
 ${body}
 </main>
-<footer class="footer"${['home', 'steps'].includes(group) ? ' hidden' : ''}>
+<footer class="footer"${app ? ' hidden' : ''}>
   <div class="wrap">
     <div class="footer-row">
       <div>
@@ -266,7 +285,8 @@ ${body}
   </div>
 </footer>
 <script src="${L('assets/fit-data.js')}" defer></script>
-<script src="${L('assets/main.js')}" defer></script>${scripts.map((x) => `\n<script src="${L(x)}" defer></script>`).join('')}
+<script src="${L('assets/main.js')}" defer></script>
+<script src="${L('assets/app.js')}" defer></script>${scripts.map((x) => `\n<script src="${L(x)}" defer></script>`).join('')}
 </body>
 </html>
 `;
@@ -292,7 +312,7 @@ function refsHtml(refs, depth, where) {
 function section(id, title, inner, tag = '', fold = '', hint = '') {
   if (fold) {
     const qa = title.endsWith('?') ? ' qa' : '';
-    return { id, title, html: `<details class="block card flat fold${qa}" id="${id}"${fold === 'open' ? ' open' : ''}><summary><h2>${esc(title)}${tag ? ` <span class="tag">${esc(tag)}</span>` : ''}</h2>${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</summary><div class="fold-body">${inner}</div></details>` };
+    return { id, title, inner, hint, html: `<details class="block card flat fold${qa}" id="${id}"${fold === 'open' ? ' open' : ''}><summary><h2>${esc(title)}${tag ? ` <span class="tag">${esc(tag)}</span>` : ''}</h2>${hint ? `<span class="hint">${esc(hint)}</span>` : ''}</summary><div class="fold-body">${inner}</div></details>` };
   }
   return { id, title, html: `<section class="block card flat" id="${id}"><h2>${esc(title)}${tag ? ` <span class="tag">${esc(tag)}</span>` : ''}</h2>${inner}</section>` };
 }
@@ -308,6 +328,8 @@ function fitSelect(label = 'My study design') {
   }).join('');
   return `<label class="fit-pick"><span>${esc(label)}</span><select data-fit-select><option value="">Not chosen yet</option>${groups}</select></label>`;
 }
+// The same picker, bare, for the v2 filter rows.
+const fitSelectBare = () => `<div class="v-designsel" data-fit-box>${fitSelect().replace('<label class="fit-pick"><span>My study design</span>', '').replace('</select></label>', '</select>').replace('<select data-fit-select>', '<select data-fit-select aria-label="My study design">').replace('Not chosen yet', 'Any study design')}</div>`;
 function nextApplying(slug, pw, i) {
   for (let j = i + 1; j < pw.steps.length; j++) {
     const e = fitOf(slug, pw.base, pw.steps[j].slug);
@@ -462,40 +484,46 @@ function subtaskSection(pw, i, depth, where) {
       ? `<p class="plan-q"><code data-q="${esc(p.q)}">${esc(p.q.replaceAll('{topic}', 'your topic'))}</code><a class="btn btn-ghost btn-sm" data-q-link="${p.in}" href="${SEARCH_BASE[p.in]}" target="_blank" rel="noopener">Search ${SEARCH_NAME[p.in]} ${icon.arrow}</a></p>`
       : p.url ? `<p class="plan-q"><a class="btn btn-ghost btn-sm" href="${p.url}" target="_blank" rel="noopener">Open ${esc(p.label)} ${icon.arrow}</a></p>` : '';
     const title = p.t.replace(/\.\s*$/, '');
-    return `<li class="sub" data-sub="${p.id}" id="sub-${p.id}">
-  <div class="sub-top"><label class="sub-tick"><input type="checkbox" data-sub-done><span class="sr">Done: ${esc(title.replace(/[*[\]]/g, '').replace(/\(@?[^)]*\)/g, ''))}</span></label><span class="sub-n sr">${n}.${j + 1}</span><div class="sub-main"><span class="plan-k k-${p.k.toLowerCase()}">${esc(p.k)}</span><h3>${inline(title, depth, w)}</h3></div></div>
-  <details class="sub-body" data-sub-body><summary>Open task</summary>
-  <div data-task-editor>
+    return `<li class="sub v-tw" data-sub="${p.id}" id="sub-${p.id}">
+  <div class="v-tile sub-tile"><small>Step ${n} · ${n}.${j + 1} · <span class="plan-k k-${p.k.toLowerCase()}">${esc(p.k)}</span></small><h3>${inline(title, depth, w)}</h3><span class="v-duel v-sm"><span class="v-avatar v-s28 v-av2" data-sub-ini aria-hidden="true">–</span><span data-sub-meta>No owner yet</span></span><button type="button" class="v-cover" data-sub-open aria-label="Open subtask ${n}.${j + 1}"></button></div>
+  <div class="sub-plain">
+  <div class="sub-top"><label class="sub-tick"><input type="checkbox" data-sub-done><span>Done</span><span class="sr">: ${esc(title.replace(/[*[\]]/g, '').replace(/\(@?[^)]*\)/g, ''))}</span></label><input type="checkbox" data-sub-doing hidden aria-label="Doing" tabindex="-1"><span class="sub-n sr">${n}.${j + 1}</span></div>
+  <details class="sub-body" data-sub-body><summary>Open the work for this subtask</summary>
+  <div data-task-editor class="legacy">
   <details class="qhelp sub-how"><summary>How?</summary><div class="qhelp-body"><p>${inline(p.d, depth, w)}</p>${p.ex ? `<p class="do-ex"><span class="k">Example</span><span>${inline(p.ex, depth, w)}</span></p>` : ''}</div></details>${extra}
-  <div class="sub-fields"><label class="f sub-box"><span>${esc(p.box)}</span><textarea rows="2" data-sub-text></textarea></label><label class="f sub-owner"><span>Owner</span><input type="text" data-sub-owner list="sub-owners" autocomplete="off" placeholder="Who does this"></label></div>
+  <div class="sub-fields v-form1"><label class="f sub-box"><span>${esc(p.box)}</span><textarea rows="4" data-sub-text placeholder="Your work so far"></textarea></label><label class="f sub-owner"><span>Owner</span><input type="text" data-sub-owner list="sub-owners" autocomplete="off" placeholder="Who does this"></label><label class="f sub-due"><span>Due</span><input type="date" data-sub-due></label></div>
   </div></details>
+  </div>
 </li>`;
   }).join('\n');
   const data = { step: `${pw.name}, step ${n}: ${s.title}`, output: k.output.name, subs: k.subtasks.map((p) => ({ id: p.id, t: p.t.replace(/[*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'), box: p.box })) };
-  const html = `<section class="block card subs" id="subtasks" data-subs="${key}" aria-labelledby="subs-h">
-<div class="subs-head"><h2 id="subs-h">Tasks</h2><span class="subs-count" data-subs-count role="status">0 of ${k.subtasks.length} done</span></div>
-<div class="subs-out"><span class="k">This step makes</span><p><strong>${esc(k.output.name)}.</strong> ${inline(k.output.d, depth, where)}</p></div>
-${qhelp('How does this list work?', `<p>Do the subtasks in order. Write the work in each box, put a name on it, and tick it when it is done. The step is done when every subtask is ticked. Everything is saved in this browser; save a copy from <a href="${rel('progress/', depth)}#project-file">Progress</a>.</p>`)}
-${hasQ ? `<label class="f plan-topic"><span>Your topic, used in the searches below</span><input type="text" data-topic placeholder="e.g. asthma in children" autocomplete="off"></label>` : ''}
+  const html = `<section class="subs" id="subtasks" data-subs="${key}" aria-label="Subtasks">
+<div class="v-row v-filt"><input type="search" aria-label="Search subtasks" placeholder="⌕  Search subtasks" data-sub-q autocomplete="off">${hasQ ? `<label class="plan-topic"><span class="sr">Your topic, used in the searches</span><input type="text" data-topic placeholder="Your topic, for the searches" autocomplete="off" aria-label="Your topic, used in the searches"></label>` : ''}<span class="v-subs-count" data-subs-count role="status">0 of ${k.subtasks.length} done</span><span class="v-push">${vSw('View', [['board', 'Board'], ['list', 'List']])}</span></div>
+<div class="subs-out v-out"><span>This step makes</span><strong>${esc(k.output.name)}</strong><details class="v-dt"><summary>What goes in it?</summary><p>${inline(k.output.d, depth, where)}</p></details></div>
 <ol class="sub-list" role="list">
 ${items}
 </ol>
 <template data-task-dialog>
-  <dialog class="task-dialog" aria-labelledby="task-dialog-title">
-    <div class="task-dialog-main">
+  <dialog class="task-dialog v" aria-labelledby="task-dialog-title">
+    <div class="task-dialog-main v-dlg">
       <div class="task-dialog-grip" data-task-grip aria-hidden="true"></div>
-      <div class="task-dialog-head"><span class="tag" data-task-state></span><button type="button" class="round" data-task-close aria-label="Close task">${icon.close}</button></div>
-      <h2 id="task-dialog-title"></h2>
+      <div class="v-row v-dh"><h2 id="task-dialog-title">Subtask</h2><button type="button" class="v-round" data-task-close aria-label="Close">${icon.close}</button></div>
+      <div class="v-form1">
+        <label>Subtask<input type="text" data-task-title readonly></label>
+        <label>Status<select data-task-status><option value="0">To do</option><option value="1">Doing</option><option value="2">For review</option><option value="3" disabled>Approved (your supervisor, once accounts are on)</option></select></label>
+        <small class="v-sm" data-task-where></small>
+      </div>
       <div data-task-dialog-body></div>
-      <div class="task-dialog-actions"><button type="button" class="pill" data-task-ai>Ask my AI</button><button type="button" class="btn btn-dark" data-task-done>Mark done</button></div>
+      <p class="v-sm" data-task-err aria-live="polite"></p>
+      <div class="v-row v-wrap"><button type="button" class="v-pill" data-task-ai>Ask your AI about this</button><a class="v-b v-pill" data-task-doc href="${rel('paper/', depth)}">Send to the Doc</a><button type="button" class="v-primary" data-task-save>Save subtask</button></div>
     </div>
   </dialog>
 </template>
 <datalist id="sub-owners"></datalist>
 <div class="subs-foot"><span class="plan-time" data-time-left data-weeks="${k.weeks.join(',')}">Typical time: ${esc(fmtWeeks(k.weeks))}</span></div>
 <div class="subs-done" data-subs-done hidden><span class="tick">${tickSvg}</span><div><strong>Step ${n} is done.</strong><span class="small">Every subtask is ticked. You have: ${esc(k.output.name)}.</span></div></div>
-<div class="subs-legacy" data-subs-legacy hidden><span class="k">Your earlier notes for this step</span><p class="small soft">Written in the old work box. Copy what you need into the boxes above.</p><pre data-subs-legacy-text></pre></div>
-<details class="qhelp route-actions"><summary>Step actions</summary><div class="qhelp-body">
+<div class="subs-legacy" data-subs-legacy hidden><span class="k">Your earlier notes for this step</span><p class="small soft">Written in the old work box. Copy what you need into the subtasks.</p><pre data-subs-legacy-text></pre></div>
+<details class="v-dt route-actions"><summary>More for this step</summary><div class="legacy">
 ${privacyHtml()}
 <div class="btns"><button type="button" class="btn btn-line btn-sm" data-subs-ai data-ai-guard>Copy a review request for Claude</button><button type="button" class="btn btn-ghost btn-sm" data-print>Print this step</button><button type="button" class="btn btn-ghost btn-sm" data-subs-clear>Clear this step</button></div>
 <p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div>
@@ -540,34 +568,36 @@ function aiSection(pw, i, depth, where) {
   const peer = s.slug === 'peer-review' ? `<p class="tool-warn"><strong>Check the journal's rules first.</strong> WAME says giving a manuscript to a chatbot breaches confidentiality for editors and reviewers, and some journals restrict sharing reviewer reports. Read your journal's policy before you paste reviewer comments or the manuscript into any AI.</p>` : '';
   const data = { key, kind: defaultKind(key), names: stepNames(), subs, prompts };
   const kindOpts = Object.entries(aiText.KINDS).map(([v, l]) => `<option value="${v}"${v === data.kind ? ' selected' : ''}>${esc(l)}</option>`).join('');
-  const html = `<section class="block card ai-box" id="ai" data-ai="${key}" aria-labelledby="ai-h">
-<div class="subs-head"><div><span class="k">Works with Claude, ChatGPT or Gemini</span><h2 id="ai-h">Use your AI</h2></div><span class="subs-count">${prompts.length} prompts</span></div>
-<div class="ai-rules" aria-label="AI at this step">${col('AI may help with', a.may, 'may')}${col('You must check', a.check, 'check')}${col('Never', a.never, 'never')}</div>
-<p class="small ai-where"><strong>Where to say you used it:</strong> ${esc(a.disclose)}</p>
+  const html = `<aside class="v-card v-ai v-i2 ai-box" id="ai" data-ai="${key}" aria-labelledby="ai-h">
+<div class="v-row"><h2 id="ai-h">Use your AI</h2><span class="v-tag v-t-doing">${prompts.length} prompts</span></div>
+<p>Ready prompts for this step. Works with Claude, ChatGPT or Gemini.</p>
+<label class="v-lab" for="ai-p-${n}">Prompt</label><select id="ai-p-${n}" data-ai-prompt>${opts}</select>
+<label class="v-lab" for="ai-t-${n}">Your AI</label><select id="ai-t-${n}" data-ai-tool>${AI_TOOLS.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
+<pre class="v-prompt" data-ai-text></pre>
+<p class="v-small" data-ai-len></p>
 ${peer}
-<div class="ai-pick">${aiToolSelect()}<label class="f ai-prompt-sel"><span>Prompt</span><select data-ai-prompt>${opts}</select></label></div>
-<div class="ai-chips">${chips}</div>
-<pre class="ai-prompt" data-ai-text></pre>
-<p class="small soft" data-ai-len></p>
-${privacyHtml()}
-<div class="btns"><button type="button" class="btn btn-dark btn-sm" data-ai-copy data-ai-copy-label>Copy for Claude</button></div>
+<div class="v-warn"><b>No patient or participant data.</b><div class="legacy">${privacyHtml()}</div></div>
+<div class="v-row v-start v-wrap"><button type="button" class="v-primary" data-ai-copy data-ai-copy-label>Copy for Claude</button></div>
 <p class="tool-status" data-ai-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Prompt to copy"></textarea></div>
-${qhelp('Why is there no "Open in" button?', '<p>A link that opens an AI chat with the prompt already typed only works for some AIs, and none of them could be tested here. Copy works with every AI: press Copy, open a new chat, paste.</p>')}
-<h3 class="ai-log-h">AI use log</h3>
-<p class="small soft">Write down each time an AI helped on this step. Journals ask for the tool, version, date and what it did; for analysis, also the full prompt.</p>
+<details class="v-dt"><summary>What may AI do at this step?</summary><div class="legacy"><div class="ai-rules" aria-label="AI at this step">${col('AI may help with', a.may, 'may')}${col('You must check', a.check, 'check')}${col('Never', a.never, 'never')}</div><p class="small ai-where"><strong>Where to say you used it:</strong> ${esc(a.disclose)}</p></div></details>
+<h2 class="v-mt">AI-use log</h2><p>Feeds the AI disclosure in your paper</p>
 <form class="ai-log-form" data-ai-log-form novalidate>
-<div class="ai-log-row"><label class="f"><span>AI tool</span><input name="tool" type="text" autocomplete="off" placeholder="e.g. Claude"></label><label class="f"><span>Version or model</span><input name="version" type="text" autocomplete="off" placeholder="as the app shows it"></label><label class="f"><span>Date</span><input name="date" type="date"></label></div>
-<label class="f"><span>What kind of use</span><select name="kind">${kindOpts}</select></label>
-<label class="f"><span>What it did</span><input name="what" type="text" autocomplete="off" placeholder="e.g. suggested clearer wording for the consent form"></label>
-<label class="f"><span>The prompt (needed for analysis)</span><textarea name="prompt" rows="2"></textarea></label>
-<label class="f-check"><input type="checkbox" name="checked"><span>I checked the output myself</span></label>
-<div class="btns"><button type="submit" class="btn btn-line btn-sm">Add to the AI use log</button></div>
+<label class="v-lab" for="ai-w-${n}">What did the AI do?</label><input id="ai-w-${n}" name="what" type="text" autocomplete="off" aria-label="What did the AI do?" placeholder="For example: listed pros and cons of self-reported scores">
+<label class="v-chk"><input type="checkbox" name="checked">I checked the output myself</label>
+<details class="v-dt"><summary>Details the journal asks for</summary><div class="v-form1">
+<label>AI tool<input name="tool" type="text" autocomplete="off" placeholder="e.g. Claude"></label>
+<label>Version or model<input name="version" type="text" autocomplete="off" placeholder="as the app shows it"></label>
+<label>Date<input name="date" type="date"></label>
+<label>What kind of use<select name="kind">${kindOpts}</select></label>
+<label>The prompt (needed for analysis)<textarea name="prompt" rows="2"></textarea></label>
+</div></details>
+<button type="submit" class="v-pill">Add to AI-use log</button>
 <p class="tool-status" data-ai-log-status role="status"></p>
 </form>
-<ul class="ai-log" data-ai-log-list role="list"></ul>
-${DISCLOSE_AT.has(key) ? disclosureBox(depth) : ''}
+<ul class="ai-log v-logs" data-ai-log-list role="list"></ul>
+${DISCLOSE_AT.has(key) ? `<div class="legacy">${disclosureBox(depth)}</div>` : ''}
 <script type="application/json" data-ai-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
-</section>`;
+</aside>`;
   return { id: 'ai', title: 'Use your AI', html };
 }
 function detailSection(key, depth) {
@@ -577,54 +607,29 @@ function detailSection(key, depth) {
   return closed('more-detail', 'More detail: what to decide, and what it reports', `<div class="fast-grid"><div><span class="k">Decide</span><ol class="decide">${p.decide.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div><div><span class="k">Reporting items this step feeds</span><ul class="items" role="list">${p.items.map(itemChip).join('')}</ul>${hasConsort ? `<p class="small soft">${esc(detailNotes.consort)}</p>` : ''}<a class="more" href="${rel('reporting-guidelines/', depth)}">Which guideline fits ${icon.right}</a></div></div>`, plural(p.decide.length, 'decision', 'decisions'));
 }
 
-const routeStages = [
-  { id: 'define', title: 'Define the question', starts: ['team', 'question'] },
-  { id: 'plan', title: 'Plan the study', starts: ['study-design', 'protocol'] },
-  { id: 'research', title: 'Do the research', starts: ['data-gathering', 'search'] },
-  { id: 'report', title: 'Write, publish and share', starts: ['choose-journal', 'reporting'] },
-];
-function stagesFor(pw) {
-  const starts = routeStages.map((stage) => pw.steps.findIndex((step) => step.slug === stage.starts[pw === journey ? 0 : 1]));
-  if (starts[0] !== 0 || starts.some((start, i) => i > 0 && start <= starts[i - 1])) throw new Error('Invalid stage boundaries for ' + pw.base);
-  return routeStages.map((stage, i) => ({ ...stage, steps: pw.steps.slice(starts[i], starts[i + 1]), start: starts[i] }));
-}
 const taskTitle = (task) => task.t.replace(/\.$/, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*/g, '');
-function routeData(pws, depth, subtasks = false) {
-  const data = pws.map((pw) => ({
-    base: pw.base,
-    name: pw === journey ? 'Original study' : 'Systematic review',
-    href: rel(pw.base + '/', depth),
-    stages: stagesFor(pw).map(({ id, title, steps }) => ({
-      id, title,
-      steps: steps.map((step) => {
-        const key = pw.base + '/' + step.slug;
-        return {
-          key, title: step.title, href: rel(key + '/', depth),
-          ...(subtasks ? { subtasks: kit[key].subtasks.map(taskTitle) } : {}),
-        };
-      }),
-    })),
-  }));
-  return `<script type="application/json" data-route-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
-}
-function nextTaskCard(pw, depth) {
-  const first = pw.steps[0], key = pw.base + '/' + first.slug;
-  return `<section class="card black route-next" data-next-task aria-labelledby="route-next-h">
-  <div><h2 id="route-next-h" data-route-heading>Your next task</h2><strong data-route-task>${esc(taskTitle(kit[key].subtasks[0]))}</strong><p data-route-context>${esc(routeStages[0].title)} · ${esc(first.short)}</p></div>
-  <a class="pill" data-route-open href="${rel(key + '/', depth)}#sub-${kit[key].subtasks[0].id}"><span>Open task</span> ${icon.right}</a>
-</section>`;
-}
-function routeStageLabel(stage) {
-  return `<span class="route-stage-label"><strong>${esc(stage.title)}</strong><span class="tag t-todo" data-stage-status>To do</span></span><span class="track" aria-hidden="true"><i data-stage-track></i></span>`;
-}
-function routeOverviewStages(pw, depth) {
-  return `<section class="route-map" aria-labelledby="route-map-h"><h2 id="route-map-h">Your route</h2>
-  ${stagesFor(pw).map((stage) => `<details class="card route-stage" id="stage-${stage.id}" data-route-stage="${stage.id}" name="route-stages">
-  <summary>${routeStageLabel(stage)}</summary>
-  <div class="route-stage-body grid tiles">${stage.steps.map((step, i) => tileFor(pw, step, stage.start + i, depth)).join('')}</div>
-  </details>`).join('\n')}
-</section>`;
-}
+// ---------- v2 building blocks (the markup of design/preview-v2, with v- classes from assets/v2.css) ----------
+const vTitle = (title, sub = '', actions = '') => `<div class="v-row v-title"><div class="v-grow"><h1 class="v-h1">${esc(title)}</h1>${sub ? `<p data-v-sub>${sub}</p>` : ''}</div>${actions ? `<div class="v-actions">${actions}</div>` : ''}</div>`;
+const vSw = (name, opts, extra = '') => `<div class="v-sw v-n${opts.length}${extra ? ' ' + extra : ''}" role="group" aria-label="${esc(name)}" data-sw="${esc(name)}"><i class="v-gl" aria-hidden="true"></i>${opts.map(([v, l], i) => `<button type="button" data-sw-v="${esc(v)}" aria-pressed="${i === 0}"${i === 0 ? ' class="v-on"' : ''}>${esc(l)}</button>`).join('')}</div>`;
+const vTabs = (items) => `<nav class="v-tabs" aria-label="Views">${items.map(([href, label, on]) => `<a href="${href}"${on ? ' class="v-on" aria-current="page"' : ''}>${esc(label)}</a>`).join('')}</nav>`;
+const vStat = (cls, label, key, note) => `<div class="v-card v-stat ${cls}"><span>${label}</span><strong data-stat="${key}">0</strong><small data-stat-note="${key}">${note}</small></div>`;
+// Which steps feed which part of the paper (IMRaD), for the Paper screen. Targets are rough word counts.
+const PAPER = {
+  journey: [
+    { id: 'title', name: 'Title and abstract', src: 'Written last, at the writing step', steps: ['writing'], target: 270 },
+    { id: 'intro', name: 'Introduction', src: 'Question and literature', steps: ['research-question', 'literature-review'], target: 600 },
+    { id: 'methods', name: 'Methods', src: 'Design to data gathering', steps: ['study-design', 'sampling', 'data-collection-tools', 'analysis-plan', 'protocol', 'ethics', 'registration-pilot', 'data-gathering'], target: 1200 },
+    { id: 'results', name: 'Results', src: 'The analysis', steps: ['data-analysis'], target: 900 },
+    { id: 'discussion', name: 'Discussion', src: 'Interpretation', steps: ['interpretation'], target: 1000 },
+    { id: 'declarations', name: 'Declarations', src: 'Team, authorship and the AI-use log', steps: ['team'], target: 300 },
+  ],
+  'systematic-review': [
+    { id: 'intro', name: 'Introduction', src: 'The review question', steps: ['question'], target: 600 },
+    { id: 'methods', name: 'Methods', src: 'Protocol, search, extraction and bias', steps: ['protocol', 'search', 'extraction', 'risk-of-bias'], target: 1200 },
+    { id: 'results', name: 'Results', src: 'Screening, synthesis and certainty', steps: ['screening', 'synthesis', 'certainty'], target: 900 },
+    { id: 'discussion', name: 'Discussion and abstract', src: 'Reporting', steps: ['reporting'], target: 1000 },
+  ],
+};
 
 function stepPage(pw, i) {
   const s = pw.steps[i];
@@ -655,66 +660,71 @@ function stepPage(pw, i) {
   if (templatesFor[key]) S.templates = closed('templates', 'Is there a template for this?', templatesFor[key].map((t) => tplHtml(t, where, depth)).join('') + `<p class="small soft">All templates are on the <a href="${rel('templates/', depth)}">templates page</a>.</p>`, plural(templatesFor[key].length, 'template', 'templates'));
   S.ai = aiSection(pw, i, depth, where);
   const learning = [S.templates, S.example, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.detail, S.refs].filter(Boolean);
-  const stage = stagesFor(pw).find((group) => group.steps.includes(s));
-  const prev = pw.steps[i - 1], next = pw.steps[i + 1];
-  const route = rel(pw.base + '/', depth);
-  const pager = `<nav class="route-pager" aria-label="Step navigation">
-${prev ? `<a class="pill" data-route-prev href="${rel(pw.base + '/' + prev.slug + '/', depth)}">Previous</a>` : ''}
-    <a class="btn btn-dark" data-route-next href="${next ? rel(pw.base + '/' + next.slug + '/', depth) : route}"><span>${next ? 'Next step' : 'Back to your route'}</span>${icon.right}</a>
-  </nav>`;
-
-  const facts = (s.facts || []).filter((f) => f.k !== 'Output').map((f) => `<div class="fact"><span class="k">${esc(f.k)}</span><span class="v">${inline(f.v, depth, where)}</span></div>`).join('');
+  const ph = phaseOf(pw, i), next = pw.steps[i + 1];
+  const facts = (s.facts || []).filter((f) => f.k !== 'Output').map((f) => `<div class="v-tile"><small>${esc(f.k)}</small><b>${inline(f.v, depth, where)}</b></div>`).join('');
   const outFact = (s.facts || []).find((f) => f.k === 'Output');
   if (outFact && kit[key] && outFact.v !== kit[key].output.name) errors.push(`${key}: the Output fact "${outFact.v}" is not the step's output "${kit[key].output.name}"`);
-
-  const body = `
-<div class="wrap route-page">
-  <div class="page-head route-head">
-    <div class="route-step-meta"><a class="small soft" href="${route}">← Your route</a><div class="eyebrow">${esc(stage.title)}</div></div>
-    <h1>${esc(s.title)}</h1>
-    <p class="lede">${inline(s.summary, depth, where)}</p>
-  </div>
-  <article class="route-step" data-step-key="${key}" data-step-title="${esc(pw.name)}, step ${n}: ${esc(s.title)}">
-    <p class="route-skip callout" data-route-skip hidden><span data-route-skip-note></span> <a data-route-skip-link href="${route}">Continue on your route ${icon.right}</a></p>
-    ${S.subs.html}
-    ${pager}
-    ${closed('study-design', 'Study design', fitBox(pw, i, depth, where)).html}
-${pw.after && !next ? `<p><a class="more" href="${rel(pathFor(pw.after.href), depth)}">${esc(pw.after.label)} ${icon.right}</a></p>` : ''}
-    ${closed('learn', 'Learn this step', (facts ? `<div class="facts">${facts}</div>` : '') + learning.map((item) => item.html).join('\n')).html}
-${stepTools.sections.length ? closed('step-tools', 'Tools for this step', stepTools.sections.map((item) => item.html).join('\n')).html : ''}
-    ${closed('step-ai', 'AI prompts and log', S.ai.html).html}
-    <aside class="team-box card flat" data-team-step-box="${key}" data-team-title="step ${n} (${esc(s.title)})" hidden aria-label="Your team on this step"><div class="team-box-head"><span class="eyebrow">Your team</span><a class="small" data-team-link href="${rel('team/', depth)}">Open the team page</a></div><div data-team-box-body></div><p class="tool-status" data-team-status role="status"></p></aside>
-  </article>
-  ${routeData([pw], depth)}
+  // One plain row per teaching part, as in v2's "Learn this step" card; the content keeps its older look inside .legacy.
+  const learnRow = (item) => `<details id="${item.id}" class="v-learn"><summary>${esc(item.title)}${item.hint ? `<small class="hint">${esc(item.hint)}</small>` : ''}</summary><div class="legacy v-learn-body">${item.inner}</div></details>`;
+  const fitRow = { id: 'study-design', title: 'Does this step fit my study design?', inner: fitBox(pw, i, depth, where), hint: '' };
+  const toolRow = stepTools.sections.length ? { id: 'step-tools', title: 'Tools for this step', inner: stepTools.sections.map((item) => item.html).join('\n'), hint: plural(stepTools.sections.length, 'tool', 'tools') } : null;
+  const sub = `Step ${n} of ${no(pw, pw.steps.length - 1)}${ph ? ` · ${esc(ph.name)}` : ''} · <span data-step-sub-count>0 of ${kit[key].subtasks.length} done</span><span data-step-due></span>`;
+  const body = `<div class="v-frame v-step">
+${vTitle(s.title, sub, `<a class="v-pill" href="${rel(pw.base + '/', depth)}">← All steps</a><a class="v-pill" href="${rel('paper/', depth)}">${icon.doc}Open the paper ↗</a><a class="v-primary" data-next-href href="#subtasks">＋ Open my next subtask</a>`)}
+<p class="route-skip v-warn" data-route-skip hidden><span data-route-skip-note></span></p>
+<article class="v-split v-sp-step" data-step-key="${key}" data-step-title="${esc(pw.name)}, step ${n}: ${esc(s.title)}">
+<div class="v-main">
+${S.subs.html}
+${toolRow ? `<div class="v-card v-i3 v-mt v-toolcard"><h2>Tools for this step</h2>${learnRow(toolRow)}</div>` : ''}
+<div class="v-card v-i3 v-mt v-learncard" id="learn"><h2>Learn this step</h2>
+<p class="v-lede">${inline(s.summary, depth, where)}</p>
+${facts ? `<div class="v-grid v-n4 v-facts">${facts}</div>` : ''}
+${learning.map(learnRow).join('\n')}
+${learnRow(fitRow)}
+</div>
+${pw.after && !next ? `<p><a class="v-pill" href="${rel(pathFor(pw.after.href), depth)}">${esc(pw.after.label)} →</a></p>` : ''}
+<aside class="team-box card flat legacy" data-team-step-box="${key}" data-team-title="step ${n} (${esc(s.title)})" hidden aria-label="Your team on this step"><div class="team-box-head"><span class="eyebrow">Your team</span><a class="small" data-team-link href="${rel('team/', depth)}">Open the team page</a></div><div data-team-box-body></div><p class="tool-status" data-team-status role="status"></p></aside>
+</div>
+<div class="v-side" id="step-ai">${S.ai.html}</div>
+</article>
 </div>`;
-  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/ai-text.js', 'assets/ai.js', 'assets/tasks.js', 'assets/team.js', ...termScripts()] }));
+  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, app: true, scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/ai-text.js', 'assets/ai.js', 'assets/tasks.js', 'assets/team.js', ...termScripts()] }));
 }
 
-// ---------- pathway overview ----------
+// ---------- pathway overview: the v2 Steps screen (PC 3) ----------
+const v2Title = vTitle;
 const tileFor = (pw, s, i, depth) => {
-  const key = `${pw.base}/${s.slug}`, k = kit[key], ph = phaseOf(pw, i);
-  return `<a class="tile stepc" data-key="${key}" href="${rel(`${key}/`, depth)}"><span class="stepc-top"><span class="n">Step ${no(pw, i)}</span>${ph ? `<span class="tagp">${esc(ph.name)}</span>` : ''}</span><span class="stepc-text"><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span><span class="stepc-meter"><span class="ring" data-ring>0</span><span><span class="sm" data-sub-line>${k?.subtasks?.length || 0} subtasks</span><span class="stepc-status" data-step-status>Not started</span></span></span><span class="stepc-out"><span class="sm">Makes</span>${esc(k?.output?.name || '')}</span></a>`;
+  const key = `${pw.base}/${s.slug}`, k = kit[key], ph = phaseOf(pw, i), n = no(pw, i), count = k?.subtasks?.length || 0;
+  const find = [s.title, s.short, s.summary, k?.output?.name || ''].join(' ').toLowerCase().replace(/[*[\]"]/g, '');
+  return `<div class="v-card v-stepc tile" data-key="${key}" data-phase="${esc(ph ? ph.name : 'Review')}" data-find="${esc(find)}" data-order="${i}">
+<div class="v-row"><small>STEP ${n}</small><small class="v-tagp">● ${esc(ph ? ph.name : 'Review')}</small></div>
+<h2 class="v-ct">${esc(s.title)}</h2>
+<small data-owner-line>${count} subtasks · makes ${esc(k?.output?.name || '')}</small>
+<div class="v-meter"><span class="v-ring" data-ring>0</span><div><small data-sub-line>Subtask 0 of ${count}</small><h2 data-step-status>Not started</h2><span class="v-dots" data-dots aria-hidden="true">${'○'.repeat(count)}</span></div></div>
+<div class="v-fee"><div class="v-row"><span>Time used</span><span data-used>–</span></div><div class="v-track"><i data-used-bar></i></div><small data-used-note>Set your dates in the calendar</small></div>
+<div class="v-row"><div class="v-stack" data-owners></div><a class="v-pill v-tiny" href="${rel(`${key}/`, depth)}">Open step ↗</a></div>
+<button type="button" class="v-cover" data-drawer="${key}" aria-label="Step ${n} details: ${esc(s.title)}"></button>
+</div>`;
 };
 { let at = 1; for (const ph of phases) { if (ph.from !== at) errors.push(`Phase ${ph.name} should start at step ${at}`); at = ph.to + 1; } if (at !== journey.steps.length + 1) errors.push('Phases do not cover every journey step'); }
 function pathwayOverview(pw) {
   const depth = 1;
-  const other = pw === journey ? systematicReview : journey;
-  const body = `<div class="wrap route-page" data-route-path="${pw.base}">
-  <div class="page-head route-head">
-    <h1>${pw === journey ? 'Research journey' : 'Systematic review'}</h1>
-    <p class="lede">Pick up your next task, or open a stage to see what’s ahead.</p>
-  </div>
-  ${nextTaskCard(pw, depth)}
-  ${routeOverviewStages(pw, depth)}
-  ${closed('route-options', 'Study design and progress', `
-    <div class="fit-box fit-box-sm" data-fit-box><div class="fit-row">${fitSelect()}<p class="fit-sum small soft" data-fit-sum>Choose your design to tailor the route.</p></div></div>
-    <p><a class="more" href="${rel(other.base + '/', depth)}">${other === journey ? 'Original study route' : 'Systematic review route'} ${icon.right}</a></p>
-    <div class="progress" data-pw="${pw.base}" data-total="${pw.steps.length}"><div class="bar"><span></span></div><p class="progress-text small soft">Progress is saved in this browser.</p><button type="button" class="btn btn-ghost btn-sm" data-reset="${pw.base}" hidden>Reset progress</button></div>
-    <p class="small soft"><a href="${rel('where-am-i/', depth)}">Find where you are</a> · <a href="${rel('tools/timeline/', depth)}">Plan your dates</a></p>`).html}
-  ${pw.notes?.length ? closed('how-to-use', 'How do I use this route?', list(pw.notes, 'ticks prose', depth, pw.base)).html : ''}
-  ${routeData([pw], depth, true)}
+  const phaseNames = pw === journey ? phases.map((p) => p.name) : [];
+  const sub = `${pw.steps.length} steps${phaseNames.length ? ` in ${phaseNames.length} phases` : ''} · <span data-steps-done>0 done</span><span data-steps-design></span>`;
+  const body = `<div class="v-frame" data-steps-page="${pw.base}">
+${vTitle(pw === journey ? 'Steps' : 'Review steps', sub, `<button type="button" class="v-pill" data-export-steps>${icon.download}Export</button><a class="v-primary" data-next-href href="${rel(pw.base + '/' + pw.steps[0].slug + '/', depth)}">＋ Open my next subtask</a>`)}
+${vTabs(pathways.map((x) => [rel(x.base + '/', depth), x === journey ? 'Original study' : 'Systematic review', x === pw]))}
+<div class="v-row v-filt">
+<input type="search" aria-label="Search steps" placeholder="⌕  Search steps" data-steps-q autocomplete="off">
+${phaseNames.length ? vSw('Phase', [['All', 'All'], ...phaseNames.map((x) => [x, x])], 'v-ink') : ''}
+${fitSelectBare()}
+<select class="v-push" aria-label="Sort steps" data-steps-sort><option value="num">Step number</option><option value="due">Due soonest</option><option value="pct">Progress</option></select>
+</div>
+<div class="v-grid v-n3 v-cards">${pw.steps.map((s, i) => tileFor(pw, s, i, depth)).join('\n')}</div>
+<div class="v-empty" data-steps-empty hidden>No steps match this search. <button type="button" class="v-lnk" data-steps-clear>Clear search and filters</button></div>
+<div class="progress v-reset" data-pw="${pw.base}" data-total="${pw.steps.length}"><div class="bar"><span></span></div><p class="progress-text v-small">Progress is saved in this browser.</p><button type="button" class="v-pill v-tiny" data-reset="${pw.base}" hidden>Reset progress</button></div>
 </div>`;
-  write(pw.base, layout({ title: pw.name, depth, body, active: pw.active }));
+  write(pw.base, layout({ title: pw.name, depth, body, active: pw.active, app: true }));
 }
 
 // ---------- design pages ----------
@@ -1188,23 +1198,45 @@ function creditsPage() {
   write('credits', layout({ title: 'Credits', description: 'Open-source projects used or credited by researchsteps.', depth, body, active: 'library' }));
 }
 
-// ---------- home ----------
+// ---------- home: the v2 project home (PC 2), filled by assets/app.js from the work saved in this browser ----------
 function homePage() {
   const depth = 0;
-  const body = `<div class="wrap route-page" data-route-path="auto">
-  <div class="page-head route-head">
-    <h1>Do your research one step at a time.</h1>
-  </div>
-  ${nextTaskCard(journey, depth)}
-  <section class="route-map" aria-labelledby="route-map-h">
-    <div class="route-map-head"><h2 id="route-map-h">Your route</h2><span class="small soft" data-route-name>Original study</span></div>
-    ${routeStages.map((stage) => `<a class="tile route-stage" data-route-stage="${stage.id}" data-stage-link href="${rel('journey/', depth)}#stage-${stage.id}">${routeStageLabel(stage)}</a>`).join('\n')}
-  </section>
-  <div class="route-links"><a class="pill" href="${rel('systematic-review/', depth)}" data-route-switch>Systematic review route</a><a class="pill" href="${rel('library/', depth)}">Browse the Library</a></div>
-  <details class="block card flat fold"><summary><h2>See a worked example</h2></summary><div class="fold-body"><ul>${examples.map((ex) => `<li><a class="ex-card" href="${rel('examples/' + ex.slug + '/', depth)}">${esc(ex.title)}</a></li>`).join('')}</ul></div></details>
-  ${routeData(pathways, depth, true)}
+  const first = journey.steps[0], fkey = `journey/${first.slug}`, fsub = kit[fkey].subtasks[0];
+  const firstHref = `${rel(fkey + '/', depth)}#sub-${fsub.id}`;
+  const body = `<div class="v-frame" data-home>
+${vTitle('Your project', `<span data-home-date>Saved in this browser</span>`, `<a class="v-pill v-b v-due" href="${rel('calendar/', depth)}" data-home-due>${icon.clock}<span>Set your dates</span></a><a class="v-primary" data-next-href href="${firstHref}">＋ Open my next subtask</a>`)}
+<div class="v-grid v-stats v-n4">
+${vStat('v-black v-s0', 'Group progress', 'pct', 'of the steps you need')}
+${vStat('v-s1', 'Steps done', 'done', 'Next phase: ' + esc(phases[0].name))}
+${vStat('v-s2', 'Open subtasks', 'open', 'Across 0 steps')}
+${vStat('v-s3', 'AI uses logged', 'ai', 'Ready for your disclosure')}
+</div>
+<div class="v-split v-sp-home1">
+<div class="v-card v-i2">
+<div class="v-row v-wrap"><div><h2>This week</h2><p data-week-sub>Open a block to open the subtask</p></div>${vSw('Whose work', [['all', 'Everyone'], ['mine', 'Mine']])}</div>
+<div class="v-scroll"><div class="v-sch v-lanes" data-week></div></div>
+<p class="v-legend">▬ Done · ● In progress · ○ To do</p>
+</div>
+<div class="v-card v-black v-i3 v-stretch">
+<h2>Your next subtask</h2>
+<strong class="v-next" data-next-title>${esc(taskTitle(fsub))}</strong><p data-next-meta>Step ${no(journey, 0)} · ${esc(first.title)} · subtask 1 of ${kit[fkey].subtasks.length}</p>
+<div class="v-row v-mt"><span class="v-avatar v-s28" data-next-ini>Me</span><a class="v-pill" data-next-href href="${firstHref}">Open</a></div>
+<h2 class="v-mt">Later this week</h2>
+<div data-later><p class="v-small">Set your dates in the calendar to see what is due.</p></div>
+</div>
+</div>
+<div class="v-split v-sp-home2">
+<div class="v-card v-i4"><h2>Progress by phase</h2><p>${phases.length} phases, ${journey.steps.length} steps</p><strong data-stat="overall">0%</strong>
+${phases.map((p) => `<div class="v-pb" data-phase-row="${esc(p.name)}"><div class="v-row"><span>${esc(p.name)}</span><span class="v-sm" data-phase-pct>0%</span></div><div class="v-track"><i data-phase-bar></i></div></div>`).join('')}
+</div>
+<div class="v-card v-i5"><h2>Steps in progress</h2><p>Open a step to carry on</p><div data-active></div></div>
+<div class="v-card v-black v-i6"><h2>Your paper</h2><p data-paper-note>Grows from the work you write in each subtask</p>
+<div class="v-docprev" aria-hidden="true"><i class="v-h"></i><i></i><i></i><i class="v-s"></i><i></i><i class="v-s"></i><i></i></div>
+<a class="v-b v-pill" href="${rel('paper/', depth)}">Open the paper ↗</a>
+</div>
+</div>
 </div>`;
-  write('', layout({ title: '', description: site.description, depth, body }));
+  write('', layout({ title: '', description: site.description, depth, body, app: true }));
 }
 
 // ---------- worked examples ----------
@@ -1466,11 +1498,32 @@ function progressPage() {
   const depth = 1;
   const stepList = (pw) => `<h3>${esc(pw.name)}</h3><ol class="prog-list">${pw.steps.map((st, i) => `<li data-pkey="${pw.base}/${st.slug}"><a href="${rel(`${pw.base}/${st.slug}/`, depth)}"><span class="n">${no(pw, i)}</span>${esc(st.title)}</a><span class="st">Not started</span></li>`).join('')}</ol>`;
   const testList = `<ol class="prog-list">${designs.filter((d) => selfTests[d.slug]).map((d) => `<li data-tkey="designs/${d.slug}"><a href="${rel(`designs/${d.slug}/`, depth)}#self-test">${esc(d.name)}</a><span class="st">Not tried</span></li>`).join('')}${practice.map((p) => `<li data-tkey="practice/${p.id}"><a href="${rel('practice/', depth)}#${p.id}">${esc(p.title)}</a><span class="st">Not tried</span></li>`).join('')}</ol>`;
-  const body = `
-<div class="wrap progress-page">
+  const v2top = `<div class="v-frame" data-progress-v2>
+${vTitle('Progress', 'How the group\'s time turns into finished work', `<button type="button" class="v-primary" data-export-csv>${icon.download}Export CSV</button>`)}
+<div class="v-row v-wrap">${vSw('Measure', [['subs', 'Subtasks done'], ['words', 'Words written']])}${vSw('Weeks', [['12', '12 weeks'], ['6', '6 weeks']])}</div>
+<div class="v-grid v-stats v-n4">
+${vStat('v-black v-s0', 'Subtasks done', 'ticks', 'All time')}
+${vStat('v-s1', 'Best week', 'best', 'No ticks with a date yet')}
+${vStat('v-s2', 'Latest week', 'latest', 'Most recent week')}
+${vStat('v-s3', 'Per person', 'per', 'A week, on average')}
+</div>
+<p class="v-warn" data-no-dates hidden><b>The weekly charts start from today.</b>Ticks made before this version have no date, so they count in the totals but not in the weeks.</p>
+<div class="v-split v-sp-prog">
+<div class="v-card v-i2"><h2 data-chart-name>Subtasks done</h2><p>Weekly trend · dashed line shows the plan</p>
+<div class="v-chart"><div class="v-scale" data-scale></div><svg viewBox="0 0 800 240" preserveAspectRatio="none" aria-hidden="true"><path class="v-area" data-area d="M0 240"></path><path class="v-trace" pathLength="1" data-line d="M0 240"></path><path class="v-plan2" data-plan-line d="M0 240"></path></svg><div class="v-dates" data-dates></div></div>
+</div>
+<div class="v-card v-i3"><h2>By week</h2><p>Tab to a bar to read it</p>
+<div class="v-chart v-bars"><div class="v-scale" data-scale2></div><div class="v-barsrow" data-bars></div></div>
+</div>
+</div>
+<div class="v-card v-i4"><h2>Time used vs work done, by step</h2><p>When time runs ahead of work, the step needs help</p>
+<div class="v-tbl v-prog"><div class="v-tr v-th"><span>Step</span><span>Phase</span><span>Work done</span><span>Time used</span><span>Due</span><span class="v-r">Left</span></div><div data-prog-rows></div></div>
+</div>
+</div>`;
+  const body = `${v2top}
+<div class="wrap progress-page legacy">
   <div class="page-head">
-    <h1>Progress</h1>
-    <p class="lede">Steps, tasks and self-tests saved in this browser.</p>
+    <h2>Saved work, AI review and self-tests</h2>
     ${qhelp('When does a step count as done?', '<p>A step counts as done when every task is ticked. Self-tests count as passed at three in four.</p>')}
   </div>
   <div data-progress>
@@ -1509,7 +1562,77 @@ function progressPage() {
 </div>`;
   const pdata = pathways.map((pw) => ({ name: pw.name, steps: pw.steps.map((st, i) => { const key = `${pw.base}/${st.slug}`; return { key, n: no(pw, i), title: st.title, output: kit[key]?.output?.name || '', subs: (kit[key]?.subtasks || []).map((x) => ({ id: x.id, t: x.t.replace(/[*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1') })) }; }) }));
   const withData = body.replace(/<\/div>\s*$/, `  <script type="application/json" data-project-data>${JSON.stringify(pdata).replace(/</g, '\\u003c')}</script>\n</div>`);
-  write('progress', layout({ title: 'My progress', description: 'Your steps, subtasks and saved work, with Google Drive save and load.', depth, body: withData, active: 'progress', scripts: ['assets/learn.js', 'assets/config.js', 'assets/drive.js', 'assets/ai-text.js', 'assets/ai.js'] }));
+  write('progress', layout({ title: 'My progress', description: 'Your steps, subtasks and saved work, with Google Drive save and load.', depth, body: withData, active: 'progress', app: true, scripts: ['assets/learn.js', 'assets/config.js', 'assets/drive.js', 'assets/ai-text.js', 'assets/ai.js'] }));
+}
+
+// ---------- Calendar (v2 PC 5 and 5b): month view, deadlines, the drag timeline; dates from the plan ----------
+function calendarPage() {
+  const depth = 1;
+  const body = `<div class="v-frame" data-calendar>
+${vTitle('Calendar', 'Deadlines, meetings, supervisor reviews and data days', `<button type="button" class="v-pill" data-export-ics hidden>${icon.download}Export timeline</button><button type="button" class="v-primary" data-add-event>＋ Add event</button>`)}
+<nav class="v-tabs" aria-label="Calendar views"><a href="#month" data-cal-tab="month" class="v-on" aria-current="page">Calendar</a><a href="#timeline" data-cal-tab="timeline">Timeline</a></nav>
+<form class="v-card v-i1 v-datesbar" data-dates-form id="dates" novalidate>
+<div class="v-row v-wrap"><div><h2>Your dates</h2><p data-plan-state>No dates yet</p></div>
+<div class="v-row v-wrap v-datesfields"><label class="v-lab-in">Pathway<select name="pw">${pathways.map((pw) => `<option value="${pw.base}">${pw === journey ? 'Original study' : 'Systematic review'}</option>`).join('')}</select></label><label class="v-lab-in">Start<input type="date" name="start"></label><label class="v-lab-in">When do you want to submit?<input type="date" name="end"></label><button type="submit" class="v-primary">Plan my steps</button></div></div>
+<p class="v-sm" data-dates-err aria-live="polite"></p>
+</form>
+<div data-cal-view="month" id="month">
+<div class="v-split v-sp-cal">
+<div class="v-card v-i1">
+<div class="v-row v-wrap"><h2 class="v-m0" data-month-label>Month</h2><div class="v-row v-wrap"><div class="v-row v-tight"><button type="button" class="v-pill v-round" data-cal-prev aria-label="Previous month">‹</button><button type="button" class="v-pill" data-cal-today>Today</button><button type="button" class="v-pill v-round" data-cal-next aria-label="Next month">›</button></div>${vSw('Kind', [['All', 'All'], ['Deadline', 'Deadline'], ['Meeting', 'Meeting'], ['Supervisor', 'Supervisor'], ['Data', 'Data']])}</div></div>
+<div class="v-days" data-days></div>
+</div>
+<div>
+<div class="v-card v-i2"><h2 data-day-title>Today</h2><p data-day-sub></p><div data-day-list></div></div>
+<div class="v-br"></div>
+<div class="v-card v-black v-i3 v-dl"><h2>Deadlines ahead</h2><p>Steps and submissions</p><div data-deadlines></div></div>
+</div>
+</div>
+</div>
+<div data-cal-view="timeline" id="timeline" hidden>
+<div class="v-row v-filt">${vSw('Timeline steps', [['all', 'All steps'], ['mine', 'Mine']], 'v-ink')}<span class="v-push">${vSw('Timeline view', [['timeline', 'Timeline'], ['agenda', 'Agenda']])}</span></div>
+<div class="v-split v-sp-tl">
+<div class="v-card v-i1">
+<div class="v-row v-wrap"><div><h2>Steps on the calendar</h2><p>Drag a step to move it. Steps that follow move too. Arrow keys move one week.</p></div></div>
+<div class="v-scroll"><div class="v-sch v-tlsch" data-tl></div></div>
+<div data-tl-agenda hidden></div>
+<p class="v-legend">▬ Done · ● In progress · ○ Planned · → Follows</p>
+</div>
+<div>
+<div class="v-card v-i2"><h2>This week in numbers</h2><p data-week-range></p>
+<div class="v-grid v-summary v-n2"><div class="v-tile">Steps this week<h2 data-tl-num="steps">0</h2></div><div class="v-tile">Subtasks due<h2 data-tl-num="subs">0</h2></div><div class="v-tile">Events<h2 data-tl-num="events">0</h2></div><div class="v-tile">AI uses<h2 data-tl-num="ai">0</h2></div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<dialog class="task-dialog v" id="add-event" data-event-dialog aria-labelledby="event-h"><div class="task-dialog-main v-dlg">
+<div class="v-row v-dh"><h2 id="event-h">Add event</h2><button type="button" class="v-round" data-event-close aria-label="Close">${icon.close}</button></div>
+<form class="v-form1" novalidate><label>Title<input name="t" placeholder="Team meeting" autocomplete="off"></label><label>Date<input type="date" name="date"></label><label>Kind<select name="kind"><option>Meeting</option><option>Deadline</option><option>Supervisor</option><option>Data</option></select></label>
+<div class="v-form2 v-m0"><label>From<input type="time" name="from"></label><label>To<input type="time" name="to"></label></div>
+<p class="v-sm" data-event-err aria-live="polite"></p><button type="submit" class="v-primary">Save event</button></form>
+</div></dialog>`;
+  write('calendar', layout({ title: 'Calendar', description: 'Your step deadlines, meetings and the drag timeline, from your start and submit dates.', depth, body, active: 'calendar', app: true }));
+}
+
+// ---------- Paper (v2 PC 7): the paper grows from the work written in each subtask ----------
+function paperPage() {
+  const depth = 1;
+  const body = `<div class="v-frame" data-paper>
+${vTitle('Paper', 'Written in your subtasks · organised here · IMRaD with your reporting guideline', `<button type="button" class="v-pill" data-copy-section>${icon.download}Copy section for the Doc</button><button type="button" class="v-primary" data-paper-download>${icon.doc}Download for Google Docs</button>`)}
+<div class="v-card v-black v-i1 v-gdoc"><div class="v-row v-wrap"><div class="v-row v-start"><span class="v-gicon">${icon.doc}</span><div><h2 class="v-m0" data-paper-title>Your project · manuscript</h2><small>Draft from your subtasks · saved in this browser</small></div></div><div class="v-row"><span class="v-sm" data-paper-sync></span></div></div></div>
+<div class="v-split v-sp-paper">
+<div class="v-card v-i2"><h2>Sections</h2><p>Status and word counts come from the work in your subtasks. Pick a section to see what goes in it.</p><div data-secs></div></div>
+<div>
+<div class="v-card v-i3"><div class="v-row"><h2 class="v-m0" data-sec-name>Section</h2></div><p>What goes in, from your subtasks</p><div data-sec-items></div></div>
+<div class="v-br"></div>
+<div class="v-card v-i4"><h2>Reporting checklist</h2><p data-check-sum></p><div class="v-track"><i data-check-bar></i></div><div data-checks></div></div>
+<div class="v-br"></div>
+<div class="v-card v-i5"><h2>AI-use disclosure</h2><p>Drafted from your AI-use log (<span data-log-count>0</span> entries)</p><p class="v-disc" data-disclosure></p><button type="button" class="v-pill" data-copy-disc>Copy the statement</button></div>
+</div>
+</div>
+</div>`;
+  write('paper', layout({ title: 'Paper', description: 'Your paper, section by section, from the work written in each subtask.', depth, body, active: 'paper', app: true, scripts: ['assets/ai-text.js'] }));
 }
 
 // ---------- library: one page that leads to everything you read rather than do ----------
@@ -1579,6 +1702,16 @@ const termData = glossary.filter((g) => !SKIP_TERMS.has(g.t)).map((g) => ({ n: t
       data.fit[d.slug][pw.base] = m;
     }
   }
+  // Step facts the v2 screens share: number, title, phase, timeline weight, output and subtask titles, in pathway order.
+  data.order = {}; data.steps = {}; data.paper = PAPER;
+  for (const pw of pathways) {
+    data.order[pw.base] = pw.steps.map((st) => `${pw.base}/${st.slug}`);
+    pw.steps.forEach((st, i) => {
+      const key = `${pw.base}/${st.slug}`, ph = phaseOf(pw, i);
+      data.steps[key] = { pw: pw.base, n: no(pw, i), t: st.title, s: st.short, ph: ph ? ph.name : 'Review', w: timelineWeights[pw.base]?.[st.slug] || 1, out: kit[key].output.name, st: kit[key].subtasks.map(taskTitle), items: (detailSteps[key]?.items || []).map((it) => `${it.g}${it.n !== '' ? ' ' + it.n : ''}: ${it.t}`) };
+    });
+  }
+  data.pwName = Object.fromEntries(pathways.map((pw) => [pw.base, pw === journey ? 'Original study' : 'Systematic review']));
   writeFileSync(join(out, 'assets', 'fit-data.js'), `window.RS_FIT = ${JSON.stringify(data).replace(/</g, '\\u003c')};\n`);
 }
 writeFileSync(join(out, 'assets', 'terms-data.js'), `window.RS_TERMS = ${JSON.stringify(termData).replace(/</g, '\\u003c')};\n`);
@@ -1599,6 +1732,8 @@ function buildAll() {
   creditsPage();
   templatesPage();
   libraryPage();
+  calendarPage();
+  paperPage();
   practicePage();
   progressPage();
   whereAmIPage();
