@@ -246,121 +246,97 @@
     });
   }
 
-  var stepPage = $('[data-step-key]');
-  var homeScript = $('[data-home-data]'), homeData = homeScript ? JSON.parse(homeScript.textContent) : [];
-  function ownersOf(key) {
-    var mine = (store.get('sub', {}) || {})[key] || {}, seen = [];
-    Object.keys(mine).forEach(function (id) { var o = mine[id] && (mine[id].o || '').trim(); if (o && seen.indexOf(o) < 0) seen.push(o); });
-    return seen;
+  var routeScript = $('[data-route-data]'), routes = routeScript ? JSON.parse(routeScript.textContent) : [];
+  var routePage = $('[data-route-path]'), routeCard = $('[data-next-task]');
+  var stepPage = $('[data-step-key]'), stepNav = $('[data-route-next]');
+  function routeSteps(route) {
+    return route.stages.reduce(function (steps, stage) { return steps.concat(stage.steps); }, []);
   }
-  function initials(name) { return name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w[0]; }).join('').toUpperCase(); }
-  function avatars(box, names) {
-    box.textContent = '';
-    names.slice(0, 3).forEach(function (n, i) { var a = document.createElement('span'); a.className = 'avatar s28 av' + i; a.textContent = initials(n); a.title = n; box.appendChild(a); });
-  }
-  function statusOf(key) { var f = fraction(key); return notNeeded(key) ? 'Not needed for you' : f >= 1 ? 'Done' : f > 0 ? 'In progress' : 'Not started'; }
-  // The pathway a person is on: their design's pathway, else the one they last opened, else the one with saved work.
-  function activePath() {
-    if (!homeData.length) return null;
-    var design = store.get('design', null), last = store.get('last', null), saved = store.get('sub', {}) || {};
-    var base = design && window.RS_FIT && window.RS_FIT.home[design.slug];
-    if (!base && last && last.key) base = last.key.split('/')[0];
-    if (!base) base = (homeData.find(function (p) { return Object.keys(saved).some(function (k) { return k.indexOf(p.base + '/') === 0; }); }) || {}).base;
-    return homeData.find(function (p) { return p.base === base; }) || homeData[0];
-  }
-  function link(href, text, small) {
-    var a = document.createElement('a'); a.className = 'upcoming'; a.href = href; a.textContent = text;
-    var sm = document.createElement('span'); sm.className = 'sm'; sm.textContent = small; a.appendChild(sm);
-    return a;
-  }
-  function paintHome() {
-    var home = $('[data-home]'); if (!home) return;
-    var path = activePath(), steps = path.steps.filter(function (s) { return !notNeeded(s.key); });
-    var saved = store.get('sub', {}) || {};
-    var done = steps.filter(function (s) { return isDone(s.key); }).length;
-    var sum = steps.reduce(function (t, s) { return t + fraction(s.key); }, 0), pct = steps.length ? Math.round(100 * sum / steps.length) : 0;
-    var started = steps.filter(function (s) { var f = fraction(s.key); return f > 0 && f < 1; });
-    var open = started.reduce(function (t, s) { var c = subCount(s.key); return t + c[1] - c[0]; }, 0);
-    var log = store.get('ailog', {}) || {}, ai = Object.keys(log).reduce(function (t, k) { return t + ((log[k] || []).length || 0); }, 0);
-    var team = (store.get('teams', {}) || {})[store.get('team.active', '')];
-    var title = $('h1', home), name = team && (team.project || team.name);
-    if (name && title.getAttribute('aria-label') !== name) { title.textContent = name; title.setAttribute('aria-label', name); }
-    $('[data-home-date]').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + path.name + (designName() ? ', ' + designName() : '');
-    function set(k, v, note) { $('[data-home-stat="' + k + '"]').textContent = v; if (note !== undefined) $('[data-home-note="' + k + '"]').textContent = note; }
-    var nextStep = steps.find(function (s) { return !isDone(s.key); });
-    set('pct', pct + '%');
-    set('done', done + ' / ' + steps.length, nextStep ? 'Next phase: ' + (nextStep.phase || path.name) : 'Every step is done');
-    set('open', open, 'Across ' + started.length + (started.length === 1 ? ' step' : ' steps'));
-    set('ai', ai);
-    // the next unticked subtask, then the three after it
-    var queue = [];
-    steps.forEach(function (s) { if (isDone(s.key)) return; s.subs.forEach(function (x, i) { var m = (saved[s.key] || {})[x.id]; if (!(m && m.d)) queue.push({ s: s, x: x, i: i }); }); });
-    var nx = queue[0], btn = $('[data-home-next-open]'), top = $('[data-home-open-next]'), at = $('[data-home-at] span');
-    if (nx) {
-      $('[data-home-next]').textContent = nx.x.t;
-      $('[data-home-next-meta]').textContent = 'Step ' + nx.s.n + ' · ' + nx.s.title + ' · subtask ' + (nx.i + 1) + ' of ' + nx.s.subs.length;
-      btn.href = top.href = nx.s.href + '#sub-' + nx.x.id; btn.textContent = 'Open'; top.textContent = 'Open next subtask';
-      at.textContent = 'Step ' + nx.s.n + ' · ' + statusOf(nx.s.key).toLowerCase();
-    } else {
-      $('[data-home-next]').textContent = 'Every subtask is done.';
-      $('[data-home-next-meta]').textContent = path.name;
-      btn.href = top.href = path.href; btn.textContent = 'Review steps'; top.textContent = 'Review steps';
-      at.textContent = 'All steps done';
+  function requiredStep(step) { return !notNeeded(step.key); }
+  function unfinishedStep(step) { return requiredStep(step) && !isDone(step.key); }
+  function paintRoute() {
+    if (!routes.length) return;
+    if (stepPage) {
+      var key = stepPage.getAttribute('data-step-key');
+      var route = routes.find(function (item) { return key.indexOf(item.base + '/') === 0; });
+      var steps = routeSteps(route), i = steps.findIndex(function (step) { return step.key === key; });
+      var next = steps.slice(i + 1).find(unfinishedStep);
+      var earlier = !next && !unfinishedStep(steps[i]) && steps.slice(0, i).find(unfinishedStep);
+      var prev = $('[data-route-prev]');
+      if (prev) {
+        var previous = steps.slice(0, i).reverse().find(requiredStep);
+        prev.hidden = !previous;
+        if (previous) prev.href = previous.href;
+      }
+      stepNav.href = next ? next.href : earlier ? earlier.href : route.href;
+      $('span', stepNav).textContent = next ? 'Next step' : earlier ? 'Finish earlier work' : 'Back to your route';
+      var status = $('[data-route-skip]');
+      status.hidden = !notNeeded(key);
+      if (!status.hidden) {
+        $('[data-route-skip-note]', status).textContent = fitFor(key)[0] === 'skip'
+          ? 'Your study design can skip this step.' : 'This step is optional for your study design.';
+        $('[data-route-skip-link]', status).href = stepNav.href;
+      }
+      return;
     }
-    var later = $('[data-home-later]'); later.textContent = '';
-    queue.slice(1, 4).forEach(function (q) { later.appendChild(link(q.s.href + '#sub-' + q.x.id, q.x.t, 'Step ' + q.s.n + ' · ' + q.s.title)); });
-    if (!later.children.length) { var p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing else waiting.'; later.appendChild(p); }
-    var act = $('[data-home-active]'), list = started.length ? started : (nextStep ? [nextStep] : []);
-    act.textContent = '';
-    list.slice(0, 5).forEach(function (s) { act.appendChild(link(s.href, 'Step ' + s.n + ' · ' + s.title, statusOf(s.key) + ' · ' + Math.round(fraction(s.key) * 100) + '% done')); });
-    $('[data-home-overall]').textContent = pct + '%';
-    $$('[data-home-phase]').forEach(function (row) {
-      var mine = homeData[0].steps.filter(function (s) { return s.phase === row.getAttribute('data-home-phase') && !notNeeded(s.key); });
-      var f = mine.length ? Math.round(100 * mine.reduce(function (t, s) { return t + fraction(s.key); }, 0) / mine.length) : 0;
-      $('[data-home-phase-pct]', row).textContent = f + '%';
-      $('[data-home-phase-bar]', row).style.width = f + '%';
+
+    var requested = routePage.getAttribute('data-route-path');
+    var design = store.get('design', null), last = store.get('last', null);
+    var savedWork = store.get('sub', {}) || {};
+    var fitPath = design && window.RS_FIT.home[design.slug];
+    var lastPath = last && last.key && last.key.split('/')[0];
+    if (!lastPath && last && typeof last.href === 'string') {
+      var match = last.href.match(/\/(journey|systematic-review)\/[^/]+\/?(?:index\.html)?(?:[?#].*)?$/);
+      if (match) lastPath = match[1];
+    }
+    var selected = requested;
+    if (requested === 'auto') {
+      selected = fitPath || lastPath;
+      if (!selected) {
+        var savedRoute = routes.find(function (item) {
+          return Object.keys(savedWork).some(function (key) { return key.indexOf(item.base + '/') === 0; });
+        });
+        if (savedRoute) selected = savedRoute.base;
+      }
+    }
+    var active = routes.find(function (item) { return item.base === selected; }) || routes[0];
+    var stage = active.stages.find(function (group) { return group.steps.some(unfinishedStep); });
+    var current = stage && stage.steps.find(unfinishedStep), open = $('[data-route-open]', routeCard);
+    $('[data-route-heading]', routeCard).textContent = current ? 'Your next task' : 'Route complete';
+    if (current) {
+      var saved = savedWork[current.key] || {};
+      var ids = subIds(current.key);
+      var index = ids.findIndex(function (id) { return !saved[id] || !saved[id].d; });
+      $('[data-route-task]', routeCard).textContent = current.subtasks[index];
+      $('[data-route-context]', routeCard).textContent = stage.title + ' · ' + current.title;
+      open.href = current.href + '#sub-' + ids[index];
+      $('span', open).textContent = 'Open task';
+    } else {
+      $('[data-route-task]', routeCard).textContent = 'You’ve finished the tasks on your route.';
+      $('[data-route-context]', routeCard).textContent = active.name;
+      open.href = active.href + '#stage-report';
+      $('span', open).textContent = 'Review route';
+    }
+    var name = $('[data-route-name]', routePage), switchRoute = $('[data-route-switch]', routePage);
+    if (name) name.textContent = active.name;
+    if (switchRoute) {
+      var other = routes.find(function (item) { return item !== active; });
+      switchRoute.href = other.href;
+      switchRoute.textContent = other.name + ' route';
+    }
+    active.stages.forEach(function (group) {
+      var tile = $('[data-route-stage="' + group.id + '"]', routePage), badge = $('[data-stage-status]', tile);
+      var required = group.steps.filter(requiredStep);
+      var amount = required.reduce(function (sum, step) { return sum + fraction(step.key); }, 0);
+      var done = required.length && amount === required.length;
+      var doing = !done && (amount > 0 || group === stage);
+      tile.classList.toggle('route-current', group === stage);
+      badge.className = 'tag ' + (done ? 't-ok' : doing ? 't-doing' : 't-todo');
+      badge.textContent = !required.length ? 'Not needed' : done ? 'Done' : group === stage ? 'Up next' : doing ? 'In progress' : 'To do';
+      $('[data-stage-track]', tile).style.width = (required.length ? amount / required.length * 100 : 0) + '%';
+      if (tile.hasAttribute('data-stage-link')) tile.href = active.href + '#stage-' + group.id;
     });
   }
-  // The Steps screen: search, phase filter, and the black card for the step you are on.
-  var stepsPage = $('[data-steps-page]');
-  function paintSteps() {
-    if (!stepsPage) return;
-    var q = (($('[data-steps-q]') || {}).value || '').trim().toLowerCase();
-    var on = $('[data-steps-phase][aria-pressed="true"]'), phase = on ? on.getAttribute('data-steps-phase') : 'All';
-    var cards = $$('.tile[data-key]', stepsPage), shown = 0, current = null;
-    cards.forEach(function (c) {
-      var k = c.getAttribute('data-key');
-      var hit = (!q || c.getAttribute('data-find').indexOf(q) >= 0) && (phase === 'All' || c.getAttribute('data-phase') === phase);
-      c.hidden = !hit; if (hit) shown++;
-      if (!current && !isDone(k) && !notNeeded(k)) current = c;
-    });
-    cards.forEach(function (c) { c.classList.toggle('black', c === current); });
-    $('[data-steps-empty]').hidden = shown > 0;
-    var keys = cards.map(function (c) { return c.getAttribute('data-key'); }).filter(function (k) { return !notNeeded(k); });
-    $('[data-steps-done]').textContent = keys.filter(isDone).length + ' done';
-    $('[data-steps-design]').textContent = designName() ? ' · trimmed for ' + designName().toLowerCase() : '';
-  }
-  if (stepsPage) {
-    var sq = $('[data-steps-q]');
-    sq.addEventListener('input', paintSteps);
-    $$('[data-steps-phase]').forEach(function (b) { b.addEventListener('click', function () { $$('[data-steps-phase]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); paintSteps(); }); });
-    $('[data-steps-clear]').addEventListener('click', function () { sq.value = ''; $$('[data-steps-phase]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-steps-phase') === 'All')); }); paintSteps(); });
-  }
-  function paintStepHead() {
-    if (!stepPage) return;
-    var key = stepPage.getAttribute('data-step-key'), c = subCount(key), n = $('[data-step-sub-count]');
-    if (n) n.textContent = c[0] + ' of ' + c[1] + ' done';
-    var status = $('[data-route-skip]');
-    if (!status) return;
-    status.hidden = !notNeeded(key);
-    if (!status.hidden) $('[data-route-skip-note]', status).textContent = fitFor(key)[0] === 'skip' ? 'Your study design can skip this step.' : 'This step is optional for your study design.';
-  }
-  // The Steps count in the top bar: steps started but not finished.
-  function paintNavCount() {
-    var keys = Object.keys(store.get('sub', {}) || {}).filter(function (k) { var f = fraction(k); return f > 0 && f < 1 && !notNeeded(k); });
-    $$('[data-steps-cnt]').forEach(function (c) { c.textContent = keys.length; c.hidden = !keys.length; });
-  }
-  function paintRoute() { paintHome(); paintSteps(); paintStepHead(); paintNavCount(); }
 
   function paintProgress() {
     paintFitMarks();
@@ -370,10 +346,7 @@
       var ring = $('[data-ring]', t), line = $('[data-sub-line]', t), st = $('[data-step-status]', t), pct = Math.round(f * 100);
       if (ring) { ring.textContent = pct; ring.setAttribute('data-pct', String(Math.round(pct / 5) * 5)); }
       if (line) line.textContent = c[0] + ' of ' + c[1] + ' subtasks';
-      if (st) st.textContent = statusOf(k);
-      var dots = $('[data-dots]', t); if (dots) dots.textContent = new Array(c[0] + 1).join('●') + new Array(c[1] - c[0] + 1).join('○');
-      var own = $('[data-owners]', t), names = ownersOf(k); if (own) avatars(own, names);
-      var ol = $('[data-owner-line]', t); if (ol && names.length) ol.textContent = 'Owner · ' + names.join(', ');
+      if (st) st.textContent = notNeeded(k) ? 'Not needed for you' : f >= 1 ? 'Done' : f > 0 ? 'In progress' : 'Not started';
     });
     $$('.progress[data-pw]').forEach(function (p) {
       var pw = p.getAttribute('data-pw');

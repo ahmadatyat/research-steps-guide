@@ -106,7 +106,6 @@ const icon = {
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   route: ic('M6 16.5a2.5 2.5 0 1 0 .1 0M18 2.5a2.5 2.5 0 1 0 .1 0M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5'),
   layers: ic('M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5'),
-  clock: ic('M12 3a9 9 0 1 0 .01 0M12 7v5l3 2'),
   calendar: ic('M4 6h16v15H4zM4 10h16M8 3v5M16 3v5'),
   paper: ic('M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6'),
   help: ic('M12 3a9 9 0 1 0 .01 0M9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1v1.5M12 17h.01'),
@@ -166,7 +165,7 @@ function layout({ title, description, depth, body, active = '', scripts = [] }) 
     const content = `${icon[glyph]}<span class="nl">${label}</span>`;
     return href === null
       ? `<button type="button" data-tip="${label} · unavailable" disabled>${content}<span class="sr"> unavailable</span></button>`
-      : `<a href="${L(href)}"${cur(key)} data-tip="${label}" data-nav="${key}">${content}${key === 'steps' ? '<span class="cnt" data-steps-cnt hidden></span>' : ''}</a>`;
+      : `<a href="${L(href)}"${cur(key)} data-tip="${label}" data-nav="${key}">${content}</a>`;
   };
   const fullTitle = title ? `${title} | ${site.name}` : `${site.name} ${site.tagline}`;
   return `<!doctype html>
@@ -189,7 +188,7 @@ function layout({ title, description, depth, body, active = '', scripts = [] }) 
 <a class="skip" href="#main">Skip to content</a>
 <header class="topbar">
   <div class="wrap topbar-row">
-    <a class="brand" href="${L('')}" aria-label="${esc(site.wordmark)} home"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">${esc(site.wordmark)}<small>From an idea to a paper, as a team</small></span></a>
+    <a class="brand" href="${L('')}" aria-label="${esc(site.wordmark)} home"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">${esc(site.wordmark)}<small>Research guide</small></span></a>
     <nav class="nav" id="site-nav" data-nav-bar aria-label="Main">
       <i class="gl" aria-hidden="true"></i>
       ${navItems.map(navItem).join('\n      ')}
@@ -543,7 +542,8 @@ function aiSection(pw, i, depth, where) {
   const kindOpts = Object.entries(aiText.KINDS).map(([v, l]) => `<option value="${v}"${v === data.kind ? ' selected' : ''}>${esc(l)}</option>`).join('');
   const html = `<section class="block card ai-box" id="ai" data-ai="${key}" aria-labelledby="ai-h">
 <div class="subs-head"><div><span class="k">Works with Claude, ChatGPT or Gemini</span><h2 id="ai-h">Use your AI</h2></div><span class="subs-count">${prompts.length} prompts</span></div>
-<p class="small soft">Pick a prompt, copy it, and paste it into a new chat.</p>
+<div class="ai-rules" aria-label="AI at this step">${col('AI may help with', a.may, 'may')}${col('You must check', a.check, 'check')}${col('Never', a.never, 'never')}</div>
+<p class="small ai-where"><strong>Where to say you used it:</strong> ${esc(a.disclose)}</p>
 ${peer}
 <div class="ai-pick">${aiToolSelect()}<label class="f ai-prompt-sel"><span>Prompt</span><select data-ai-prompt>${opts}</select></label></div>
 <div class="ai-chips">${chips}</div>
@@ -552,7 +552,6 @@ ${peer}
 ${privacyHtml()}
 <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-ai-copy data-ai-copy-label>Copy for Claude</button></div>
 <p class="tool-status" data-ai-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Prompt to copy"></textarea></div>
-${qhelp('What may AI do at this step?', `<div class="ai-rules" aria-label="AI at this step">${col('AI may help with', a.may, 'may')}${col('You must check', a.check, 'check')}${col('Never', a.never, 'never')}</div><p class="small ai-where"><strong>Where to say you used it:</strong> ${esc(a.disclose)}</p>`)}
 ${qhelp('Why is there no "Open in" button?', '<p>A link that opens an AI chat with the prompt already typed only works for some AIs, and none of them could be tested here. Copy works with every AI: press Copy, open a new chat, paste.</p>')}
 <h3 class="ai-log-h">AI use log</h3>
 <p class="small soft">Write down each time an AI helped on this step. Journals ask for the tool, version, date and what it did; for analysis, also the full prompt.</p>
@@ -578,7 +577,54 @@ function detailSection(key, depth) {
   return closed('more-detail', 'More detail: what to decide, and what it reports', `<div class="fast-grid"><div><span class="k">Decide</span><ol class="decide">${p.decide.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div><div><span class="k">Reporting items this step feeds</span><ul class="items" role="list">${p.items.map(itemChip).join('')}</ul>${hasConsort ? `<p class="small soft">${esc(detailNotes.consort)}</p>` : ''}<a class="more" href="${rel('reporting-guidelines/', depth)}">Which guideline fits ${icon.right}</a></div></div>`, plural(p.decide.length, 'decision', 'decisions'));
 }
 
+const routeStages = [
+  { id: 'define', title: 'Define the question', starts: ['team', 'question'] },
+  { id: 'plan', title: 'Plan the study', starts: ['study-design', 'protocol'] },
+  { id: 'research', title: 'Do the research', starts: ['data-gathering', 'search'] },
+  { id: 'report', title: 'Write, publish and share', starts: ['choose-journal', 'reporting'] },
+];
+function stagesFor(pw) {
+  const starts = routeStages.map((stage) => pw.steps.findIndex((step) => step.slug === stage.starts[pw === journey ? 0 : 1]));
+  if (starts[0] !== 0 || starts.some((start, i) => i > 0 && start <= starts[i - 1])) throw new Error('Invalid stage boundaries for ' + pw.base);
+  return routeStages.map((stage, i) => ({ ...stage, steps: pw.steps.slice(starts[i], starts[i + 1]), start: starts[i] }));
+}
 const taskTitle = (task) => task.t.replace(/\.$/, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*/g, '');
+function routeData(pws, depth, subtasks = false) {
+  const data = pws.map((pw) => ({
+    base: pw.base,
+    name: pw === journey ? 'Original study' : 'Systematic review',
+    href: rel(pw.base + '/', depth),
+    stages: stagesFor(pw).map(({ id, title, steps }) => ({
+      id, title,
+      steps: steps.map((step) => {
+        const key = pw.base + '/' + step.slug;
+        return {
+          key, title: step.title, href: rel(key + '/', depth),
+          ...(subtasks ? { subtasks: kit[key].subtasks.map(taskTitle) } : {}),
+        };
+      }),
+    })),
+  }));
+  return `<script type="application/json" data-route-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
+function nextTaskCard(pw, depth) {
+  const first = pw.steps[0], key = pw.base + '/' + first.slug;
+  return `<section class="card black route-next" data-next-task aria-labelledby="route-next-h">
+  <div><h2 id="route-next-h" data-route-heading>Your next task</h2><strong data-route-task>${esc(taskTitle(kit[key].subtasks[0]))}</strong><p data-route-context>${esc(routeStages[0].title)} · ${esc(first.short)}</p></div>
+  <a class="pill" data-route-open href="${rel(key + '/', depth)}#sub-${kit[key].subtasks[0].id}"><span>Open task</span> ${icon.right}</a>
+</section>`;
+}
+function routeStageLabel(stage) {
+  return `<span class="route-stage-label"><strong>${esc(stage.title)}</strong><span class="tag t-todo" data-stage-status>To do</span></span><span class="track" aria-hidden="true"><i data-stage-track></i></span>`;
+}
+function routeOverviewStages(pw, depth) {
+  return `<section class="route-map" aria-labelledby="route-map-h"><h2 id="route-map-h">Your route</h2>
+  ${stagesFor(pw).map((stage) => `<details class="card route-stage" id="stage-${stage.id}" data-route-stage="${stage.id}" name="route-stages">
+  <summary>${routeStageLabel(stage)}</summary>
+  <div class="route-stage-body grid tiles">${stage.steps.map((step, i) => tileFor(pw, step, stage.start + i, depth)).join('')}</div>
+  </details>`).join('\n')}
+</section>`;
+}
 
 function stepPage(pw, i) {
   const s = pw.steps[i];
@@ -609,68 +655,64 @@ function stepPage(pw, i) {
   if (templatesFor[key]) S.templates = closed('templates', 'Is there a template for this?', templatesFor[key].map((t) => tplHtml(t, where, depth)).join('') + `<p class="small soft">All templates are on the <a href="${rel('templates/', depth)}">templates page</a>.</p>`, plural(templatesFor[key].length, 'template', 'templates'));
   S.ai = aiSection(pw, i, depth, where);
   const learning = [S.templates, S.example, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.detail, S.refs].filter(Boolean);
-  const ph = phaseOf(pw, i), next = pw.steps[i + 1];
+  const stage = stagesFor(pw).find((group) => group.steps.includes(s));
+  const prev = pw.steps[i - 1], next = pw.steps[i + 1];
+  const route = rel(pw.base + '/', depth);
+  const pager = `<nav class="route-pager" aria-label="Step navigation">
+${prev ? `<a class="pill" data-route-prev href="${rel(pw.base + '/' + prev.slug + '/', depth)}">Previous</a>` : ''}
+    <a class="btn btn-dark" data-route-next href="${next ? rel(pw.base + '/' + next.slug + '/', depth) : route}"><span>${next ? 'Next step' : 'Back to your route'}</span>${icon.right}</a>
+  </nav>`;
+
   const facts = (s.facts || []).filter((f) => f.k !== 'Output').map((f) => `<div class="fact"><span class="k">${esc(f.k)}</span><span class="v">${inline(f.v, depth, where)}</span></div>`).join('');
   const outFact = (s.facts || []).find((f) => f.k === 'Output');
   if (outFact && kit[key] && outFact.v !== kit[key].output.name) errors.push(`${key}: the Output fact "${outFact.v}" is not the step's output "${kit[key].output.name}"`);
-  const sub = `Step ${n} of ${no(pw, pw.steps.length - 1)}${ph ? ` · ${esc(ph.name)}` : ''} · <span data-step-sub-count>0 of ${kit[key].subtasks.length} done</span>`;
+
   const body = `
-<div class="wrap v2-page v2-step">
-  ${v2Title(s.title, sub, `<a class="pill" href="${rel(pw.base + '/', depth)}">← All steps</a>`)}
-  <article class="v2-split" data-step-key="${key}" data-step-title="${esc(pw.name)}, step ${n}: ${esc(s.title)}">
-    <div class="v2-main">
-      <p class="lede v2-lede">${inline(s.summary, depth, where)}</p>
-      <p class="route-skip callout" data-route-skip hidden><span data-route-skip-note></span></p>
-      ${S.subs.html}
-      <section class="card v2-learn" id="learn" aria-labelledby="learn-h"><h2 id="learn-h">Learn this step</h2>
-        ${facts ? `<div class="facts">${facts}</div>` : ''}
-        ${learning.map((item) => item.html).join('\n')}
-        ${closed('study-design', 'Does this step fit my study design?', fitBox(pw, i, depth, where)).html}
-      </section>
-${stepTools.sections.length ? closed('step-tools', 'Tools for this step', stepTools.sections.map((item) => item.html).join('\n')).html : ''}
+<div class="wrap route-page">
+  <div class="page-head route-head">
+    <div class="route-step-meta"><a class="small soft" href="${route}">← Your route</a><div class="eyebrow">${esc(stage.title)}</div></div>
+    <h1>${esc(s.title)}</h1>
+    <p class="lede">${inline(s.summary, depth, where)}</p>
+  </div>
+  <article class="route-step" data-step-key="${key}" data-step-title="${esc(pw.name)}, step ${n}: ${esc(s.title)}">
+    <p class="route-skip callout" data-route-skip hidden><span data-route-skip-note></span> <a data-route-skip-link href="${route}">Continue on your route ${icon.right}</a></p>
+    ${S.subs.html}
+    ${pager}
+    ${closed('study-design', 'Study design', fitBox(pw, i, depth, where)).html}
 ${pw.after && !next ? `<p><a class="more" href="${rel(pathFor(pw.after.href), depth)}">${esc(pw.after.label)} ${icon.right}</a></p>` : ''}
-      <aside class="team-box card flat" data-team-step-box="${key}" data-team-title="step ${n} (${esc(s.title)})" hidden aria-label="Your team on this step"><div class="team-box-head"><span class="eyebrow">Your team</span><a class="small" data-team-link href="${rel('team/', depth)}">Open the team page</a></div><div data-team-box-body></div><p class="tool-status" data-team-status role="status"></p></aside>
-    </div>
-    <div class="v2-aside" id="step-ai">${S.ai.html}</div>
+    ${closed('learn', 'Learn this step', (facts ? `<div class="facts">${facts}</div>` : '') + learning.map((item) => item.html).join('\n')).html}
+${stepTools.sections.length ? closed('step-tools', 'Tools for this step', stepTools.sections.map((item) => item.html).join('\n')).html : ''}
+    ${closed('step-ai', 'AI prompts and log', S.ai.html).html}
+    <aside class="team-box card flat" data-team-step-box="${key}" data-team-title="step ${n} (${esc(s.title)})" hidden aria-label="Your team on this step"><div class="team-box-head"><span class="eyebrow">Your team</span><a class="small" data-team-link href="${rel('team/', depth)}">Open the team page</a></div><div data-team-box-body></div><p class="tool-status" data-team-status role="status"></p></aside>
   </article>
+  ${routeData([pw], depth)}
 </div>`;
   write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/ai-text.js', 'assets/ai.js', 'assets/tasks.js', 'assets/team.js', ...termScripts()] }));
 }
 
-// ---------- pathway overview: the v2 Steps screen ----------
-// The v2 page title: heading on the left, one line under it, actions on the right.
-const v2Title = (title, sub = '', actions = '') => `<div class="v2-title"><div class="v2-title-main"><h1>${esc(title)}</h1>${sub ? `<p class="v2-sub">${sub}</p>` : ''}</div>${actions ? `<div class="v2-actions">${actions}</div>` : ''}</div>`;
-const pathTabs = (pw, depth) => `<nav class="v2-tabs" aria-label="Pathways">${pathways.map((x) => `<a href="${rel(x.base + '/', depth)}"${x === pw ? ' aria-current="page"' : ''}>${x === journey ? 'Original study' : 'Systematic review'}</a>`).join('')}</nav>`;
+// ---------- pathway overview ----------
 const tileFor = (pw, s, i, depth) => {
-  const key = `${pw.base}/${s.slug}`, k = kit[key], ph = phaseOf(pw, i), n = no(pw, i), count = k?.subtasks?.length || 0;
-  const find = [s.title, s.short, s.summary, k?.output?.name || ''].join(' ').toLowerCase().replace(/[*[\]"]/g, '');
-  return `<article class="tile stepc" data-key="${key}" data-phase="${esc(ph ? ph.name : '')}" data-find="${esc(find)}">
-  <span class="stepc-top"><span class="n">Step ${n}</span>${ph ? `<span class="tagp">● ${esc(ph.name)}</span>` : ''}</span>
-  <span class="stepc-text"><strong>${esc(s.title)}</strong><span class="s" data-owner-line>${count} subtasks · ${esc(fmtWeeks(k?.weeks || [1, 1]))}</span></span>
-  <span class="stepc-meter"><span class="ring" data-ring data-pct="0">0</span><span><span class="sm" data-sub-line>0 of ${count} subtasks</span><span class="stepc-status" data-step-status>Not started</span><span class="dots" data-dots aria-hidden="true">${'○'.repeat(count)}</span></span></span>
-  <span class="stepc-out"><span class="sm">Makes</span>${esc(k?.output?.name || '')}</span>
-  <span class="stepc-foot"><span class="stack" data-owners></span><span class="pill tiny" aria-hidden="true">Open step ↗</span></span>
-  <a class="cover" href="${rel(`${key}/`, depth)}" aria-label="Step ${n}: ${esc(s.title)}"></a>
-</article>`;
+  const key = `${pw.base}/${s.slug}`, k = kit[key], ph = phaseOf(pw, i);
+  return `<a class="tile stepc" data-key="${key}" href="${rel(`${key}/`, depth)}"><span class="stepc-top"><span class="n">Step ${no(pw, i)}</span>${ph ? `<span class="tagp">${esc(ph.name)}</span>` : ''}</span><span class="stepc-text"><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span><span class="stepc-meter"><span class="ring" data-ring>0</span><span><span class="sm" data-sub-line>${k?.subtasks?.length || 0} subtasks</span><span class="stepc-status" data-step-status>Not started</span></span></span><span class="stepc-out"><span class="sm">Makes</span>${esc(k?.output?.name || '')}</span></a>`;
 };
 { let at = 1; for (const ph of phases) { if (ph.from !== at) errors.push(`Phase ${ph.name} should start at step ${at}`); at = ph.to + 1; } if (at !== journey.steps.length + 1) errors.push('Phases do not cover every journey step'); }
 function pathwayOverview(pw) {
   const depth = 1;
-  const phaseNames = pw === journey ? phases.map((p) => p.name) : [];
-  const sub = `${pw.steps.length} steps${phaseNames.length ? ` in ${phaseNames.length} phases` : ''} · <span data-steps-done>0 done</span><span data-steps-design></span>`;
-  const body = `<div class="wrap v2-page" data-steps-page="${pw.base}">
-  ${v2Title(pw === journey ? 'Steps' : 'Review steps', sub)}
-  ${pathTabs(pw, depth)}
-  <div class="v2-filt">
-    <label class="f v2-search"><span class="sr">Search steps</span><input type="search" placeholder="⌕  Search steps" data-steps-q autocomplete="off"></label>
-    ${phaseNames.length ? `<div class="sw ink" role="group" aria-label="Phase">${['All', ...phaseNames].map((x) => `<button type="button" data-steps-phase="${esc(x)}" aria-pressed="${x === 'All'}">${esc(x)}</button>`).join('')}</div>` : ''}
-    <div class="fit-box fit-box-sm v2-push" data-fit-box>${fitSelect()}</div>
+  const other = pw === journey ? systematicReview : journey;
+  const body = `<div class="wrap route-page" data-route-path="${pw.base}">
+  <div class="page-head route-head">
+    <h1>${pw === journey ? 'Research journey' : 'Systematic review'}</h1>
+    <p class="lede">Pick up your next task, or open a stage to see what’s ahead.</p>
   </div>
-  <p class="fit-sum small soft" data-fit-sum>Choose your design to trim the steps.</p>
-  <div class="grid tiles v2-cards">${pw.steps.map((s, i) => tileFor(pw, s, i, depth)).join('\n')}</div>
-  <p class="v2-empty" data-steps-empty hidden>No steps match this search. <button type="button" class="lnk" data-steps-clear>Clear search and filters</button></p>
-  <div class="progress v2-reset" data-pw="${pw.base}" data-total="${pw.steps.length}"><div class="bar"><span></span></div><p class="progress-text small soft">Progress is saved in this browser.</p><button type="button" class="btn btn-ghost btn-sm" data-reset="${pw.base}" hidden>Reset progress</button></div>
-  ${pw.notes?.length ? closed('how-to-use', 'How do I use these steps?', list(pw.notes, 'ticks prose', depth, pw.base)).html : ''}
+  ${nextTaskCard(pw, depth)}
+  ${routeOverviewStages(pw, depth)}
+  ${closed('route-options', 'Study design and progress', `
+    <div class="fit-box fit-box-sm" data-fit-box><div class="fit-row">${fitSelect()}<p class="fit-sum small soft" data-fit-sum>Choose your design to tailor the route.</p></div></div>
+    <p><a class="more" href="${rel(other.base + '/', depth)}">${other === journey ? 'Original study route' : 'Systematic review route'} ${icon.right}</a></p>
+    <div class="progress" data-pw="${pw.base}" data-total="${pw.steps.length}"><div class="bar"><span></span></div><p class="progress-text small soft">Progress is saved in this browser.</p><button type="button" class="btn btn-ghost btn-sm" data-reset="${pw.base}" hidden>Reset progress</button></div>
+    <p class="small soft"><a href="${rel('where-am-i/', depth)}">Find where you are</a> · <a href="${rel('tools/timeline/', depth)}">Plan your dates</a></p>`).html}
+  ${pw.notes?.length ? closed('how-to-use', 'How do I use this route?', list(pw.notes, 'ticks prose', depth, pw.base)).html : ''}
+  ${routeData([pw], depth, true)}
 </div>`;
   write(pw.base, layout({ title: pw.name, depth, body, active: pw.active }));
 }
@@ -1146,51 +1188,21 @@ function creditsPage() {
   write('credits', layout({ title: 'Credits', description: 'Open-source projects used or credited by researchsteps.', depth, body, active: 'library' }));
 }
 
-// ---------- home: the v2 project home, filled from the work saved in this browser ----------
-function homeData(depth) {
-  return pathways.map((pw) => ({
-    base: pw.base, name: pw === journey ? 'Original study' : 'Systematic review', href: rel(pw.base + '/', depth),
-    steps: pw.steps.map((st, i) => {
-      const key = `${pw.base}/${st.slug}`, ph = phaseOf(pw, i);
-      return { key, n: no(pw, i), title: st.title, phase: ph ? ph.name : '', href: rel(key + '/', depth), subs: kit[key].subtasks.map((x) => ({ id: x.id, t: taskTitle(x) })) };
-    }),
-  }));
-}
+// ---------- home ----------
 function homePage() {
   const depth = 0;
-  const first = journey.steps[0], fkey = `journey/${first.slug}`, fsub = kit[fkey].subtasks[0];
-  const stat = (cls, label, kind, note) => `<section class="card stat${cls}"><h2>${label}</h2><strong data-home-stat="${kind}">0</strong><small data-home-note="${kind}">${note}</small></section>`;
-  const body = `<div class="wrap v2-page v2-home" data-home>
-  ${v2Title('Your project', `<span data-home-date></span><span data-home-sub> · Saved in this browser</span>`, `<span class="pill" data-home-at>${icon.clock}<span>Step ${no(journey, 0)} · not started</span></span><a class="btn btn-dark" data-home-open-next href="${rel(fkey + '/', depth)}#sub-${fsub.id}">Open next subtask</a>`)}
-  <div class="grid v2-stats">
-    ${stat(' black', 'Your progress', 'pct', 'of the steps you need')}
-    ${stat('', 'Steps done', 'done', 'Next phase: ' + esc(phases[0].name))}
-    ${stat('', 'Open subtasks', 'open', 'Across 0 steps')}
-    ${stat('', 'AI uses logged', 'ai', 'Ready for your disclosure')}
+  const body = `<div class="wrap route-page" data-route-path="auto">
+  <div class="page-head route-head">
+    <h1>Do your research one step at a time.</h1>
   </div>
-  <div class="v2-split v2-split-home">
-    <section class="card" aria-labelledby="home-active-h"><h2 id="home-active-h">Steps in progress</h2><p class="small soft">Open a step to carry on</p><div data-home-active><a class="upcoming" href="${rel(fkey + '/', depth)}">Step ${no(journey, 0)} · ${esc(first.title)}<span class="sm">Not started · 0% done</span></a></div></section>
-    <section class="card black" aria-labelledby="home-next-h"><h2 id="home-next-h">Your next subtask</h2>
-      <strong data-home-next>${esc(taskTitle(fsub))}</strong><p data-home-next-meta>Step ${no(journey, 0)} · ${esc(first.title)} · subtask 1 of ${kit[fkey].subtasks.length}</p>
-      <div class="v2-row"><span></span><a class="pill" data-home-next-open href="${rel(fkey + '/', depth)}#sub-${fsub.id}">Open</a></div>
-      <h2 class="v2-mt">After that</h2><div data-home-later></div>
-    </section>
-  </div>
-  <div class="v2-split v2-split-home3">
-    <section class="card" aria-labelledby="home-phase-h"><h2 id="home-phase-h">Progress by phase</h2><p class="small soft">${phases.length} phases, ${journey.steps.length} steps</p><strong data-home-overall>0%</strong>
-      ${phases.map((p) => `<div class="pb" data-home-phase="${esc(p.name)}"><div class="v2-row"><span>${esc(p.name)}</span><span class="sm" data-home-phase-pct>0%</span></div><div class="track" aria-hidden="true"><i data-home-phase-bar></i></div></div>`).join('')}
-    </section>
-    <section class="card" aria-labelledby="home-path-h"><h2 id="home-path-h">Your pathway and design</h2><p class="small soft">Steps, tiles and progress follow your design</p>
-      <div class="v2-row v2-wrap-row"><a class="pill" href="${rel('journey/', depth)}">Original study</a><a class="pill" href="${rel('systematic-review/', depth)}">Systematic review</a></div>
-      <div class="fit-box fit-box-sm" data-fit-box>${fitSelect()}<p class="fit-sum small soft" data-fit-sum>Choose your design to trim the steps.</p></div>
-      <p class="small soft">New here? See a made-up study done start to finish: ${examples.map((ex) => `<a href="${rel('examples/' + ex.slug + '/', depth)}">${esc(ex.title)}</a>`).join(' · ')}.</p>
-    </section>
-    <section class="card black" aria-labelledby="home-file-h"><h2 id="home-file-h">Keep your work safe</h2><p>Your work lives in this browser. Save a copy to Google Drive or a backup file.</p>
-      <div class="docprev" aria-hidden="true"><i class="h"></i><i></i><i></i><i class="s"></i><i></i><i class="s"></i><i></i></div>
-      <a class="pill" href="${rel('progress/', depth)}#project-file">Save or load ↗</a>
-    </section>
-  </div>
-  <script type="application/json" data-home-data>${JSON.stringify(homeData(depth)).replace(/</g, '\\u003c')}</script>
+  ${nextTaskCard(journey, depth)}
+  <section class="route-map" aria-labelledby="route-map-h">
+    <div class="route-map-head"><h2 id="route-map-h">Your route</h2><span class="small soft" data-route-name>Original study</span></div>
+    ${routeStages.map((stage) => `<a class="tile route-stage" data-route-stage="${stage.id}" data-stage-link href="${rel('journey/', depth)}#stage-${stage.id}">${routeStageLabel(stage)}</a>`).join('\n')}
+  </section>
+  <div class="route-links"><a class="pill" href="${rel('systematic-review/', depth)}" data-route-switch>Systematic review route</a><a class="pill" href="${rel('library/', depth)}">Browse the Library</a></div>
+  <details class="block card flat fold"><summary><h2>See a worked example</h2></summary><div class="fold-body"><ul>${examples.map((ex) => `<li><a class="ex-card" href="${rel('examples/' + ex.slug + '/', depth)}">${esc(ex.title)}</a></li>`).join('')}</ul></div></details>
+  ${routeData(pathways, depth, true)}
 </div>`;
   write('', layout({ title: '', description: site.description, depth, body }));
 }
