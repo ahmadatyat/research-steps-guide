@@ -123,7 +123,6 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var v = function (n) { return String(form.querySelector('[name="' + n + '"]').value || '').trim().slice(0, 4000); };
-      if (!v('tool') && toolName() !== 'your AI') form.querySelector('[name="tool"]').value = toolName();
       if (!v('tool') || !v('what')) { $('[data-ai-log-status]', box).textContent = 'Say which AI tool you used and what it did.'; return; }
       var list = entries().concat([{ tool: v('tool'), version: v('version'), date: v('date'), kind: v('kind') || data.kind, what: v('what'), prompt: v('prompt'), checked: form.querySelector('[name="checked"]').checked }]);
       save(list);

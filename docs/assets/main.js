@@ -45,24 +45,9 @@
   // ---------- small menus, the More sheet and the search palette ----------
   var openOv = null, lastFocus = null;
   function closePops() {
-    $$('[data-theme-pop], [data-pop]').forEach(function (p) { p.hidden = true; });
-    $$('[data-theme-menu], [data-pop-btn]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+    $$('[data-theme-pop]').forEach(function (p) { p.hidden = true; });
+    $$('[data-theme-menu]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
   }
-  // The bell, account and New menus in the top bar open the same way as the theme menu.
-  $$('[data-pop-btn]').forEach(function (b) {
-    b.addEventListener('click', function (e) {
-      e.stopPropagation();
-      var pop = $('[data-pop="' + b.getAttribute('data-pop-btn') + '"]', b.parentNode), show = pop.hidden;
-      closePops();
-      pop.hidden = !show; b.setAttribute('aria-expanded', show ? 'true' : 'false');
-      if (show) { var first = $('a, button', pop); if (first) first.focus(); }
-    });
-  });
-  // On a phone the theme button switches straight between light and dark.
-  $$('[data-theme-toggle]').forEach(function (b) {
-    b.addEventListener('click', function () { setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', b); });
-  });
-  try { if (/Mac|iPhone|iPad/.test(navigator.platform || '')) $$('[data-kbd]').forEach(function (k) { k.textContent = '⌘K'; }); } catch (e) {}
   $$('[data-theme-menu]').forEach(function (b) {
     b.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -256,12 +241,13 @@
       ['fit-change', 'fit-skip', 'fit-optional'].forEach(function (c) { tile.classList.remove(c); });
       if (!e) { if (tag) tag.remove(); return; }
       tile.classList.add('fit-' + e[0]);
-      if (!tag) { tag = document.createElement('span'); tag.className = 'fit-tag'; var anchor = $('strong, h2', tile); (anchor ? anchor.parentNode : tile).insertBefore(tag, anchor ? anchor.nextSibling : null); }
+      if (!tag) { tag = document.createElement('span'); tag.className = 'fit-tag'; $('strong', tile).parentNode.appendChild(tag); }
       tag.textContent = e[0] === 'change' ? 'For you: ' + e[1] : e[0] === 'skip' ? 'Skip for your ' + name : 'Optional for your ' + name;
     });
   }
 
   var stepPage = $('[data-step-key]');
+  var homeScript = $('[data-home-data]'), homeData = homeScript ? JSON.parse(homeScript.textContent) : [];
   function ownersOf(key) {
     var mine = (store.get('sub', {}) || {})[key] || {}, seen = [];
     Object.keys(mine).forEach(function (id) { var o = mine[id] && (mine[id].o || '').trim(); if (o && seen.indexOf(o) < 0) seen.push(o); });
@@ -273,6 +259,93 @@
     names.slice(0, 3).forEach(function (n, i) { var a = document.createElement('span'); a.className = 'avatar s28 av' + i; a.textContent = initials(n); a.title = n; box.appendChild(a); });
   }
   function statusOf(key) { var f = fraction(key); return notNeeded(key) ? 'Not needed for you' : f >= 1 ? 'Done' : f > 0 ? 'In progress' : 'Not started'; }
+  // The pathway a person is on: their design's pathway, else the one they last opened, else the one with saved work.
+  function activePath() {
+    if (!homeData.length) return null;
+    var design = store.get('design', null), last = store.get('last', null), saved = store.get('sub', {}) || {};
+    var base = design && window.RS_FIT && window.RS_FIT.home[design.slug];
+    if (!base && last && last.key) base = last.key.split('/')[0];
+    if (!base) base = (homeData.find(function (p) { return Object.keys(saved).some(function (k) { return k.indexOf(p.base + '/') === 0; }); }) || {}).base;
+    return homeData.find(function (p) { return p.base === base; }) || homeData[0];
+  }
+  function link(href, text, small) {
+    var a = document.createElement('a'); a.className = 'upcoming'; a.href = href; a.textContent = text;
+    var sm = document.createElement('span'); sm.className = 'sm'; sm.textContent = small; a.appendChild(sm);
+    return a;
+  }
+  function paintHome() {
+    var home = $('[data-home]'); if (!home) return;
+    var path = activePath(), steps = path.steps.filter(function (s) { return !notNeeded(s.key); });
+    var saved = store.get('sub', {}) || {};
+    var done = steps.filter(function (s) { return isDone(s.key); }).length;
+    var sum = steps.reduce(function (t, s) { return t + fraction(s.key); }, 0), pct = steps.length ? Math.round(100 * sum / steps.length) : 0;
+    var started = steps.filter(function (s) { var f = fraction(s.key); return f > 0 && f < 1; });
+    var open = started.reduce(function (t, s) { var c = subCount(s.key); return t + c[1] - c[0]; }, 0);
+    var log = store.get('ailog', {}) || {}, ai = Object.keys(log).reduce(function (t, k) { return t + ((log[k] || []).length || 0); }, 0);
+    var team = (store.get('teams', {}) || {})[store.get('team.active', '')];
+    var title = $('h1', home), name = team && (team.project || team.name);
+    if (name && title.getAttribute('aria-label') !== name) { title.textContent = name; title.setAttribute('aria-label', name); }
+    $('[data-home-date]').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + path.name + (designName() ? ', ' + designName() : '');
+    function set(k, v, note) { $('[data-home-stat="' + k + '"]').textContent = v; if (note !== undefined) $('[data-home-note="' + k + '"]').textContent = note; }
+    var nextStep = steps.find(function (s) { return !isDone(s.key); });
+    set('pct', pct + '%');
+    set('done', done + ' / ' + steps.length, nextStep ? 'Next phase: ' + (nextStep.phase || path.name) : 'Every step is done');
+    set('open', open, 'Across ' + started.length + (started.length === 1 ? ' step' : ' steps'));
+    set('ai', ai);
+    // the next unticked subtask, then the three after it
+    var queue = [];
+    steps.forEach(function (s) { if (isDone(s.key)) return; s.subs.forEach(function (x, i) { var m = (saved[s.key] || {})[x.id]; if (!(m && m.d)) queue.push({ s: s, x: x, i: i }); }); });
+    var nx = queue[0], btn = $('[data-home-next-open]'), top = $('[data-home-open-next]'), at = $('[data-home-at] span');
+    if (nx) {
+      $('[data-home-next]').textContent = nx.x.t;
+      $('[data-home-next-meta]').textContent = 'Step ' + nx.s.n + ' · ' + nx.s.title + ' · subtask ' + (nx.i + 1) + ' of ' + nx.s.subs.length;
+      btn.href = top.href = nx.s.href + '#sub-' + nx.x.id; btn.textContent = 'Open'; top.textContent = 'Open next subtask';
+      at.textContent = 'Step ' + nx.s.n + ' · ' + statusOf(nx.s.key).toLowerCase();
+    } else {
+      $('[data-home-next]').textContent = 'Every subtask is done.';
+      $('[data-home-next-meta]').textContent = path.name;
+      btn.href = top.href = path.href; btn.textContent = 'Review steps'; top.textContent = 'Review steps';
+      at.textContent = 'All steps done';
+    }
+    var later = $('[data-home-later]'); later.textContent = '';
+    queue.slice(1, 4).forEach(function (q) { later.appendChild(link(q.s.href + '#sub-' + q.x.id, q.x.t, 'Step ' + q.s.n + ' · ' + q.s.title)); });
+    if (!later.children.length) { var p = document.createElement('p'); p.className = 'small'; p.textContent = 'Nothing else waiting.'; later.appendChild(p); }
+    var act = $('[data-home-active]'), list = started.length ? started : (nextStep ? [nextStep] : []);
+    act.textContent = '';
+    list.slice(0, 5).forEach(function (s) { act.appendChild(link(s.href, 'Step ' + s.n + ' · ' + s.title, statusOf(s.key) + ' · ' + Math.round(fraction(s.key) * 100) + '% done')); });
+    $('[data-home-overall]').textContent = pct + '%';
+    $$('[data-home-phase]').forEach(function (row) {
+      var mine = homeData[0].steps.filter(function (s) { return s.phase === row.getAttribute('data-home-phase') && !notNeeded(s.key); });
+      var f = mine.length ? Math.round(100 * mine.reduce(function (t, s) { return t + fraction(s.key); }, 0) / mine.length) : 0;
+      $('[data-home-phase-pct]', row).textContent = f + '%';
+      $('[data-home-phase-bar]', row).style.width = f + '%';
+    });
+  }
+  // The Steps screen: search, phase filter, and the black card for the step you are on.
+  var stepsPage = $('[data-steps-page]');
+  function paintSteps() {
+    if (!stepsPage) return;
+    var q = (($('[data-steps-q]') || {}).value || '').trim().toLowerCase();
+    var on = $('[data-steps-phase][aria-pressed="true"]'), phase = on ? on.getAttribute('data-steps-phase') : 'All';
+    var cards = $$('.tile[data-key]', stepsPage), shown = 0, current = null;
+    cards.forEach(function (c) {
+      var k = c.getAttribute('data-key');
+      var hit = (!q || c.getAttribute('data-find').indexOf(q) >= 0) && (phase === 'All' || c.getAttribute('data-phase') === phase);
+      c.hidden = !hit; if (hit) shown++;
+      if (!current && !isDone(k) && !notNeeded(k)) current = c;
+    });
+    cards.forEach(function (c) { c.classList.toggle('black', c === current); });
+    $('[data-steps-empty]').hidden = shown > 0;
+    var keys = cards.map(function (c) { return c.getAttribute('data-key'); }).filter(function (k) { return !notNeeded(k); });
+    $('[data-steps-done]').textContent = keys.filter(isDone).length + ' done';
+    $('[data-steps-design]').textContent = designName() ? ' · trimmed for ' + designName().toLowerCase() : '';
+  }
+  if (stepsPage) {
+    var sq = $('[data-steps-q]');
+    sq.addEventListener('input', paintSteps);
+    $$('[data-steps-phase]').forEach(function (b) { b.addEventListener('click', function () { $$('[data-steps-phase]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); }); paintSteps(); }); });
+    $('[data-steps-clear]').addEventListener('click', function () { sq.value = ''; $$('[data-steps-phase]').forEach(function (x) { x.setAttribute('aria-pressed', String(x.getAttribute('data-steps-phase') === 'All')); }); paintSteps(); });
+  }
   function paintStepHead() {
     if (!stepPage) return;
     var key = stepPage.getAttribute('data-step-key'), c = subCount(key), n = $('[data-step-sub-count]');
@@ -287,7 +360,7 @@
     var keys = Object.keys(store.get('sub', {}) || {}).filter(function (k) { var f = fraction(k); return f > 0 && f < 1 && !notNeeded(k); });
     $$('[data-steps-cnt]').forEach(function (c) { c.textContent = keys.length; c.hidden = !keys.length; });
   }
-  function paintRoute() { paintStepHead(); paintNavCount(); try { document.dispatchEvent(new CustomEvent('rs-paint')); } catch (e) {} }
+  function paintRoute() { paintHome(); paintSteps(); paintStepHead(); paintNavCount(); }
 
   function paintProgress() {
     paintFitMarks();
@@ -314,7 +387,7 @@
     });
     paintRoute();
   }
-  window.RS = { store: store, fraction: fraction, subIds: subIds, subCount: subCount, paint: paintProgress, fit: fitFor, notNeeded: notNeeded, isDone: isDone, statusOf: statusOf, ownersOf: ownersOf, initials: initials, designName: designName, armed: function (b) { return armed(b); } };
+  window.RS = { store: store, fraction: fraction, subIds: subIds, subCount: subCount, paint: paintProgress, fit: fitFor, notNeeded: notNeeded, armed: function (b) { return armed(b); } };
 
   // Two presses to clear: the first arms the button, the second clears. (Confirm dialogs are blocked in preview frames.)
   function armed(b) {
