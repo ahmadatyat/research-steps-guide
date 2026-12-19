@@ -342,8 +342,9 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
   ok(/Home/.test(open('').d.querySelector('#site-nav a[aria-current="page"]').textContent) && /Library/.test(open('designs/').d.querySelector('#site-nav a[aria-current="page"]').textContent), 'Home and Library mark themselves current');
   const library = open('library/');
   ok(library.d.querySelectorAll('.library-tile').length >= 12, 'the library page links to every reference section');
-  library.d.querySelector('[data-library-filter="Study designs"]').click();
-  ok(library.d.querySelectorAll('[data-library-category]:not([hidden])').length === 1, 'library category selection hides other groups');
+  library.d.querySelector('[data-sw="Library kinds"] [data-sw-v="Study designs"]').click();
+  const shownCards = [...library.d.querySelectorAll('[data-library-tile]:not([hidden])')];
+  ok(shownCards.length > 0 && shownCards.every((c) => c.dataset.kind === 'Study designs'), 'the kind switch shows only that kind of card');
   const search = library.d.querySelector('[data-library-search]');
   search.value = 'laboratory notebook';
   search.dispatchEvent(new library.w.Event('input'));

@@ -1,46 +1,51 @@
+// The v2 Library (work order 09): search at the top, a switch for the kind of card, and "Yours" for the saved study design.
 (function () {
   var library = document.querySelector('[data-library]');
   if (!library) return;
-  var search = library.querySelector('[data-library-search]');
-  var filters = Array.from(library.querySelectorAll('[data-library-filter]'));
-  var groups = Array.from(library.querySelectorAll('[data-library-category]'));
-  var empty = library.querySelector('[data-library-empty]');
-  var fullSearch = library.querySelector('[data-library-full-search]');
-  var picked = library.querySelector('[data-library-picked]');
+  var $ = function (s) { return library.querySelector(s); };
+  var $$ = function (s) { return Array.prototype.slice.call(library.querySelectorAll(s)); };
+  var search = $('[data-library-search]');
+  var sw = $('[data-sw="Library kinds"]');
+  var buttons = sw ? $$('[data-sw="Library kinds"] button') : [];
+  var cards = $$('[data-library-tile]');
+  var empty = $('[data-library-empty]');
+  var fullSearch = $('[data-library-full-search]');
   var fullSearchHref = fullSearch.getAttribute('href');
-  var category = 'All';
-  var design = window.RS.store.get('design', null);
-  var guide = Array.from(library.querySelectorAll('[data-library-design-link]')).find(function (link) {
-    return design && link.dataset.libraryDesignLink === design.slug;
-  });
-  if (guide) {
-    guide.hidden = false;
-    library.querySelector('[data-library-design]').textContent = design.name;
+  var picked = $('[data-library-picked]');
+  var kind = 'All';
+  var design = window.RS ? window.RS.store.get('design', null) : null;
+  var mine = function (card) { return !!design && (' ' + card.getAttribute('data-for') + ' ').indexOf(' ' + design.slug + ' ') >= 0; };
+  cards.forEach(function (card) { var tag = card.querySelector('[data-yours-tag]'); if (tag) tag.hidden = !mine(card); });
+  var yours = cards.filter(mine);
+  if (design && yours.length) {
+    picked.hidden = false;
+    $('[data-library-picked-h]').textContent = 'Picked for your project · ' + design.name.toLowerCase();
+    $('[data-library-picked-list]').textContent = yours.map(function (c) { return c.querySelector('h2').textContent; }).join(', ');
+  }
+  // the last step opened is where "Back" goes
+  var last = window.RS && window.RS.store.get('last', null), back = $('[data-library-back]');
+  if (back) { if (last && last.href && /^(https?|file):/.test(last.href)) back.href = last.href; else back.hidden = true; }
+  function pick(v) {
+    kind = v;
+    buttons.forEach(function (b) { var on = b.getAttribute('data-sw-v') === v; b.classList.toggle('v-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    var on = buttons.filter(function (b) { return b.getAttribute('data-sw-v') === v; })[0], gl = sw && sw.querySelector('.v-gl');
+    if (on && gl) { gl.style.width = on.offsetWidth + 'px'; gl.style.transform = 'translateX(' + (on.offsetLeft - 3) + 'px)'; }
+    paint();
   }
   function paint() {
-    var query = search.value.trim().toLowerCase();
-    var hasMatch = false;
-    groups.forEach(function (group) {
-      var inCategory = category === 'All' || group.dataset.libraryCategory === category;
-      var cards = Array.from(group.querySelectorAll('[data-library-tile]'));
-      cards.forEach(function (card) {
-        card.hidden = !inCategory || card.textContent.toLowerCase().indexOf(query) === -1;
-      });
-      group.hidden = cards.every(function (card) { return card.hidden; });
-      if (!group.hidden) hasMatch = true;
+    var q = search.value.trim().toLowerCase(), shown = 0;
+    cards.forEach(function (card) {
+      var inKind = kind === 'All' || (kind === 'Yours' ? mine(card) : card.getAttribute('data-kind') === kind);
+      card.hidden = !inKind || (q && card.textContent.toLowerCase().indexOf(q) === -1);
+      if (!card.hidden) shown++;
     });
-    empty.hidden = hasMatch;
-    picked.hidden = !guide || !!query || category !== 'All';
-    fullSearch.href = fullSearchHref + (query ? '?q=' + encodeURIComponent(search.value.trim()) : '');
+    empty.hidden = shown > 0;
+    if (picked && yours.length) picked.hidden = !!q || kind !== 'All';
+    fullSearch.href = fullSearchHref + (q ? '?q=' + encodeURIComponent(search.value.trim()) : '');
   }
-  filters.forEach(function (button) {
-    button.addEventListener('click', function () {
-      category = button.dataset.libraryFilter;
-      filters.forEach(function (item) { item.setAttribute('aria-pressed', String(item === button)); });
-      paint();
-    });
-  });
+  buttons.forEach(function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-sw-v')); }); });
+  var yb = $('[data-library-yours]'); if (yb) yb.addEventListener('click', function () { pick('Yours'); });
+  $('[data-library-clear]').addEventListener('click', function () { search.value = ''; pick('All'); search.focus(); });
   search.addEventListener('input', paint);
-  library.querySelector('[data-library-filters]').hidden = false;
-  paint();
+  pick('All');
 })();

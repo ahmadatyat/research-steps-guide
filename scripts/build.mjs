@@ -1637,31 +1637,34 @@ ${vTitle('Paper', 'Written in your subtasks · organised here · IMRaD with your
 
 // ---------- library: one page that leads to everything you read rather than do ----------
 function libraryPage() {
+  // v2 PC 9: one grid of cards; the switch picks a kind; "Yours" shows what fits the saved study design.
   const depth = 1;
-  const tile = ([href, title, summary], category) => `<a class="tile card library-tile" data-library-tile href="${rel(href, depth)}"><small>${esc(category)}</small><strong>${esc(title)}</strong><span class="s">${esc(summary)}</span><span class="pill">Open ${icon.arrow}</span></a>`;
-  const groups = [
-    ['Pathways', [['journey/', 'Research journey', 'From the first team agreement to the published paper.'], ['systematic-review/', 'Systematic review pathway', 'From the question to reporting the review.'], ['where-am-i/', 'Where am I?', 'Find your next step and the time left.']]],
-    ['Study designs', [['designs/', 'Study designs', 'Compare designs and find one that fits your question.'], ['guides/', 'Guides by study design', 'Follow an example for each design.'], ['examples/', 'Worked examples', 'See two studies through from start to finish.'], ['reporting-guidelines/', 'Reporting guidelines', 'Find the checklist and appraisal tool for your design.']]],
-    ['Tools and templates', [['tools/', 'Tools', 'Sample size, PICO, PRISMA flow, literature search and more.'], ['templates/', 'Templates', 'Fill-in templates from the first email to the reply to reviewers.'], ['practice/', 'Practice: read a paper', 'Find the question, outcome and design in two abstracts.'], ['glossary/', 'Glossary', 'Research words in plain language.']]],
-    ['About', [['about/', 'About this guide', 'Who it is for and what it covers.'], ['credits/', 'Credits', 'The open-source projects used here.'], ['search/', 'Search the guide', 'Search inside every page of the guide.']]],
-  ];
-  const body = `
-<div class="wrap library-page" data-library>
-  <div class="page-head"><h1>Library</h1></div>
-  <div class="library-filters" data-library-filters hidden>
-    <label class="f"><span class="sr">Search the library</span><input type="search" placeholder="Search the library" data-library-search></label>
-    <div class="sw library-switch" role="group" aria-label="Library categories">
-      ${['All', ...groups.map(([name]) => name)].map((name) => `<button type="button" data-library-filter="${esc(name)}" aria-pressed="${name === 'All'}">${esc(name)}</button>`).join('')}
-    </div>
-  </div>
-  <section class="card black library-pick" data-library-picked hidden>
-    <div><h2>For your study design</h2><p data-library-design></p></div>
-    ${designs.map((d) => `<a class="pill" data-library-design-link="${d.slug}" href="${rel('designs/' + d.slug + '/', depth)}" hidden>Open design guide ${icon.right}</a>`).join('')}
-  </section>
-  ${groups.map(([category, items]) => `<section class="section tight" data-library-category="${esc(category)}"><h2 class="h-sm">${esc(category)}</h2><div class="grid library-grid">${items.map((item) => tile(item, category)).join('')}</div></section>`).join('')}
-  <p class="card" role="status" data-library-empty hidden>No matches. <a href="${rel('search/', depth)}" data-library-full-search>Search every page</a>.</p>
+  const plainName = (t) => String(t).replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+  const designOf = (t) => { const m = /@design:([a-z-]+)/.exec(t); return m ? m[1] : ''; };
+  const cards = [
+    ...designs.map((d) => ({ kind: 'Study designs', t: d.name, d: d.short, href: `designs/${d.slug}/`, for: [d.slug] })),
+    { kind: 'Study designs', t: 'Guides by study design', d: 'A made-up project for every design, done step by step.', href: 'guides/', for: [] },
+    ...designs.filter((d) => guideFor(d.slug)).map((d) => ({ kind: 'Study designs', t: `Guide: ${guideFor(d.slug).title || d.name}`, d: `${d.name}, done start to finish (made up for teaching).`, href: `guides/${guideFor(d.slug).slug}/`, for: [d.slug], hide: true })),
+    { kind: 'Study designs', t: 'Worked examples', d: 'Two studies followed through every step.', href: 'examples/', for: [] },
+    ...tools.map((x) => ({ kind: 'Tools', t: x.name, d: x.short, href: `tools/${x.slug}/`, for: x.slug === 'sample-size' ? designs.filter((d) => homeOf(d.slug) === 'journey').map((d) => d.slug) : x.slug === 'prisma-flow' || x.slug === 'risk-of-bias' ? designs.filter((d) => homeOf(d.slug) !== 'journey').map((d) => d.slug) : [] })),
+    { kind: 'Tools', t: 'Where am I?', d: 'Find your step, even if you worked out of order.', href: 'where-am-i/', for: [] },
+    { kind: 'Tools', t: 'Practice: read a paper', d: 'Find the question, outcome and design in two abstracts.', href: 'practice/', for: [] },
+    ...templates.map((t) => ({ kind: 'Templates', t: t.name, d: t.when, href: `templates/#tpl-${t.id}-box`, for: [] })),
+    ...guidelines.map((g) => ({ kind: 'Guidelines', t: plainName(g.reporting).split(';')[0], d: `${plainName(g.design)}. Appraisal: ${plainName(g.appraisal || '')}`.replace(/\. Appraisal: $/, '.'), href: 'reporting-guidelines/', for: designOf(g.design) ? [designOf(g.design)] : [] })),
+    { kind: 'Glossary', t: 'Glossary', d: 'Research words in plain language, with hover definitions on every page.', href: 'glossary/', for: [] },
+    { kind: 'Glossary', t: 'About this guide', d: 'Who it is for and what it covers.', href: 'about/', for: [] },
+    { kind: 'Glossary', t: 'Credits', d: 'The open-source projects used here.', href: 'credits/', for: [] },
+  ].filter((c) => !c.hide);
+  const kinds = ['All', 'Study designs', 'Tools', 'Templates', 'Guidelines', 'Glossary', 'Yours'];
+  const card = (c, i) => `<div class="v-card v-libc library-tile" data-library-tile data-kind="${esc(c.kind)}" data-for="${esc(c.for.join(' '))}"><div class="v-row"><small>${esc(c.kind)}</small><span class="v-tag v-t-ok" data-yours-tag hidden>Your project</span></div><h2 class="v-libt">${esc(c.t)}</h2><p>${esc(plainName(c.d || ''))}</p><a class="v-pill v-tiny" href="${rel(c.href.split('#')[0], depth)}${c.href.includes('#') ? '#' + c.href.split('#')[1] : ''}">Open ↗</a></div>`;
+  const body = `<div class="v-frame" data-library>
+${vTitle('Library', 'Designs, tools, templates, guidelines and words, in one place', `<a class="v-pill" data-library-back href="${rel('journey/', depth)}">← Back to your step</a>`)}
+<div class="v-row v-filt" data-library-filters><input type="search" aria-label="Search the library" placeholder="⌕  Confounder, sample size, STROBE…" data-library-search autocomplete="off">${vSw('Library kinds', kinds.map((k) => [k, k]), 'v-ink')}</div>
+<div class="v-card v-black v-i1 v-picked" data-library-picked hidden><div class="v-row v-wrap"><div><h2 data-library-picked-h>Picked for your project</h2><p data-library-picked-list></p></div><button type="button" class="v-pill" data-library-yours>Show only these</button></div></div>
+<div class="v-grid v-n3" data-library-grid>${cards.map(card).join('')}</div>
+<div class="v-empty" role="status" data-library-empty hidden>Nothing in the library matches. <button type="button" class="v-lnk" data-library-clear>Clear search</button> or <a href="${rel('search/', depth)}" data-library-full-search>search every page</a>.</div>
 </div>`;
-  write('library', layout({ title: 'Library', description: 'Study designs, guides, worked examples, tools, templates, reporting guidelines and the glossary.', depth, body, active: 'library', scripts: ['assets/library.js'] }));
+  write('library', layout({ title: 'Library', description: 'Study designs, guides, worked examples, tools, templates, reporting guidelines and the glossary.', depth, body, active: 'library', app: true, scripts: ['assets/library.js'] }));
 }
 
 function notFound() {
