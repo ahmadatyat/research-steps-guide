@@ -24,7 +24,7 @@
   root.setAttribute('data-theme', resolve(choice()));
   // The new theme opens as a circle from the button that was pressed (where the browser can draw it).
   function setTheme(c, from) {
-    var next = resolve(c), apply = function () { root.setAttribute('data-theme', next); };
+    var next = resolve(c), apply = function () { root.setAttribute('data-theme', next); paintTheme(); };
     store.set('theme', c);
     var reduce = false; try { reduce = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
     if (next !== root.getAttribute('data-theme') && document.startViewTransition && from && !reduce) {
@@ -35,7 +35,6 @@
       try { document.startViewTransition(apply).finished.then(function () { root.classList.remove('rs-revealing'); }, function () { root.classList.remove('rs-revealing'); }); }
       catch (e) { root.classList.remove('rs-revealing'); apply(); }
     } else apply();
-    paintTheme();
   }
   try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { if (choice() === 'system') { root.setAttribute('data-theme', resolve('system')); paintTheme(); } }); } catch (e) {}
   $$('[data-theme-set]').forEach(function (b) {
@@ -60,22 +59,59 @@
   });
   document.addEventListener('click', function (e) { if (!e.target.closest || !e.target.closest('.pop-wrap')) closePops(); });
   function openLayer(el, focusEl) {
-    if (openOv) closeLayer();
+    if (openOv === el) { focusEl.focus(); return; }
+    if (openOv) closeLayer(true);
     lastFocus = document.activeElement;
     el.hidden = false; el.classList.remove('out'); openOv = el;
     root.classList.add('has-layer');
-    if (focusEl) setTimeout(function () { try { focusEl.focus(); } catch (e) {} }, 30);
+    focusEl.focus();
   }
-  function closeLayer() {
+  function closeLayer(immediately) {
     if (!openOv) return;
-    var el = openOv; openOv = null;
-    root.classList.remove('has-layer');
-    el.hidden = true;
-    if (lastFocus && lastFocus.focus) try { lastFocus.focus(); } catch (e) {}
+    var el = openOv, dialog = $('[role="dialog"]', el);
+    function finish() {
+      if (openOv !== el) return;
+      openOv = null;
+      root.classList.remove('has-layer');
+      el.hidden = true;
+      el.classList.remove('out');
+      dialog.style.removeProperty('--sheet-drag');
+      if (lastFocus) lastFocus.focus();
+    }
+    if (immediately === true || !dialog.getAnimations) { finish(); return; }
+    if (el.classList.contains('out')) return;
+    el.classList.add('out');
+    var animations = dialog.getAnimations();
+    if (animations.length) Promise.allSettled(animations.map(function (a) { return a.finished; })).then(finish);
+    else finish();
   }
   var sheet = $('[data-sheet]');
   $$('[data-sheet-open]').forEach(function (b) { b.addEventListener('click', function () { openLayer(sheet, $('a', sheet)); }); });
   $$('[data-sheet-close]').forEach(function (b) { b.addEventListener('click', closeLayer); });
+  var grip = $('[data-sheet-grip]'), sheetPanel = sheet && $('.sheet', sheet);
+  if (grip && grip.setPointerCapture) {
+    var dragStart = null;
+    grip.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0 || !e.isPrimary) return;
+      dragStart = e.clientY;
+      grip.setPointerCapture(e.pointerId);
+      sheetPanel.classList.add('dragging');
+    });
+    grip.addEventListener('pointermove', function (e) {
+      if (dragStart === null || !e.isPrimary) return;
+      sheetPanel.style.setProperty('--sheet-drag', Math.max(0, e.clientY - dragStart) + 'px');
+    });
+    function endDrag(e) {
+      if (dragStart === null || !e.isPrimary) return;
+      var dismiss = e.type === 'pointerup' && e.clientY - dragStart > 84;
+      dragStart = null;
+      sheetPanel.classList.remove('dragging');
+      if (dismiss) closeLayer();
+      else sheetPanel.style.removeProperty('--sheet-drag');
+    }
+    grip.addEventListener('pointerup', endDrag);
+    grip.addEventListener('pointercancel', endDrag);
+  }
 
   var pal = $('[data-palette]'), palQ = pal && $('[data-pal-q]', pal), palOut = pal && $('[data-pal-results]', pal), palData = null, palSel = -1;
   try { palData = JSON.parse($('[data-pal-data]').textContent); } catch (e) {}
@@ -87,7 +123,7 @@
       if (!list.length) return;
       html += '<section><small>' + g[0] + '</small>' + list.map(function (x) { n++; return '<a class="pal-item" role="option" href="' + x.h + '">' + x.t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + (x.s ? '<small>' + x.s + '</small>' : '') + '</a>'; }).join('') + '</section>';
     });
-    if (q) html += '<section><small>Every page</small><a class="pal-item" role="option" href="' + palData.search + '?q=' + encodeURIComponent(palQ.value.trim()) + '">Search every page for “' + palQ.value.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;') + '”</a></section>';
+    if (q) html += '<section><small>Pages</small><a class="pal-item" role="option" href="' + palData.search + '?q=' + encodeURIComponent(palQ.value.trim()) + '">Search every page for “' + palQ.value.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;') + '”</a></section>';
     palOut.innerHTML = html || '<p class="pal-empty">No matches found.</p>';
     palSel = q && n ? 0 : -1;
     palMark();
@@ -111,29 +147,67 @@
   }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { if (openOv) { closeLayer(); return; } closePops(); return; }
+    if (e.key === 'Tab' && openOv) {
+      var stops = $$('button:not([disabled]), input:not([disabled]), a[href]', openOv);
+      var first = stops[0], last = stops[stops.length - 1], active = document.activeElement;
+      if (e.shiftKey && active === first || !e.shiftKey && active === last) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+      return;
+    }
     var typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '') || (e.target && e.target.isContentEditable);
     if (pal && ((e.key === 'k' || e.key === 'K') && (e.ctrlKey || e.metaKey) || (e.key === '/' && !typing))) { e.preventDefault(); openPalette(); }
   });
 
-  // ---------- the sliding highlight in the top bar ----------
-  // It starts under the item of the page you came from and slides to this page's item.
-  var nav = $('#site-nav'), gl = nav && $('.gl', nav), curNav = nav && $('a[aria-current="page"]', nav);
-  function glTo(a, animate) {
-    if (!gl || !a) return;
-    gl.style.transition = animate ? '' : 'none';
-    gl.style.width = a.offsetWidth + 'px';
-    gl.style.transform = 'translateX(' + (a.offsetLeft - 5) + 'px)';
-  }
-  if (gl && curNav && curNav.offsetWidth) {
+  // The highlight starts under the previous page's item and slides to this page's item.
+  $$('[data-nav-bar]').forEach(function (nav, index) {
+    var gl = $('.gl', nav), current = $('[aria-current="page"]', nav), key = 'rs.nav.' + index;
+    function slideTo(item, animate) {
+      gl.style.transition = animate ? '' : 'none';
+      gl.style.width = item.offsetWidth + 'px';
+      gl.style.transform = 'translateX(' + (item.offsetLeft - 5) + 'px)';
+    }
+    if (!current) { gl.hidden = true; return; }
+    var from = null;
+    try {
+      var prior = sessionStorage.getItem(key);
+      from = $$('[data-nav]', nav).find(function (item) { return item.dataset.nav === prior; });
+      sessionStorage.setItem(key, current.dataset.nav);
+    } catch (e) {}
     nav.classList.add('has-gl');
-    var prev = null; try { prev = sessionStorage.getItem('rs.nav'); } catch (e) {}
-    var from = prev && $('a[data-nav="' + prev + '"]', nav);
-    glTo(from && from !== curNav ? from : curNav, false);
-    if (from && from !== curNav) requestAnimationFrame(function () { requestAnimationFrame(function () { glTo(curNav, true); }); });
-    try { sessionStorage.setItem('rs.nav', curNav.getAttribute('data-nav')); } catch (e) {}
-    $$('a[data-nav]', nav).forEach(function (a) { a.addEventListener('click', function () { glTo(a, true); }); });
-    window.addEventListener('resize', function () { glTo(curNav, false); });
-  } else if (gl) gl.hidden = true;
+    slideTo(from || current, false);
+    if (from && from !== current && current.offsetWidth) {
+      requestAnimationFrame(function () { requestAnimationFrame(function () { slideTo(current, true); }); });
+    }
+    $$('a[data-nav]', nav).forEach(function (a) { a.addEventListener('click', function () { slideTo(a, true); }); });
+    window.addEventListener('resize', function () { slideTo(current, false); });
+  });
+
+  // Keep the original heading text and let whole words wrap on narrow screens.
+  var heading = $('main h1');
+  if (heading && window.matchMedia && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var nodes = [], letterIndex = 0, walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    heading.setAttribute('aria-label', heading.innerText.trim().replace(/\s+/g, ' '));
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (node) {
+      var fragment = document.createDocumentFragment();
+      node.textContent.split(/(\s+)/).forEach(function (piece) {
+        if (!piece || /^\s+$/.test(piece)) { fragment.append(piece); return; }
+        var word = document.createElement('span');
+        word.className = 'title-word';
+        Array.from(piece).forEach(function (character) {
+          var letter = document.createElement('span');
+          letter.className = 'title-letter';
+          letter.style.setProperty('--letter', letterIndex++);
+          letter.textContent = character;
+          word.append(letter);
+        });
+        fragment.append(word);
+      });
+      node.replaceWith(fragment);
+    });
+  }
 
   // ---------- progress ----------
   // A step is done when every one of its subtasks is ticked. That is the only meaning of "done".
@@ -159,25 +233,8 @@
   }
   function notNeeded(key) { var e = fitFor(key); return !!e && (e[0] === 'skip' || e[0] === 'optional'); }
   function designName() { var m = store.get('design', null); return m ? m.name : ''; }
-  function stepKeys(pw) { return $$('.meter li[data-key], [data-pkey]').map(function (el) { return el.getAttribute('data-key') || el.getAttribute('data-pkey'); }).filter(function (k, i, a) { return k.indexOf(pw + '/') === 0 && a.indexOf(k) === i; }); }
-  function doneCount(pw) {
-    var keys = stepKeys(pw);
-    if (!keys.length) keys = Object.keys((window.RS_FIT && window.RS_FIT.subs) || {}).filter(function (k) { return k.indexOf(pw + '/') === 0; });
-    return keys.filter(function (k) { return !notNeeded(k) && isDone(k); }).length;
-  }
   function paintFitMarks() {
     var name = designName();
-    $$('.meter li[data-key]').forEach(function (li) {
-      var e = fitFor(li.getAttribute('data-key')), a = $('a', li);
-      ['fit-change', 'fit-skip', 'fit-optional'].forEach(function (c) { li.classList.remove(c); });
-      if (!a.hasAttribute('data-title')) a.setAttribute('data-title', a.getAttribute('title'));
-      var t = a.getAttribute('data-title');
-      if (e) {
-        li.classList.add('fit-' + e[0]);
-        t += e[0] === 'change' ? ' (for your ' + name + ': ' + e[1] + ')' : e[0] === 'skip' ? ' (not needed for your ' + name + ')' : ' (optional for your ' + name + ')';
-      }
-      a.setAttribute('title', t);
-    });
     $$('.tile[data-key]').forEach(function (tile) {
       var e = fitFor(tile.getAttribute('data-key')), tag = $('.fit-tag', tile);
       ['fit-change', 'fit-skip', 'fit-optional'].forEach(function (c) { tile.classList.remove(c); });
@@ -189,18 +246,7 @@
   }
 
   function paintProgress() {
-    $$('.meter li[data-key]').forEach(function (li) {
-      var f = fraction(li.getAttribute('data-key'));
-      li.classList.toggle('done', f >= 1);
-      li.classList.toggle('partly', f > 0 && f < 1);
-    });
     paintFitMarks();
-    $$('.meter-pos').forEach(function (el) {
-      if (!el.hasAttribute('data-base')) el.setAttribute('data-base', el.textContent);
-      var pw = el.getAttribute('data-pw'), n = doneCount(pw);
-      var skip = stepKeys(pw).filter(notNeeded).length;
-      el.textContent = el.getAttribute('data-base') + (skip ? ' · ' + skip + ' not needed for you' : '') + (n ? ' · ' + n + ' done' : '');
-    });
     $$('.tile[data-key]').forEach(function (t) {
       var k = t.getAttribute('data-key'), f = fraction(k), c = subCount(k);
       t.classList.toggle('is-done', f >= 1); t.classList.toggle('is-partly', f > 0 && f < 1);
@@ -247,10 +293,6 @@
     });
   });
   paintProgress();
-
-  // Keep the current step visible in the step meter
-  var current = $('.meter li.current'), meter = $('.meter');
-  if (current && meter) meter.scrollLeft = Math.max(0, current.offsetLeft - meter.clientWidth / 2 + current.clientWidth / 2);
 
   // ---------- continue where you left off ----------
   var art = $('article[data-step-key]');

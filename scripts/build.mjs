@@ -106,6 +106,10 @@ const icon = {
   right: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   route: ic('M6 16.5a2.5 2.5 0 1 0 .1 0M18 2.5a2.5 2.5 0 1 0 .1 0M8.5 19H15a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h6.5'),
   layers: ic('M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5'),
+  calendar: ic('M4 6h16v15H4zM4 10h16M8 3v5M16 3v5'),
+  paper: ic('M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6'),
+  help: ic('M12 3a9 9 0 1 0 .01 0M9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1v1.5M12 17h.01'),
+  menu: ic('M4 7h16M4 12h16M4 17h16', 'phone-menu-icon'),
   grid: ic('M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'),
   home: ic('M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z'),
   book: ic('M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10'),
@@ -121,21 +125,22 @@ const icon = {
 };
 
 // ---------- layout ----------
-function meterHtml(pathway, currentIndex, depth) {
-  const items = pathway.steps.map((s, i) => {
-    const state = i === currentIndex ? 'current' : 'todo';
-    const n = no(pathway, i);
-    const aria = i === currentIndex ? ' aria-current="step"' : '';
-    return `<li class="${state}" data-key="${pathway.base}/${s.slug}"><a href="${rel(`${pathway.base}/${s.slug}/`, depth)}"${aria} title="Step ${n}: ${esc(s.title)}"><span class="circle">${n}</span><span class="label">${esc(s.short)}</span></a></li>`;
-  }).join('');
-  const pos = currentIndex === null ? `${pathway.steps.length} steps` : `Step ${no(pathway, currentIndex)} · ${pathway.steps.length} steps`;
-  return `<div class="meter-wrap"><div class="wrap"><div class="meter-head"><a href="${rel(`${pathway.base}/`, depth)}">${esc(pathway.name)}</a><span class="meter-pos" data-pw="${pathway.base}" data-total="${pathway.steps.length}">${pos}</span></div><nav class="meter" aria-label="${esc(pathway.name)} steps"><ol>${items}</ol></nav></div></div>`;
-}
-
-// Main navigation: a pill bar at the top on a computer, a floating bar at the bottom on a phone.
-const navItems = [['home', '', 'Home', 'home'], ['steps', 'journey/', 'Steps', 'steps'], ['library', 'library/', 'Library', 'book'], ['team', 'team/', 'Team', 'people'], ['progress', 'progress/', 'Progress', 'bars']];
-// The More sheet on a phone: pages that are not in the bottom bar.
-const moreLinks = [['progress/', 'Progress', 'Your steps and saved work'], ['where-am-i/', 'Where am I?', 'Find your step and the time left'], ['tools/', 'Tools', 'Sample size, PICO, PRISMA and more'], ['templates/', 'Templates', 'Fill-in templates'], ['reporting-guidelines/', 'Reporting guidelines', 'The checklist for each design'], ['glossary/', 'Glossary', 'Research words in plain language'], ['search/', 'Search', 'Search every page'], ['about/', 'About', 'Who this guide is for']];
+// Calendar and Paper have reserved positions in the signed-out frame.
+const navItems = [
+  ['home', '', 'Home', 'home'],
+  ['steps', 'journey/', 'Steps', 'steps'],
+  ['calendar', null, 'Calendar', 'calendar'],
+  ['paper', null, 'Paper', 'paper'],
+  ['team', 'team/', 'Team', 'people'],
+  ['library', 'library/', 'Library', 'book'],
+  ['progress', 'progress/', 'Progress', 'bars'],
+];
+const moreLinks = [
+  ['team/', 'Team', 'people'],
+  ['library/', 'Library', 'book'],
+  ['progress/', 'Progress', 'bars'],
+  ['about/', 'Help', 'help'],
+];
 // What the search palette offers before anyone types: steps and the main pages.
 function paletteData(depth) {
   const L = (t) => rel(t, depth);
@@ -143,21 +148,25 @@ function paletteData(depth) {
   return {
     search: L('search/'),
     groups: [
-      ['Go to', [['', 'Home'], ['journey/', 'Research journey'], ['systematic-review/', 'Systematic review pathway'], ['library/', 'Library'], ['team/', 'Team'], ['progress/', 'Progress'], ...moreLinks.slice(1, 7).map(([h, t]) => [h, t])].map(([h, t]) => ({ t, h: L(h) }))],
+      ['Go to', [['', 'Home'], ['journey/', 'Research journey'], ['systematic-review/', 'Systematic review pathway'], ['library/', 'Library'], ['team/', 'Team'], ['progress/', 'Progress'], ['where-am-i/', 'Where am I?'], ['about/', 'Help'], ['search/', 'Search every page']].map(([h, t]) => ({ t, h: L(h) }))],
       ['Research journey', steps(journey)],
       ['Systematic review', steps(systematicReview)],
-      ['Study designs', designs.map((d) => ({ t: d.name, h: L(`designs/${d.slug}/`) }))],
-      ['Tools', tools.map((x) => ({ t: x.name, h: L(`tools/${x.slug}/`) }))],
     ],
   };
 }
 let lastLayout = null;
 const searchDocs = [];
-function layout({ title, description, depth, body, active = '', meter = '', scripts = [] }) {
+function layout({ title, description, depth, body, active = '', scripts = [] }) {
   lastLayout = { title, description, body };
   const L = (t) => rel(t, depth);
   const group = { journey: 'steps', sr: 'steps', designs: 'library', guidelines: 'library', tools: 'library', guides: 'library', glossary: 'library' }[active] || active || (title ? '' : 'home');
   const cur = (k) => (group === k ? ' aria-current="page"' : '');
+  const navItem = ([key, href, label, glyph]) => {
+    const content = `${icon[glyph]}<span class="nl">${label}</span>`;
+    return href === null
+      ? `<button type="button" data-tip="${label} · unavailable" disabled>${content}<span class="sr"> unavailable</span></button>`
+      : `<a href="${L(href)}"${cur(key)} data-tip="${label}" data-nav="${key}">${content}</a>`;
+  };
   const fullTitle = title ? `${title} | ${site.name}` : `${site.name} ${site.tagline}`;
   return `<!doctype html>
 <html lang="en">
@@ -165,7 +174,7 @@ function layout({ title, description, depth, body, active = '', meter = '', scri
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(fullTitle)}</title>
-<meta name="description" content="${esc(description || site.description)}">${EXPLICIT && depth === 0 && !title ? '\n<meta name="claude:search" content="Preview of researchsteps., a multi-page website that guides medical students and researchers through doing medical research step by step. Each step has its own page with insights, tips, common mistakes and notes by study design, with a step meter of numbered circles at the top. Each step is one list of subtasks with a box for the work. Grey and white design with rounded cards, light and dark.">' : ''}
+<meta name="description" content="${esc(description || site.description)}">${EXPLICIT && depth === 0 && !title ? '\n<meta name="claude:search" content="Preview of researchsteps., a multi-page website that guides medical students and researchers through doing medical research step by step. Each step has its own page with insights, tips, common mistakes and notes by study design,. Each step is one list of subtasks with a box for the work. Grey and white design with rounded cards, light and dark.">' : ''}
 <meta name="theme-color" content="#e5e5e2">
 <script>try{var t=JSON.parse(localStorage.getItem('rs.theme')||'null');if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <link rel="preload" href="${L('assets/fonts/urbanist-latin.woff2')}" as="font" type="font/woff2" crossorigin>
@@ -180,12 +189,12 @@ function layout({ title, description, depth, body, active = '', meter = '', scri
 <header class="topbar">
   <div class="wrap topbar-row">
     <a class="brand" href="${L('')}" aria-label="${esc(site.wordmark)} home"><span class="mark" aria-hidden="true">rs</span><span class="brand-name">${esc(site.wordmark)}<small>Research guide</small></span></a>
-    <nav class="nav" id="site-nav" aria-label="Main">
+    <nav class="nav" id="site-nav" data-nav-bar aria-label="Main">
       <i class="gl" aria-hidden="true"></i>
-      ${navItems.map(([k, href, label, ic]) => `<a href="${L(href)}"${cur(k)} data-tip="${label}" data-nav="${k}">${icon[ic]}<span class="nl">${label}</span></a>`).join('\n      ')}
+      ${navItems.map(navItem).join('\n      ')}
     </nav>
     <div class="tools">
-      <button class="pill search" type="button" data-palette-open aria-label="Search the guide">${icon.search}<span class="search-l">Search…</span><span class="kbd" aria-hidden="true">Ctrl K</span></button>
+      <button class="pill search" type="button" data-palette-open aria-label="Search the guide">${icon.search}${icon.menu}<span class="search-l">Search…</span><span class="kbd" aria-hidden="true">Ctrl K</span></button>
       <div class="pop-wrap">
         <button class="round" type="button" data-theme-menu aria-haspopup="true" aria-expanded="false" aria-label="Theme: light, dark or match system">${icon.moon}${icon.sun}</button>
         <div class="pop" data-theme-pop role="group" aria-label="Theme" hidden>
@@ -196,16 +205,18 @@ function layout({ title, description, depth, body, active = '', meter = '', scri
     </div>
   </div>
 </header>
-<nav class="pbar" aria-label="Main, phone">
-  ${[...navItems.slice(0, 4).map(([k, href, label, ic]) => `<a href="${L(href)}"${cur(k)}>${icon[ic]}<span>${label}</span></a>`), `<button type="button" data-sheet-open aria-haspopup="dialog"${['progress', 'search'].includes(group) ? ' aria-current="page"' : ''}>${icon.more}<span>More</span></button>`].join('\n  ')}
+<nav class="pbar" data-nav-bar aria-label="Main, phone">
+  <i class="gl" aria-hidden="true"></i>
+  ${navItems.slice(0, 4).map(navItem).join('\n  ')}
+  <button type="button" data-sheet-open data-nav="more" aria-haspopup="dialog"${['team', 'library', 'progress', 'search', 'help'].includes(group) ? ' aria-current="page"' : ''}>${icon.more}<span>More</span></button>
 </nav>
 <div class="ov sheet-ov" data-sheet hidden>
   <div class="bd" data-sheet-close></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="More">
-    <div class="grip" aria-hidden="true"></div>
+    <div class="grip" data-sheet-grip aria-hidden="true"></div>
     <div class="sheet-head"><h2 class="sheet-h">More</h2><button type="button" class="round" data-sheet-close aria-label="Close">${icon.close}</button></div>
-    <div class="sheet-links">${moreLinks.map(([href, label, sub]) => `<a class="pop-item" href="${L(href)}"><span><b>${label}</b><small>${sub}</small></span></a>`).join('')}</div>
-    <span class="pop-h">Theme</span>
+    <div class="sheet-links">${moreLinks.map(([href, label, glyph]) => `<a class="pop-item" href="${L(href)}">${icon[glyph]}${label}</a>`).join('')}</div>
+    <h3 class="pop-h">Settings</h3>
     <div class="sw" role="group" aria-label="Theme">${[['light', 'Light'], ['dark', 'Dark'], ['system', 'Match system']].map(([v, l]) => `<button type="button" data-theme-set="${v}" aria-pressed="false">${l}</button>`).join('')}</div>
   </div>
 </div>
@@ -213,12 +224,12 @@ function layout({ title, description, depth, body, active = '', meter = '', scri
   <div class="bd" data-palette-close></div>
   <div class="dlg pal" role="dialog" aria-modal="true" aria-label="Search the guide">
     <input type="search" data-pal-q aria-label="Search steps and pages" placeholder="Search steps and pages" autocomplete="off">
+    <button type="button" class="round pal-close" data-palette-close aria-label="Close search">${icon.close}</button>
     <div class="results" data-pal-results role="listbox" aria-label="Results"></div>
     <small class="pal-foot">Enter opens the highlighted page. Enter with nothing highlighted searches every page. Esc closes.</small>
     <script type="application/json" data-pal-data>${JSON.stringify(paletteData(depth)).replace(/</g, '\\u003c')}</script>
   </div>
 </div>
-${meter}
 <main id="main">
 ${body}
 </main>
@@ -606,7 +617,7 @@ function stepPage(pw, i) {
     ${tocHtml(sections)}
   </div>
 </div>`;
-  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, i, depth), scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/ai-text.js', 'assets/ai.js', 'assets/team.js', ...termScripts()] }));
+  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/ai-text.js', 'assets/ai.js', 'assets/team.js', ...termScripts()] }));
 }
 
 // ---------- pathway overview ----------
@@ -636,7 +647,7 @@ function pathwayOverview(pw) {
   <p class="small soft">Already started, or worked out of order? <a href="${rel('where-am-i/', depth)}">Find where you are</a>, then plan your dates with the <a href="${rel('tools/timeline/', depth)}">timeline planner</a>. Both count the work you have done.</p>
   ${pw.notes?.length ? closed('how-to-use', 'How do I use this pathway?', list(pw.notes, 'ticks prose', depth, where), plural(pw.notes.length, 'point', 'points')).html : ''}
 </div>`;
-  write(pw.base, layout({ title: pw.name, description: pw.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, meter: meterHtml(pw, null, depth) }));
+  write(pw.base, layout({ title: pw.name, description: pw.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active }));
 }
 
 // ---------- design pages ----------
@@ -686,7 +697,7 @@ function designPage(d) {
     ${tocHtml(sections)}
   </div>
 </div>`;
-  write(`designs/${d.slug}`, layout({ title: d.name, description: d.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: 'designs', meter: meterHtml(journey, null, depth), scripts: [...designTools.scripts, 'assets/learn.js', ...termScripts()] }));
+  write(`designs/${d.slug}`, layout({ title: d.name, description: d.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: 'designs', scripts: [...designTools.scripts, 'assets/learn.js', ...termScripts()] }));
 }
 
 function designsHub() {
@@ -759,7 +770,7 @@ function designsHub() {
   <section class="card block" id="pyramid"><div class="eyebrow">Evidence pyramid</div><h2>Where each design sits.</h2><p class="soft small">Tap a design to open its guide.</p>${pyramidHtml(depth)}${qhelp('How do I read the pyramid?', `<p>For questions about whether a treatment works or what causes a disease, designs higher up usually carry less risk of bias.</p>${list(pyramid.beginner, 'ticks prose', depth, where)}`)}${qhelp('More detail: what the pyramid leaves out', list(pyramid.pro, 'ticks prose', depth, where))}${qhelp('Which designs are not on it, and why?', `<ul class="off-pyramid">${pyramid.off.map((o) => `<li><a href="${rel(`designs/${o.design}/`, depth)}">${esc(designBySlug[o.design]?.name || o.design)}</a><span>${esc(o.why)}</span></li>`).join('')}</ul>`)}${qhelp('Where does this come from?', refsHtml([Refs.muradPyramid, Refs.grade], depth, where))}</section>
   ${groups}
 </div>`;
-  write('designs', layout({ title: 'Study designs', description: 'Guides to every common medical study design, with tips, biases and reporting guidelines.', depth, body, active: 'designs', meter: meterHtml(journey, null, depth) }));
+  write('designs', layout({ title: 'Study designs', description: 'Guides to every common medical study design, with tips, biases and reporting guidelines.', depth, body, active: 'designs' }));
 }
 
 // ---------- reporting guidelines ----------
@@ -1009,8 +1020,8 @@ const toolForms = {
   <section class="card flat block lit-open"><h2>Run the same search elsewhere</h2><p class="small soft" data-lit-open-hint>Type your search words to fill these in.</p><div class="btns" data-lit-open></div></section>
   <section class="card flat block tool-result" aria-live="polite"><h2>Results</h2><ul class="lit-status" data-lit-status></ul><p class="soft" data-lit-empty>Press Search to see results here.</p><ol class="lit-list" data-out></ol></section>
   <section class="card flat block lit-saved"><h2>Saved records <span class="lit-count" data-lit-count>0</span></h2><p class="soft small" data-lit-none>Tick Save on any result to keep it here. The list stays in this browser.</p><ol class="lit-list lit-list-saved" data-lit-saved></ol>
-    <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-lit-ris>Download RIS</button><button type="button" class="btn btn-dark btn-sm" data-lit-csv>Download CSV</button><button type="button" class="btn btn-ghost btn-sm" data-copy>Copy as RIS text</button><button type="button" class="btn btn-line btn-sm" data-lit-clear>Clear saved</button></div>
-    <p class="small soft">RIS opens in Zotero, EndNote, Mendeley and Rayyan. CSV opens in Excel or Google Sheets.</p>
+    <div class="btns"><button type="button" class="btn btn-dark btn-sm" data-lit-ris>Download RIS</button><button type="button" class="btn btn-dark btn-sm" data-lit-csv hidden>Download CSV</button><button type="button" class="btn btn-ghost btn-sm" data-copy>Copy as RIS text</button><button type="button" class="btn btn-line btn-sm" data-lit-clear>Clear saved</button></div>
+    <p class="small soft">RIS opens in Zotero, EndNote, Mendeley and Rayyan.</p>
     <p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div>`,
   overlap: () => `<div data-tool="overlap" class="tool"><form class="tool-form card flat block" novalidate>
     <div class="tool-example"><span>Filled with an example: 8 reviews that include 40 different trials. Change any number.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
@@ -1169,7 +1180,7 @@ function homePage() {
   <h2>Start with your team and a good question.<br><span class="muted">The rest gets easier.</span></h2>
   <div class="btns"><a class="btn btn-dark" href="${L(`journey/${journey.steps[1].slug}/`)}">Open step 01 ${icon.arrow}</a></div>
 </div></section>`;
-  write('', layout({ title: '', description: site.description, depth, body, meter: meterHtml(journey, null, depth) }));
+  write('', layout({ title: '', description: site.description, depth, body }));
 }
 
 // ---------- worked examples ----------
@@ -1228,7 +1239,7 @@ function examplePage(ex, idx) {
     ${tocHtml(sections)}
   </div>
 </div>`;
-  write(`examples/${ex.slug}`, layout({ title: `${ex.label}: ${ex.title}`, description: ex.short, depth, body, active: 'library', meter: meterHtml(pw, null, depth) }));
+  write(`examples/${ex.slug}`, layout({ title: `${ex.label}: ${ex.title}`, description: ex.short, depth, body, active: 'library' }));
 }
 
 function examplesHub() {

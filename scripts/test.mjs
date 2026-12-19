@@ -72,16 +72,14 @@ storage = {};
   type(rows[0].querySelector('[data-sub-text]'), 'Students say they are exhausted.');
   type(rows[0].querySelector('[data-sub-owner]'), 'Sara');
   rows.slice(0, -1).forEach((li) => tick(li, true));
-  const li0 = d.querySelector('.meter li[data-key="journey/research-question"]');
-  ok(!li0.classList.contains('done') && li0.classList.contains('partly'), 'all but one subtask ticked is partly done, not done');
+  ok(w.RS.fraction('journey/research-question') === (rows.length - 1) / rows.length, 'all but one subtask ticked is partly done, not done');
   ok(new RegExp(`${rows.length - 1} of ${rows.length} done`).test(d.querySelector('[data-subs-count]').textContent), 'count shows the ticks: ' + d.querySelector('[data-subs-count]').textContent);
   ok(d.querySelector('[data-subs-done]').hidden, 'done banner hidden until every subtask is ticked');
   ok(/Time left/.test(d.querySelector('[data-time-left]').textContent), 'time left shrinks with ticks');
   tick(rows[rows.length - 1], true);
-  ok(li0.classList.contains('done'), 'meter marks the step done after every subtask is ticked');
+  ok(w.RS.fraction('journey/research-question') === 1, 'the step is done after every subtask is ticked');
   ok(/All \d+ done/.test(d.querySelector('[data-subs-count]').textContent), 'count says all done');
   ok(!d.querySelector('[data-subs-done]').hidden && /Question sheet/.test(d.querySelector('[data-subs-done]').textContent), 'done banner names the output');
-  ok(/1 done/.test(d.querySelector('.meter-pos').textContent), 'meter head counts done steps: ' + d.querySelector('.meter-pos').textContent);
   d.querySelector('[data-print]').click();
   ok(w.__printed, 'print button calls print');
   // the review request holds the subtasks and the written work, and asks the AI not to invent references
@@ -97,8 +95,9 @@ storage = {};
 }
 {
   const { d } = open('journey/literature-review/');
-  ok(d.querySelector('.meter li[data-key="journey/research-question"]').classList.contains('done'), 'done state carries to the next page');
-  ok(!d.querySelector('.meter li[data-key="journey/literature-review"]').classList.contains('done'), 'unticked step not done');
+  const overview = open('journey/').d;
+  ok(overview.querySelector('.tile[data-key="journey/research-question"]').classList.contains('is-done'), 'done state carries to the journey overview');
+  ok(!overview.querySelector('.tile[data-key="journey/literature-review"]').classList.contains('is-done'), 'unticked step not done');
   ok([...d.querySelectorAll('[data-sub-done]')].every((i) => !i.checked), 'other step starts unticked');
   ok([...d.querySelectorAll('#sub-owners option')].some((o) => o.value === 'Sara'), 'owner names used before are offered again');
 }
@@ -142,10 +141,10 @@ storage = {};
 {
   const keep = storage;
   storage = { 'rs.work': JSON.stringify({ 'journey/ethics': { text: 'Old draft of the consent form.', link: '', scores: [2, null] } }) };
-  const { d } = open('journey/ethics/');
+  const { w, d } = open('journey/ethics/');
   const old = d.querySelector('[data-subs-legacy]');
   ok(!old.hidden && /Old draft of the consent form/.test(old.textContent), 'earlier notes are shown on the step');
-  ok(!d.querySelector('.meter li[data-key="journey/ethics"]').classList.contains('done') && !d.querySelector('.meter li[data-key="journey/ethics"]').classList.contains('partly'), 'old scores no longer count as progress');
+  ok(w.RS.fraction('journey/ethics') === 0, 'old scores no longer count as progress');
   storage = keep;
   ok(open('journey/sampling/').d.querySelector('[data-subs-legacy]').hidden, 'no earlier notes box when there are none');
 }
@@ -236,8 +235,8 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
 // 9. navigation: five items, one current, and the light or dark switch
 {
   const { w, d, save } = open('journey/ethics/');
-  const links = [...d.querySelectorAll('#site-nav a')];
-  ok(links.length === 5 && links.map((a) => a.textContent.trim()).join(',') === 'Home,Steps,Library,Team,Progress', 'main navigation has five items: ' + links.map((a) => a.textContent.trim()).join(','));
+  const desktop = [...d.querySelectorAll('#site-nav .nl')].map((x) => x.textContent).join(',');
+  ok(desktop === 'Home,Steps,Calendar,Paper,Team,Library,Progress', 'the desktop bar follows the v2 order: ' + desktop);
   ok(d.querySelectorAll('#site-nav a[aria-current="page"]').length === 1 && /Steps/.test(d.querySelector('#site-nav a[aria-current="page"]').textContent), 'Steps is current on a step page');
   ok(!d.querySelector('.mode-switch') && !d.querySelector('[data-mode-set]'), 'no Beginner and Pro switch');
   // theme: Light, Dark or Match system, from a small menu; the choice survives a reload
@@ -256,11 +255,13 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
   // the phone bar, the More sheet and the search palette
   {
     const t2 = open('journey/ethics/');
-    const pb = [...t2.d.querySelectorAll('.pbar a, .pbar button')].map((x) => x.textContent.trim()).join(',');
-    ok(pb === 'Home,Steps,Library,Team,More', 'the phone bar has Home, Steps, Library, Team and More: ' + pb);
+    const pb = [...t2.d.querySelectorAll('.pbar .nl, .pbar [data-sheet-open] > span')].map((x) => x.textContent.trim()).join(',');
+    ok(pb === 'Home,Steps,Calendar,Paper,More', 'the phone bar follows the v2 order: ' + pb);
+    ok(t2.d.querySelectorAll('.pbar button:disabled').length === 2, 'Calendar and Paper are unavailable in the signed-out draft');
+    ok(!t2.d.querySelector('.meter-wrap, .meter'), 'the numbered step bar is gone');
     const sheet = t2.d.querySelector('[data-sheet]');
     t2.d.querySelector('[data-sheet-open]').click();
-    ok(!sheet.hidden && sheet.querySelectorAll('a.pop-item').length >= 6 && /Progress/.test(sheet.textContent), 'More opens a sheet with the other pages');
+    ok(!sheet.hidden && [...sheet.querySelectorAll('a.pop-item')].map((a) => a.textContent).join(',') === 'Team,Library,Progress,Help' && /Settings/.test(sheet.textContent), 'More opens with the v2 links and settings');
     t2.d.dispatchEvent(new t2.w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     ok(sheet.hidden, 'Esc closes the sheet');
     const pal = t2.d.querySelector('[data-palette]');
@@ -800,7 +801,7 @@ let exampleCount = 0, subtaskCount = 0;
     ok(t.d.querySelector('[data-subs-count]').textContent === `${Math.floor(half)} of ${boxes.length} done`, 'count ' + t.d.querySelector('[data-subs-count]').textContent);
     ok(/^Time left for this step: about .+ \(typical 2 to 4 weeks\)$/.test(t.d.querySelector('[data-time-left]').textContent), 'ticks lower the time left: ' + t.d.querySelector('[data-time-left]').textContent);
     ok(Object.values(JSON.parse(storage['rs.sub'])['journey/literature-review']).filter((m) => m.d).length === Math.floor(half) && JSON.parse(storage['rs.topic']) === 'type 2 diabetes', 'ticks and topic are saved');
-    ok(t.d.querySelector('.meter li[data-key="journey/literature-review"]').classList.contains('partly'), 'a half-done list marks the step partly done on the meter');
+    ok(open('journey/').d.querySelector('.tile[data-key="journey/literature-review"]').classList.contains('is-partly'), 'a half-done list marks the step partly done on the journey overview');
     const again = withWork('journey/literature-review/');
     ok(again.d.querySelectorAll('#subtasks [data-sub-done]:checked').length === Math.floor(half) && again.d.querySelector('#subtasks [data-topic]').value === 'type 2 diabetes', 'ticks and topic come back on reload');
     checks.push('subtask ticks, topic search and time left');
@@ -1051,10 +1052,9 @@ let exampleCount = 0, subtaskCount = 0;
     ok(shown[0].querySelector('a[href*="systematic-review/protocol"]'), `${prefix}fit: the review note links to the matching review step`);
     a.save();
     ok(JSON.parse(storage['rs.design']).slug === 'systematic-review', `${prefix}fit: the choice is saved for every page`);
-    const ethics = a.d.querySelector('.meter li[data-key="journey/ethics"]');
-    ok(ethics.classList.contains('fit-skip') && /not needed/.test(ethics.querySelector('a').title), `${prefix}fit: the step bar marks ethics as not needed for a review`);
-    ok(a.d.querySelector('.meter li[data-key="journey/sampling"]').classList.contains('fit-change'), `${prefix}fit: the step bar marks sampling as changed`);
-    ok(/1 not needed for you/.test(a.d.querySelector('.meter-pos').textContent), `${prefix}fit: the step bar counts steps not needed: ` + a.d.querySelector('.meter-pos').textContent);
+    const reviewFit = open(prefix + 'journey/').d;
+    ok(reviewFit.querySelector('.tile[data-key="journey/ethics"].fit-skip'), `${prefix}fit: the journey card marks ethics as not needed for a review`);
+    ok(reviewFit.querySelector('.tile[data-key="journey/sampling"].fit-change'), `${prefix}fit: the journey card marks sampling as changed`);
     // case report: sampling is skipped and points to the next step it needs
     storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }) };
     const c = open(prefix + 'journey/sampling/');
@@ -1066,7 +1066,7 @@ let exampleCount = 0, subtaskCount = 0;
     // RCT: everything applies
     storage = { 'rs.design': JSON.stringify({ slug: 'rct', name: 'Randomized controlled trial' }) };
     const r = open(prefix + 'journey/sampling/');
-    ok([...r.d.querySelectorAll('.fit-note')].filter((n) => !n.hidden)[0]?.classList.contains('k-as') && !r.d.querySelector('.meter li[class*="fit-"]'), `${prefix}fit: for a trial every step applies and the bar shows no marks`);
+    ok([...r.d.querySelectorAll('.fit-note')].filter((n) => !n.hidden)[0]?.classList.contains('k-as'), `${prefix}fit: for a trial the sampling step applies as written`);
     // the journey overview: tiles marked, progress total drops skipped steps
     storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }) };
     const j = open(prefix + 'journey/');
@@ -1101,7 +1101,7 @@ let exampleCount = 0, subtaskCount = 0;
     ok(/Skip/.test(sk.textContent) && /Collect the records and build a timeline/.test(sk.textContent), `${prefix}fit: the case report page shows skipped and changed steps`);
     ok(open(prefix + 'designs/umbrella-review/').d.querySelector('.page-head a.btn-dark[href*="systematic-review/"]'), `${prefix}fit: umbrella review links to the review pathway`);
   }
-  console.log('Step fit checked: pickers, notes, step bar, tiles, Where am I, My progress and design pages.');
+  console.log('Step fit checked: pickers, notes, journey cards, Where am I, My progress and design pages.');
   storage = {};
 }
 
