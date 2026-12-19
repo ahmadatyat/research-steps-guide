@@ -7,7 +7,7 @@ const root = resolve(process.argv[2] || 'docs');
 const js = readFileSync(join(root, 'assets/main.js'), 'utf8');
 const fitJs = readFileSync(join(root, 'assets/fit-data.js'), 'utf8');
 const workJsAll = readFileSync(join(root, 'assets/work.js'), 'utf8');
-const pageJs = ['ai-text.js', 'ai.js'].map((f) => [f, readFileSync(join(root, 'assets', f), 'utf8')]);
+const pageJs = ['ai-text.js', 'ai.js', 'library.js'].map((f) => [f, readFileSync(join(root, 'assets', f), 'utf8')]);
 const fails = [];
 // Subtask ids of every step, and a ready-made rs.sub value: seedSub({ 'journey/ethics': 1, 'journey/sampling': 0.5 }).
 const SUBS = JSON.parse(fitJs.replace(/^window\.RS_FIT = /, '').replace(/;\s*$/, '')).subs;
@@ -300,7 +300,14 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
   }
   delete storage['rs.theme'];
   ok(/Home/.test(open('').d.querySelector('#site-nav a[aria-current="page"]').textContent) && /Library/.test(open('designs/').d.querySelector('#site-nav a[aria-current="page"]').textContent), 'Home and Library mark themselves current');
-  ok(open('library/').d.querySelectorAll('.tile').length >= 12, 'the library page links to every reference section');
+  const library = open('library/');
+  ok(library.d.querySelectorAll('.library-tile').length >= 12, 'the library page links to every reference section');
+  library.d.querySelector('[data-library-filter="Study designs"]').click();
+  ok(library.d.querySelectorAll('[data-library-category]:not([hidden])').length === 1, 'library category selection hides other groups');
+  const search = library.d.querySelector('[data-library-search]');
+  search.value = 'laboratory notebook';
+  search.dispatchEvent(new library.w.Event('input'));
+  ok(!library.d.querySelector('[data-library-empty]').hidden && /laboratory%20notebook/.test(library.d.querySelector('[data-library-full-search]').href), 'empty filters offer a full-guide search for the same query');
 }
 
 // 10. step pages: one list of subtasks, one output, teaching text folded; design pages keep their guideline

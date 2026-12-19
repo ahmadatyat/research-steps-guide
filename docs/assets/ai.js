@@ -92,6 +92,14 @@
     sel.addEventListener('change', paint);
     $$('[data-ai-pick]', box).forEach(function (b) { b.addEventListener('click', function () { sel.value = b.getAttribute('data-ai-pick'); paint(); sel.focus(); }); });
     document.addEventListener('rs-subs-changed', paint);
+    document.addEventListener('rs-task-ai', function (event) {
+      var prompt = data.prompts.find(function (p) { return p.sub === event.detail; });
+      sel.value = (prompt || data.prompts[0]).id;
+      paint();
+      var fold = box.closest('details');
+      if (fold) fold.open = true;
+      sel.focus();
+    });
     copyBtn.addEventListener('click', function () {
       var c = current();
       if (!guardedCopy(c.text, copyBtn, box, status)) return;

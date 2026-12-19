@@ -128,7 +128,7 @@
     clr.addEventListener('click', function () {
       if (!RS.armed(clr)) return;
       rows.forEach(function (li) { $('[data-sub-done]', li).checked = false; $('[data-sub-text]', li).value = ''; $('[data-sub-owner]', li).value = ''; });
-      save(); paint();
+      onChange();
     });
     // Notes written in the old "Your work and score" box are shown so nothing is lost.
     var old = (get('work', {}) || {})[key], legacy = $('[data-subs-legacy]', box);

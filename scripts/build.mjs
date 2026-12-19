@@ -465,9 +465,10 @@ function subtaskSection(pw, i, depth, where) {
     return `<li class="sub" data-sub="${p.id}" id="sub-${p.id}">
   <div class="sub-top"><label class="sub-tick"><input type="checkbox" data-sub-done><span class="sr">Done: ${esc(title.replace(/[*[\]]/g, '').replace(/\(@?[^)]*\)/g, ''))}</span></label><span class="sub-n sr">${n}.${j + 1}</span><div class="sub-main"><span class="plan-k k-${p.k.toLowerCase()}">${esc(p.k)}</span><h3>${inline(title, depth, w)}</h3></div></div>
   <details class="sub-body" data-sub-body><summary>Open task</summary>
+  <div data-task-editor>
   <details class="qhelp sub-how"><summary>How?</summary><div class="qhelp-body"><p>${inline(p.d, depth, w)}</p>${p.ex ? `<p class="do-ex"><span class="k">Example</span><span>${inline(p.ex, depth, w)}</span></p>` : ''}</div></details>${extra}
   <div class="sub-fields"><label class="f sub-box"><span>${esc(p.box)}</span><textarea rows="2" data-sub-text></textarea></label><label class="f sub-owner"><span>Owner</span><input type="text" data-sub-owner list="sub-owners" autocomplete="off" placeholder="Who does this"></label></div>
-  </details>
+  </div></details>
 </li>`;
   }).join('\n');
   const data = { step: `${pw.name}, step ${n}: ${s.title}`, output: k.output.name, subs: k.subtasks.map((p) => ({ id: p.id, t: p.t.replace(/[*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'), box: p.box })) };
@@ -479,6 +480,17 @@ ${hasQ ? `<label class="f plan-topic"><span>Your topic, used in the searches bel
 <ol class="sub-list" role="list">
 ${items}
 </ol>
+<template data-task-dialog>
+  <dialog class="task-dialog" aria-labelledby="task-dialog-title">
+    <div class="task-dialog-main">
+      <div class="task-dialog-grip" data-task-grip aria-hidden="true"></div>
+      <div class="task-dialog-head"><span class="tag" data-task-state></span><button type="button" class="round" data-task-close aria-label="Close task">${icon.close}</button></div>
+      <h2 id="task-dialog-title"></h2>
+      <div data-task-dialog-body></div>
+      <div class="task-dialog-actions"><button type="button" class="pill" data-task-ai>Ask my AI</button><button type="button" class="btn btn-dark" data-task-done>Mark done</button></div>
+    </div>
+  </dialog>
+</template>
 <datalist id="sub-owners"></datalist>
 <div class="subs-foot"><span class="plan-time" data-time-left data-weeks="${k.weeks.join(',')}">Typical time: ${esc(fmtWeeks(k.weeks))}</span></div>
 <div class="subs-done" data-subs-done hidden><span class="tick">${tickSvg}</span><div><strong>Step ${n} is done.</strong><span class="small">Every subtask is ticked. You have: ${esc(k.output.name)}.</span></div></div>
@@ -675,7 +687,7 @@ ${stepTools.sections.length ? closed('step-tools', 'Tools for this step', stepTo
   </article>
   ${routeData([pw], depth)}
 </div>`;
-  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/ai-text.js', 'assets/ai.js', 'assets/team.js', ...termScripts()] }));
+  write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/ai-text.js', 'assets/ai.js', 'assets/tasks.js', 'assets/team.js', ...termScripts()] }));
 }
 
 // ---------- pathway overview ----------
@@ -1455,17 +1467,17 @@ function progressPage() {
   const stepList = (pw) => `<h3>${esc(pw.name)}</h3><ol class="prog-list">${pw.steps.map((st, i) => `<li data-pkey="${pw.base}/${st.slug}"><a href="${rel(`${pw.base}/${st.slug}/`, depth)}"><span class="n">${no(pw, i)}</span>${esc(st.title)}</a><span class="st">Not started</span></li>`).join('')}</ol>`;
   const testList = `<ol class="prog-list">${designs.filter((d) => selfTests[d.slug]).map((d) => `<li data-tkey="designs/${d.slug}"><a href="${rel(`designs/${d.slug}/`, depth)}#self-test">${esc(d.name)}</a><span class="st">Not tried</span></li>`).join('')}${practice.map((p) => `<li data-tkey="practice/${p.id}"><a href="${rel('practice/', depth)}#${p.id}">${esc(p.title)}</a><span class="st">Not tried</span></li>`).join('')}</ol>`;
   const body = `
-<div class="read">
+<div class="wrap progress-page">
   <div class="page-head">
-    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / My progress</div>
-    <div class="eyebrow">My progress</div>
-    <h1>Everything you have done, in one place.</h1>
-    <p class="lede">Your steps, your subtasks and your saved work.</p>
-    ${qhelp('When does a step count as done?', `<p>When every subtask on the step is ticked. That is the only meaning of done on this site. Self-tests count as passed at three in four. Everything is kept in this browser until you save it to Google Drive or a backup file.</p>`)}
+    <h1>Progress</h1>
+    <p class="lede">Steps, tasks and self-tests saved in this browser.</p>
+    ${qhelp('When does a step count as done?', '<p>A step counts as done when every task is ticked. Self-tests count as passed at three in four.</p>')}
   </div>
   <div data-progress>
-    <section class="card flat block"><p class="prog-sum" data-progress-sum role="status">Turn on JavaScript to see your progress.</p>
-      <div class="prog-bars"><div><span class="k">Steps</span><div class="bar"><span data-progress-bar="steps"></span></div></div><div><span class="k">Self-tests</span><div class="bar"><span data-progress-bar="tests"></span></div></div></div></section>
+    <p class="sr" data-progress-sum role="status">Turn on JavaScript to see your progress.</p>
+    <div class="progress-stats">
+      ${[['steps', 'Steps done'], ['tasks', 'Tasks done'], ['tests', 'Self-tests passed']].map(([kind, label]) => `<section class="card stat"><h2>${label}</h2><strong data-progress-value="${kind}">0</strong><span class="track" aria-hidden="true"><i data-progress-bar="${kind}"></i></span></section>`).join('')}
+    </div>
     <section class="card flat block"><h2>Steps</h2>${pathways.map(stepList).join('')}</section>
     <section class="card flat block" id="project-file"><h2>Your project file</h2>
       ${qhelp('Why save a project file?', '<p>Your subtask ticks, written work, owners and self-tests live in this browser. Save them to keep them safe, to carry on from another device, or to share with your supervisor.</p>')}
@@ -1503,24 +1515,30 @@ function progressPage() {
 // ---------- library: one page that leads to everything you read rather than do ----------
 function libraryPage() {
   const depth = 1;
-  const tile = ([h, n, t, x]) => `<a class="tile" href="${rel(h, depth)}"><span class="n">${esc(n)}</span><span><strong>${esc(t)}</strong><span class="s">${esc(x)}</span></span></a>`;
+  const tile = ([href, title, summary], category) => `<a class="tile card library-tile" data-library-tile href="${rel(href, depth)}"><small>${esc(category)}</small><strong>${esc(title)}</strong><span class="s">${esc(summary)}</span><span class="pill">Open ${icon.arrow}</span></a>`;
   const groups = [
-    ['Pathways', [['journey/', `${journey.steps.length}`, 'Research journey', `Steps ${noRange(journey)}, from the team to the published paper.`], ['systematic-review/', `${systematicReview.steps.length}`, 'Systematic review pathway', 'The separate route for reviews, from the question to PRISMA.'], ['where-am-i/', '?', 'Where am I?', 'Find your step and the time left.']]],
-    ['Study designs', [['designs/', `${designs.length}`, 'Study designs', 'How each design works, with a design finder.'], ['guides/', `${guides.length}`, 'Guides by study design', 'One made-up project for every design.'], ['examples/', `${examples.length}`, 'Worked examples', 'Two made-up studies taken through every step.'], ['reporting-guidelines/', 'RG', 'Reporting guidelines', 'The checklist and appraisal tool for each design.']]],
-    ['Tools and templates', [['tools/', `${tools.length}`, 'Tools', 'Sample size, PICO, PRISMA flow, literature search and more.'], ['templates/', `${templates.length}`, 'Templates', 'Fill-in templates, from the first email to the reply to reviewers.'], ['practice/', 'Q', 'Practice: read a paper', 'Find the question, outcome and design in two abstracts.'], ['glossary/', 'A–Z', 'Glossary', 'Research words in plain language.']]],
-    ['About', [['about/', 'i', 'About this guide', 'Who it is for and what it cannot do.'], ['credits/', '©', 'Credits', 'The open-source projects the tools build on.'], ['search/', '⌕', 'Search', 'Search every page of the guide.']]],
+    ['Pathways', [['journey/', 'Research journey', 'From the first team agreement to the published paper.'], ['systematic-review/', 'Systematic review pathway', 'From the question to reporting the review.'], ['where-am-i/', 'Where am I?', 'Find your next step and the time left.']]],
+    ['Study designs', [['designs/', 'Study designs', 'Compare designs and find one that fits your question.'], ['guides/', 'Guides by study design', 'Follow an example for each design.'], ['examples/', 'Worked examples', 'See two studies through from start to finish.'], ['reporting-guidelines/', 'Reporting guidelines', 'Find the checklist and appraisal tool for your design.']]],
+    ['Tools and templates', [['tools/', 'Tools', 'Sample size, PICO, PRISMA flow, literature search and more.'], ['templates/', 'Templates', 'Fill-in templates from the first email to the reply to reviewers.'], ['practice/', 'Practice: read a paper', 'Find the question, outcome and design in two abstracts.'], ['glossary/', 'Glossary', 'Research words in plain language.']]],
+    ['About', [['about/', 'About this guide', 'Who it is for and what it covers.'], ['credits/', 'Credits', 'The open-source projects used here.'], ['search/', 'Search the guide', 'Search inside every page of the guide.']]],
   ];
   const body = `
-<div class="wrap">
-  <div class="page-head">
-    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / Library</div>
-    <div class="eyebrow">Library</div>
-    <h1>Everything to read and look up.</h1>
-    <p class="lede">The steps are where you do the work. The library is where you learn how: designs, guides, examples, tools, templates and the glossary.</p>
+<div class="wrap library-page" data-library>
+  <div class="page-head"><h1>Library</h1></div>
+  <div class="library-filters" data-library-filters hidden>
+    <label class="f"><span class="sr">Search the library</span><input type="search" placeholder="Search the library" data-library-search></label>
+    <div class="sw library-switch" role="group" aria-label="Library categories">
+      ${['All', ...groups.map(([name]) => name)].map((name) => `<button type="button" data-library-filter="${esc(name)}" aria-pressed="${name === 'All'}">${esc(name)}</button>`).join('')}
+    </div>
   </div>
-  ${groups.map(([name, items]) => `<section class="section tight"><h2 class="h-sm">${esc(name)}</h2><div class="grid tiles">${items.map(tile).join('')}</div></section>`).join('')}
+  <section class="card black library-pick" data-library-picked hidden>
+    <div><h2>For your study design</h2><p data-library-design></p></div>
+    ${designs.map((d) => `<a class="pill" data-library-design-link="${d.slug}" href="${rel('designs/' + d.slug + '/', depth)}" hidden>Open design guide ${icon.right}</a>`).join('')}
+  </section>
+  ${groups.map(([category, items]) => `<section class="section tight" data-library-category="${esc(category)}"><h2 class="h-sm">${esc(category)}</h2><div class="grid library-grid">${items.map((item) => tile(item, category)).join('')}</div></section>`).join('')}
+  <p class="card" role="status" data-library-empty hidden>No matches. <a href="${rel('search/', depth)}" data-library-full-search>Search every page</a>.</p>
 </div>`;
-  write('library', layout({ title: 'Library', description: 'Study designs, guides, worked examples, tools, templates, reporting guidelines and the glossary.', depth, body, active: 'library' }));
+  write('library', layout({ title: 'Library', description: 'Study designs, guides, worked examples, tools, templates, reporting guidelines and the glossary.', depth, body, active: 'library', scripts: ['assets/library.js'] }));
 }
 
 function notFound() {

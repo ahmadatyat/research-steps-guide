@@ -98,7 +98,7 @@
   var prog = $('[data-progress]');
   if (prog) {
     var tests = get('tests', {}) || {};
-    var stepsDone = 0, stepsAll = 0, testsDone = 0, testsAll = 0;
+    var stepsDone = 0, stepsAll = 0, tasksDone = 0, tasksAll = 0, testsDone = 0, testsAll = 0;
     $$('[data-pkey]', prog).forEach(function (li) {
       var k = li.getAttribute('data-pkey'), f = window.RS ? window.RS.fraction(k) : 0, c = window.RS && window.RS.subCount ? window.RS.subCount(k) : [0, 0];
       var fe = window.RS && window.RS.fit ? window.RS.fit(k) : null;
@@ -109,6 +109,8 @@
         return;
       }
       stepsAll++;
+      tasksDone += c[0];
+      tasksAll += c[1];
       var st = $('.st', li);
       if (f >= 1) { stepsDone++; li.classList.add('done'); st.textContent = 'Done, ' + c[1] + ' of ' + c[1] + ' subtasks'; }
       else if (f > 0) { li.classList.add('partly'); st.textContent = c[0] + ' of ' + c[1] + ' subtasks done'; }
@@ -124,10 +126,14 @@
     });
     var sum = $('[data-progress-sum]', prog);
     if (sum) sum.textContent = stepsDone + ' of ' + stepsAll + ' steps done · ' + testsDone + ' of ' + testsAll + ' self-tests passed';
+    var totals = { steps: [stepsDone, stepsAll], tasks: [tasksDone, tasksAll], tests: [testsDone, testsAll] };
+    $$('[data-progress-value]', prog).forEach(function (value) {
+      var total = totals[value.dataset.progressValue];
+      value.textContent = total[0] + ' of ' + total[1];
+    });
     $$('[data-progress-bar]', prog).forEach(function (bar) {
-      var kind = bar.getAttribute('data-progress-bar');
-      var v = kind === 'steps' ? (stepsAll ? stepsDone / stepsAll : 0) : (testsAll ? testsDone / testsAll : 0);
-      bar.style.width = Math.round(v * 100) + '%';
+      var total = totals[bar.dataset.progressBar];
+      bar.style.width = (total[1] ? Math.round(total[0] / total[1] * 100) : 0) + '%';
     });
     var clear = $('[data-tests-clear]', prog);
     if (clear) clear.addEventListener('click', function () {

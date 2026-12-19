@@ -1173,3 +1173,59 @@ button.chip:hover { transform: translateY(-2px); }
   .route-next { align-items: stretch; flex-direction: column; gap: var(--s3); }
   .route-next .pill { align-self: flex-start; }
 }
+
+/* v2 task board and task sheet */
+.task-board { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+.task-lane { min-width: 0; display: grid; gap: var(--s3); padding: var(--s3); border-radius: var(--r-md); }
+.task-lane h3 { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); margin: 0; font-size: var(--t-sm); }
+.task-lane-count { font-size: var(--t-xs); }
+.task-lane > ol { display: grid; gap: var(--s2); list-style: none; margin: 0; padding: 0; }
+.task-lane > ol:empty { display: none; }
+.task-lane .sub { color: var(--ink); padding: var(--s3); }
+.task-lane .sub-top { gap: var(--s2); }
+.task-lane .sub-main { display: grid; gap: var(--s1); justify-items: start; }
+.task-lane .sub-main h3 { font-size: var(--t-sm); line-height: 1.35; }
+.task-lane .sub-body { padding-inline-start: calc(28px + var(--s2)); }
+.has-task-dialog { overflow: hidden; }
+.task-dialog { max-width: calc(100% - 24px); width: 480px; max-height: 88dvh; border: 0; border-radius: var(--r-lg); padding: 0; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); }
+.task-dialog[open] { animation: panel-in .36s both; }
+.task-dialog::backdrop { background: color-mix(in srgb, var(--dark) 38%, transparent); backdrop-filter: blur(2px); }
+.task-dialog-main { padding: var(--s4); translate: 0 var(--task-drag, 0px); }
+.task-dialog-grip { display: none; }
+.task-dialog-head, .task-dialog-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.task-dialog h2 { margin: var(--s2) 0 var(--s4); font-size: var(--t-xl); }
+.task-dialog-actions { margin-top: var(--s4); flex-wrap: wrap; }
+.task-dialog [data-task-editor] { display: grid; gap: var(--s3); }
+.task-dialog .sub-fields { grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.task-dialog .sub-fields textarea { min-height: 110px; }
+@media (max-width: 760px) {
+  .task-board { grid-template-columns: minmax(0, 1fr); }
+  .task-lane[data-empty] { display: none; }
+  .task-dialog { inset: auto 0 0; margin: 0; width: 100%; max-width: none; border-radius: var(--r-lg) var(--r-lg) 0 0; }
+  .task-dialog[open] { animation: sheet-in .38s var(--ease) both; }
+  .task-dialog-grip { display: grid; place-items: center; height: 24px; margin-top: calc(-1 * var(--s4)); touch-action: none; cursor: grab; }
+  .task-dialog-grip::before { content: ""; width: 42px; height: 5px; border-radius: var(--r-pill); background: var(--line); }
+}
+
+/* v2 Library and progress card grids */
+.library-page .page-head { padding-bottom: var(--s3); }
+.library-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); margin-bottom: var(--s4); }
+.library-filters label { flex: 1 1 240px; margin: 0; }
+.library-switch { display: flex; flex-wrap: wrap; }
+.library-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-block: var(--s4); }
+.library-pick h2 { font-size: var(--t-md); margin: 0; }
+.library-pick p { color: var(--ink-3); margin: var(--s1) 0 0; }
+.library-pick svg, .library-tile svg { width: 16px; height: 16px; }
+.library-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.library-grid .library-tile { display: grid; gap: var(--s2); align-content: start; align-items: start; padding: var(--s4); }
+.library-tile small { color: var(--ink-3); }
+.library-tile .pill { justify-self: start; margin-top: var(--s1); }
+.progress-page { max-width: 940px; }
+.progress-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.progress-stats h2 { margin: 0; font-size: var(--t-sm); }
+.progress-stats .track { margin: auto 0 0; }
+.progress-stats .track i { width: 0; }
+@media (max-width: 760px) {
+  .library-grid { grid-template-columns: minmax(0, 1fr); }
+  .progress-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

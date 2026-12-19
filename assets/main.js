@@ -146,6 +146,7 @@
     });
   }
   document.addEventListener('keydown', function (e) {
+    if ($('dialog[open]')) return;
     if (e.key === 'Escape') { if (openOv) { closeLayer(); return; } closePops(); return; }
     if (e.key === 'Tab' && openOv) {
       var stops = $$('button:not([disabled]), input:not([disabled]), a[href]', openOv);
