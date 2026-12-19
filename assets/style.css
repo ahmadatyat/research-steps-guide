@@ -1237,3 +1237,13 @@ button.chip:hover { transform: translateY(-2px); }
   .library-grid { grid-template-columns: minmax(0, 1fr); }
   .progress-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ================= Reference pages in the v2 frame (work order 09, Ahmad 2026-12-19: v2 frame and title row, content kept) ================= */
+main:not(.v) > .wrap, main:not(.v) > .read { width: min(100% - 4vw, 1480px); }
+main:not(.v) .page-head { padding: 20px 0 21px; }
+main:not(.v) .page-head .eyebrow { display: none; }
+main:not(.v) .page-head .crumbs { font-size: 12.5px; margin-bottom: 10px; }
+main:not(.v) .page-head h1 { font-size: clamp(28px, 2.6vw, 48px); font-weight: 600; letter-spacing: -.025em; line-height: 1.12; margin: 0; }
+main:not(.v) .page-head .lede { margin-top: 4px; font-size: .875rem; color: var(--ink-3); max-width: 760px; }
+main:not(.v) .prose, main:not(.v) .lede, main:not(.v) .card > p { max-width: 82ch; }
+@media (max-width: 760px) { main:not(.v) > .wrap, main:not(.v) > .read { width: calc(100% - 28px); } main:not(.v) .page-head h1 { font-size: 30px; } }
