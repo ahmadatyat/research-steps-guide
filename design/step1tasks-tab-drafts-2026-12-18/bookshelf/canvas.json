@@ -1,0 +1,14 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-18T17:30:00Z"},"title":"Bookshelf draft - Display shelf","launch":{"view":"canvas"},"pages":[],"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1180,"h":820,"title":"Bookshelf, iPad landscape","is_interactive":true},
+"Shelf-portrait.dc.html":{"x":1260,"y":0,"w":820,"h":1180,"title":"Bookshelf, iPad portrait","is_interactive":true},
+"Shelf-phone.dc.html":{"x":2160,"y":0,"w":390,"h":844,"title":"Bookshelf, phone","is_interactive":true},
+"Item-portrait.dc.html":{"x":0,"y":1600,"w":820,"h":1180,"title":"A bundle open, iPad portrait","is_interactive":true},
+"Item-phone.dc.html":{"x":900,"y":1600,"w":390,"h":844,"title":"A book open, phone","is_interactive":true},
+"Checkout-landscape.dc.html":{"x":1370,"y":1600,"w":1180,"h":820,"title":"Ordering, iPad landscape","is_interactive":true},
+"Checkout-phone.dc.html":{"x":2630,"y":1600,"w":390,"h":844,"title":"Ordering, phone","is_interactive":true}
+},"order":["Main.dc.html","Shelf-portrait.dc.html","Shelf-phone.dc.html","Item-portrait.dc.html","Item-phone.dc.html","Checkout-landscape.dc.html","Checkout-phone.dc.html"],
+"notes":{
+"t1":{"x":0,"y":-300,"text":"Bookshelf: every book faces you","kind":"title1","maxW":2550},
+"t2":{"x":0,"y":1300,"text":"A book open, and ordering it","kind":"title1","maxW":3020},
+"how":{"x":2630,"y":0,"w":400,"text":"Bookshelf draft, Display shelf. Press Play on any frame. Books stand face-out in lit display niches, like a good bookshop window. iPad landscape and PC: the list sits on the left and the book you tap opens beside it, with Order right there. iPad portrait and phone: tiles; the best-value bundle sits on top with Order this bundle as the one big button; tap any tile and the book rises as a sheet (drag it down, tap X or the dim area to close). Order opens the ordering sheet: how to pay, name, phone, receipt, consent, Submit. Search sits at the top of the page and filters both bundles and books. Book titles and bundles are the real catalogue; prices, the payment text and the order reference are made up (live prices come from the shop settings). Macleod's Clinical Diagnosis is shown as not available, to show that state."}
+},"designSystems":[]}

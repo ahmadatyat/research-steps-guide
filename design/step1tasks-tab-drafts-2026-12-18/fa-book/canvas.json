@@ -1,0 +1,173 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-12-18T17:30:00Z"
+},
+"title": "FA Book drafts - two layouts",
+"launch": {
+"view": "canvas"
+},
+"pages": [],
+"boards": {
+"Main.dc.html": {
+"x": 0,
+"y": 0,
+"w": 1180,
+"h": 820,
+"title": "Option 1, page fills the screen, iPad landscape",
+"is_interactive": true
+},
+"O1-reading.dc.html": {
+"x": 0,
+"y": 940,
+"w": 1180,
+"h": 820,
+"title": "Option 1, reading with tools tucked away, iPad landscape",
+"is_interactive": true
+},
+"O1-search.dc.html": {
+"x": 0,
+"y": 1880,
+"w": 1180,
+"h": 820,
+"title": "Option 1, search open, iPad landscape",
+"is_interactive": true
+},
+"O1-goto.dc.html": {
+"x": 0,
+"y": 2820,
+"w": 1180,
+"h": 820,
+"title": "Option 1, go to page open, iPad landscape",
+"is_interactive": true
+},
+"O2-landscape.dc.html": {
+"x": 1260,
+"y": 0,
+"w": 1180,
+"h": 820,
+"title": "Option 2, today's pages beside the page, iPad landscape",
+"is_interactive": true
+},
+"O2-search.dc.html": {
+"x": 1260,
+"y": 1880,
+"w": 1180,
+"h": 820,
+"title": "Option 2, search open, iPad landscape",
+"is_interactive": true
+},
+"O2-goto.dc.html": {
+"x": 1260,
+"y": 2820,
+"w": 1180,
+"h": 820,
+"title": "Option 2, go to page open, iPad landscape",
+"is_interactive": true
+},
+"Tall-portrait.dc.html": {
+"x": 0,
+"y": 4100,
+"w": 820,
+"h": 1180,
+"title": "Both options, iPad portrait",
+"is_interactive": true
+},
+"Tall-portrait-reading.dc.html": {
+"x": 900,
+"y": 4100,
+"w": 820,
+"h": 1180,
+"title": "Both options, reading, iPad portrait",
+"is_interactive": true
+},
+"Tall-phone.dc.html": {
+"x": 2700,
+"y": 4100,
+"w": 390,
+"h": 844,
+"title": "Both options, phone",
+"is_interactive": true
+},
+"Tall-phone-reading.dc.html": {
+"x": 3170,
+"y": 4100,
+"w": 390,
+"h": 844,
+"title": "Both options, reading, phone",
+"is_interactive": true
+},
+"Tall-phone-search.dc.html": {
+"x": 3640,
+"y": 4100,
+"w": 390,
+"h": 844,
+"title": "Both options, search open, phone",
+"is_interactive": true
+},
+"Tall-phone-goto.dc.html": {
+"x": 4110,
+"y": 4100,
+"w": 390,
+"h": 844,
+"title": "Both options, go to page open, phone",
+"is_interactive": true
+},
+"Tall-portrait-options.dc.html": {
+"x": 1800,
+"y": 4100,
+"w": 820,
+"h": 1180,
+"title": "Both options, reading options open, iPad portrait",
+"is_interactive": true
+}
+},
+"order": [
+"Main.dc.html",
+"O1-reading.dc.html",
+"O1-search.dc.html",
+"O1-goto.dc.html",
+"O2-landscape.dc.html",
+"O2-search.dc.html",
+"O2-goto.dc.html",
+"Tall-portrait.dc.html",
+"Tall-portrait-reading.dc.html",
+"Tall-phone.dc.html",
+"Tall-phone-reading.dc.html",
+"Tall-phone-search.dc.html",
+"Tall-phone-goto.dc.html",
+"Tall-portrait-options.dc.html"
+],
+"notes": {
+"t1": {
+"x": 0,
+"y": -300,
+"text": "Option 1: Page fills the screen",
+"kind": "title1",
+"maxW": 1180
+},
+"t2": {
+"x": 1260,
+"y": -300,
+"text": "Option 2: Today's pages beside the page",
+"kind": "title1",
+"maxW": 1180
+},
+"t3": {
+"x": 0,
+"y": 3800,
+"text": "Tall screens: both options share this layout",
+"kind": "title1",
+"maxW": 4500
+},
+"how": {
+"x": 2540,
+"y": 0,
+"w": 420,
+"size": "m",
+"text": "How to try it: press Play on any frame.\n\nOption 1 (left column): the page takes the whole tab. Today's assignment sits in a glass bar at the bottom with one button. Tap it, or scroll down, and the search bar and the bar slide away so only the page is left. Tap the page, scroll up a little, or tap the small page pill to bring them back.\n\nOption 2 (right column): today's 5 pages stay in a list at the side, ticked as read, with the page open beside it. Tap a row to open that page; tap its circle to tick it by hand.\n\nTall screens (bottom row): one layout for both options. Today's pages become 5 tiles under the search bar; they tuck away while you read, like Option 1.\n\nEverywhere: search at the top (try heart, 300 or doc 320), Go to page opens a number pad with Today's pages, Where you left off and Contents, Aa holds edition, Enlarge text and Focus on today's pages. A page ticks itself once you scroll past it, or tap Mark page read under it. Page 291 shows the could-not-load state with Retry page.\n\nThe pages are drawn placeholders, not real First Aid pages; the real app loads one image per page. Today's task title and pages 284 to 288 are the real curriculum. Topic page numbers, Where you left off (p. 412), the minutes and 2 of 5 read are made up."
+}
+},
+"designSystems": []
+}

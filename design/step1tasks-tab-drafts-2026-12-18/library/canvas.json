@@ -1,0 +1,13 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-18T17:40:00Z"},"title":"Library final draft - mix of B, A, C","launch":{"view":"canvas"},"pages":[],"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1180,"h":820,"title":"Library, iPad landscape","is_interactive":true},
+"Home-portrait.dc.html":{"x":1260,"y":0,"w":820,"h":1180,"title":"Library, iPad portrait","is_interactive":true},
+"Home-phone.dc.html":{"x":2160,"y":0,"w":390,"h":844,"title":"Library, phone","is_interactive":true},
+"Task-landscape.dc.html":{"x":0,"y":1600,"w":1180,"h":820,"title":"Task sheet open, iPad landscape","is_interactive":true},
+"Subject-phone.dc.html":{"x":1260,"y":1600,"w":390,"h":844,"title":"Inside a subject, phone","is_interactive":true},
+"Task-phone.dc.html":{"x":1730,"y":1600,"w":390,"h":844,"title":"Task sheet open, phone","is_interactive":true}
+},"order":["Main.dc.html","Home-portrait.dc.html","Home-phone.dc.html","Task-landscape.dc.html","Subject-phone.dc.html","Task-phone.dc.html"],
+"notes":{
+"t1":{"x":0,"y":-300,"text":"Library: today's assignment, search, subjects","kind":"title1","maxW":2550},
+"t2":{"x":0,"y":1300,"text":"Inside a subject, and a task","kind":"title1","maxW":2550},
+"how":{"x":2630,"y":0,"w":400,"text":"Final Library draft, a mix of B, A and C. Press Play on any frame. Wide screens (iPad landscape, PC): the subject index sits at the side and the chosen subject's tasks sit beside it (B). Tall screens (iPad portrait, phone): subject tiles; tap one to open its tasks. Progress bar under each subject, the small done tick, the row details (parts, state, time) and the buttons come from A. Today's assignment card, search and Filters at the top come from C. Tapping any task opens C's bottom sheet on every screen size: drag or flick it down by its top to close, or tap X or the dimmed area. No read switch: the plan decides the read (changed in Settings). Original posts and their extras are not shown. Sidebar and top bar are the approved sample's, unchanged. Curriculum is real (197 tasks from the repo); progress and times are sample numbers."}
+},"designSystems":[]}

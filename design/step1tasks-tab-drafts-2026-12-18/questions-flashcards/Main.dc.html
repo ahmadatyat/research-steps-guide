@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>step1tasks Questions and Flashcards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#314d62}a:hover{color:#192027}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:2px solid #314d62;outline-offset:2px}
+input::placeholder{color:#6b747d}
+@keyframes s1in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.s1-root{padding:16px;gap:16px}.s1-slot{width:76px}.s1-slot.wide{width:232px}.s1-rail{bottom:0;padding:14px}.s1-scrim{display:none}
+.s1-main{padding:20px 28px 0}.s1-pt{font-size:28px}.s1-scroll{margin-top:20px}.s1-scroll::-webkit-scrollbar{display:none}.s1-panel{padding:28px}
+.s1-hero{display:grid;grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"text vis" "cta cta";gap:32px 48px;padding:40px}
+.s1-h1{font-size:40px}.s1-cta{height:72px;font-size:21px}
+.s1-split{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:1099px){.s1-slot.wide{width:76px}.s1-scrim{display:block}.s1-hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"text" "vis" "cta"}.s1-split{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.s1-root{padding:12px;gap:0}.s1-slot,.s1-slot.wide{width:0}
+.s1-rail{bottom:auto;height:56px;padding:4px}.s1-rail.closed{width:56px!important;border-radius:28px!important}.s1-rail.open{height:calc(100vh - 24px);padding:14px}
+.s1-main{padding:0}.s1-top{padding-left:68px}.s1-pt{font-size:22px}.s1-fw{display:none}.s1-scroll{margin-top:16px}.s1-panel{padding:20px}
+.s1-hero{padding:24px;gap:22px}.s1-h1{font-size:30px}.s1-cta{height:64px;font-size:19px}.s1-stack{display:none}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="s1-root" style="height: 100vh; box-sizing: border-box; position: relative; display: flex; background: #f3f4f3; color: #192027; overflow: hidden; font-family: Inter, system-ui, sans-serif">
+
+<div class="s1-slot {{slotClass}}" style="flex: none; position: relative; z-index: 30; transition: width .3s cubic-bezier(.3,.9,.3,1)">
+<div class="s1-rail {{railClass}}" style="position: absolute; top: 0; left: 0; width: {{railW}}; box-sizing: border-box; background: #14181d; border-radius: 38px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 40px rgba(20,28,38,.18); transition: width .3s cubic-bezier(.3,.9,.3,1), height .3s cubic-bezier(.3,.9,.3,1), padding .3s">
+<button onClick="{{toggleRail}}" aria-label="Open or close the menu" aria-expanded="{{railExpanded}}" style="height: 48px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #eef1f4; margin-bottom: 22px; transition: transform .15s">
+<span style="width: 48px; height: 48px; flex: none; border-radius: 16px; background: #eef1f4; color: #14181d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px">s1</span>
+<span style="white-space: nowrap; font-weight: 600; font-size: 16px; opacity: {{labelOpacity}}; transition: opacity .2s">step1tasks</span>
+</button>
+<nav aria-label="Main menu" style="position: relative; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 48px; border-radius: 24px; background: #c6d9e7; transform: {{hiY}}; transition: transform .36s cubic-bezier(.3,1.35,.5,1)"></div>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div role="group" aria-label="{{sec.title}}" style="display: flex; flex-direction: column; gap: 4px; margin-top: {{sec.gapTop}}">
+<div style="position: relative; height: 28px; flex: none">
+<span style="position: absolute; left: 12px; top: 8px; white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; color: #8f99a3; opacity: {{labelOpacity}}; transition: opacity .2s">{{sec.title}}</span>
+<span aria-hidden="true" style="position: absolute; left: 10px; top: 14px; width: 28px; height: 1px; background: #3a434d; opacity: {{sec.lineOpacity}}; transition: opacity .2s"></span>
+</div>
+<sc-for list="{{sec.items}}" as="item" hint-placeholder-count="3">
+<button onClick="{{item.pick}}" aria-label="{{item.label}}" aria-current="{{item.current}}" style="position: relative; height: 48px; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: {{item.color}}; transition: color .2s, transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{item.d}}"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">{{item.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</nav>
+<button onClick="{{pickSettings}}" aria-label="Settings" style="margin-top: auto; height: 48px; flex: none; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #c3cad2; transition: transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" style="flex: none"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">Settings</span>
+</button>
+</div>
+</div>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+<button class="s1-scrim" onClick="{{closeRail}}" aria-label="Close the menu" style="position: absolute; inset: 0; z-index: 25; padding: 0; border: 0; background: rgba(20,24,29,.18); transform: none"></button>
+</sc-if>
+
+<div class="s1-main" style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div class="s1-top" style="display: flex; align-items: center; gap: 20px; height: 56px; flex: none">
+<div class="s1-pt" style="flex: 1; min-width: 0; font-weight: 700; letter-spacing: -.02em; white-space: nowrap">{{pageTitle}}</div>
+<div role="timer" aria-label="Focus timer" style="flex: none; height: 56px; box-sizing: border-box; padding: 0 6px 0 20px; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 28px; box-shadow: 0 6px 18px rgba(20,28,38,.06)">
+<span class="s1-fw" style="font-size: 13px; font-weight: 600; color: #555e68">Focus</span>
+<span style="font-size: 22px; font-weight: 600; color: #192027; font-variant-numeric: tabular-nums; min-width: 64px">{{timeText}}</span>
+<button onClick="{{toggleTimer}}" aria-label="{{timerLabel}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #192027; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<sc-if value="{{running}}" hint-placeholder-val="{{false}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6v12M15 6v12"></path></svg>
+</sc-if>
+<sc-if value="{{paused}}" hint-placeholder-val="{{true}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z"></path></svg>
+</sc-if>
+</button>
+</div>
+</div>
+
+<div class="s1-scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 24px 64px; margin-left: -24px; margin-right: -24px">
+
+<sc-if value="{{isQ}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 48px; animation: s1in .4s cubic-bezier(.3,.9,.3,1)">
+
+<section class="s1-hero" aria-label="Today's questions" style="box-sizing: border-box; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 24px; box-shadow: 0 14px 40px rgba(20,28,38,.07)">
+<div style="grid-area: text; min-width: 0">
+<div style="display: flex; align-items: center; gap: 10px; height: 26px; font-size: 14px; font-weight: 600; color: #314d62">
+<span>Today's assignment</span>
+<sc-if value="{{qDone}}" hint-placeholder-val="{{false}}"><span style="height: 26px; padding: 0 10px; border-radius: 13px; background: #e2ebf2; display: flex; align-items: center; font-size: 13px">Done</span></sc-if>
+</div>
+<div style="font-size: 17px; color: #555e68; margin-top: 16px">Cardiology</div>
+<h1 class="s1-h1" style="margin: 6px 0 0; line-height: 1.12; font-weight: 700; letter-spacing: -.02em; text-wrap: balance">{{qTitle}}</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px">
+<sc-for list="{{qFacts}}" as="f" hint-placeholder-count="3">
+<span style="height: 32px; padding: 0 14px; border-radius: 16px; background: #eef1f2; display: flex; align-items: center; font-size: 14px; font-weight: 500; color: #192027; white-space: nowrap">{{f}}</span>
+</sc-for>
+</div>
+<p style="margin: 14px 0 0; font-size: 15px; line-height: 1.5; color: #555e68">{{qReason}}</p>
+</div>
+<div style="grid-area: vis; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; min-width: 0">
+<div aria-hidden="true" style="display: flex; align-items: flex-end; gap: 6px; height: 72px">
+<sc-for list="{{pills}}" as="p" hint-placeholder-count="20">
+<span style="flex: 1; min-width: 0; height: {{p.h}}; border-radius: 5px; background: {{p.bg}}; transition: background .45s ease {{p.delay}}, height .5s cubic-bezier(.3,1.3,.5,1) {{p.delay}}"></span>
+</sc-for>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: #555e68"><span>{{pillLeft}}</span><span>{{pillRight}}</span></div>
+</div>
+<div style="grid-area: cta; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<sc-if value="{{qOpen}}" hint-placeholder-val="{{true}}">
+<button class="s1-cta" onClick="{{startQ}}" style="flex: 1; min-width: 0; border: 0; border-radius: 20px; background: #192027; color: #ffffff; font-weight: 600; transition: transform .15s">Start today's questions</button>
+</sc-if>
+<sc-if value="{{qDone}}" hint-placeholder-val="{{false}}">
+<button onClick="{{reviewQ}}" style="height: 56px; padding: 0 26px; border: 1px solid #c9cfd2; border-radius: 16px; background: rgba(255,255,255,.82); color: #192027; font-size: 16px; font-weight: 600; transition: transform .15s">Review your answers</button>
+<button onClick="{{replayQ}}" style="height: 56px; padding: 0 16px; border: 0; background: none; color: #314d62; font-size: 16px; font-weight: 500">Replay the sample</button>
+</sc-if>
+</div>
+</section>
+
+<section aria-labelledby="own-q">
+<h2 id="own-q" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em">Or choose your own</h2>
+<p style="margin: 6px 0 0; font-size: 15px; color: #555e68">Extra sets never change today's assignment.</p>
+<div class="s1-split" style="margin-top: 20px">
+
+<div class="s1-panel" style="box-sizing: border-box; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.9); border-radius: 24px; display: flex; flex-direction: column; gap: 26px; min-width: 0">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 14px; font-weight: 600; color: #555e68">Subject</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{subjects}}" as="c" hint-placeholder-count="8">
+<button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 500; transition: background .2s, color .2s, border-color .2s, transform .15s">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 14px; font-weight: 600; color: #555e68">System</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{systems}}" as="c" hint-placeholder-count="10">
+<button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 500; transition: background .2s, color .2s, border-color .2s, transform .15s">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 14px; font-weight: 600; color: #555e68">Questions from</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{pools}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 8px; transition: background .2s, color .2s, border-color .2s, transform .15s"><span>{{c.label}}</span><span style="opacity: .72; font-variant-numeric: tabular-nums">{{c.count}}</span></button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 14px; font-weight: 600; color: #555e68">Mode</div>
+<div style="position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; background: #e4e8ea; border-radius: 26px">
+<span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 22px; background: #ffffff; box-shadow: 0 2px 8px rgba(20,28,38,.1); transform: {{modeX}}; transition: transform .32s cubic-bezier(.3,1.3,.5,1)"></span>
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+<button onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="position: relative; height: 44px; border: 0; background: none; font-size: 15px; font-weight: 600; color: {{m.fg}}; transition: color .2s">{{m.label}}</button>
+</sc-for>
+</div>
+<div style="font-size: 14px; line-height: 1.45; color: #555e68">{{modeHint}}</div>
+</div>
+<div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 14px; font-weight: 600; color: #555e68">How many</div>
+<div style="position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; background: #e4e8ea; border-radius: 26px">
+<span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(33.333% - 2.67px); border-radius: 22px; background: #ffffff; box-shadow: 0 2px 8px rgba(20,28,38,.1); transform: {{numX}}; transition: transform .32s cubic-bezier(.3,1.3,.5,1)"></span>
+<sc-for list="{{nums}}" as="m" hint-placeholder-count="3">
+<button onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="position: relative; height: 44px; border: 0; background: none; font-size: 15px; font-weight: 600; color: {{m.fg}}; font-variant-numeric: tabular-nums; transition: color .2s">{{m.label}}</button>
+</sc-for>
+</div>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-top: 22px; border-top: 1px solid #e1e5e6">
+<div style="min-width: 0">
+<div style="font-size: 16px; font-weight: 600">{{matchText}}</div>
+<div style="font-size: 14px; color: #555e68; margin-top: 2px">{{customSummary}}</div>
+</div>
+<button onClick="{{startCustom}}" disabled="{{customDisabled}}" style="height: 56px; padding: 0 26px; border-radius: 16px; border: 1.5px solid #192027; background: transparent; color: #192027; font-size: 16px; font-weight: 600; opacity: {{customOpacity}}; transition: transform .15s">{{customCta}}</button>
+</div>
+</div>
+
+<div class="s1-panel" style="box-sizing: border-box; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.9); border-radius: 24px; min-width: 0">
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Previous sessions</h3>
+<div style="display: flex; flex-direction: column; margin-top: 8px">
+<sc-for list="{{sessions}}" as="s" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: {{s.line}}; animation: s1in .4s cubic-bezier(.3,.9,.3,1)">
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 13px; color: #555e68">{{s.when}}</div>
+<div style="font-size: 16px; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.title}}</div>
+<div style="font-size: 14px; color: #555e68; margin-top: 2px">{{s.meta}}</div>
+</div>
+<div style="width: 52px; flex: none; text-align: right">
+<div style="font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums">{{s.score}}</div>
+<div style="height: 4px; border-radius: 2px; background: #dfe3e3; margin-top: 6px"><div style="height: 4px; border-radius: 2px; background: #314d62; width: {{s.score}}"></div></div>
+</div>
+<button onClick="{{s.review}}" aria-label="Review {{s.title}}" style="height: 44px; flex: none; padding: 0 14px; border: 1px solid #d5dadd; border-radius: 22px; background: #ffffff; color: #192027; font-size: 14px; font-weight: 600; transition: transform .15s">Review</button>
+</div>
+</sc-for>
+</div>
+</div>
+
+</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isF}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 48px; animation: s1in .4s cubic-bezier(.3,.9,.3,1)">
+
+<section class="s1-hero" aria-label="Today's review" style="box-sizing: border-box; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 24px; box-shadow: 0 14px 40px rgba(20,28,38,.07)">
+<div style="grid-area: text; min-width: 0">
+<div style="display: flex; align-items: center; gap: 10px; height: 26px; font-size: 14px; font-weight: 600; color: #314d62">
+<span>Today's assignment</span>
+<sc-if value="{{fDone}}" hint-placeholder-val="{{false}}"><span style="height: 26px; padding: 0 10px; border-radius: 13px; background: #e2ebf2; display: flex; align-items: center; font-size: 13px">Done</span></sc-if>
+</div>
+<div style="font-size: 17px; color: #555e68; margin-top: 16px">Today's review</div>
+<h1 class="s1-h1" style="margin: 6px 0 0; line-height: 1.12; font-weight: 700; letter-spacing: -.02em; text-wrap: balance">{{fTitle}}</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px">
+<sc-for list="{{fFacts}}" as="f" hint-placeholder-count="3">
+<span style="height: 32px; padding: 0 14px; border-radius: 16px; background: #eef1f2; display: flex; align-items: center; font-size: 14px; font-weight: 500; color: #192027; white-space: nowrap">{{f}}</span>
+</sc-for>
+</div>
+<p style="margin: 14px 0 0; font-size: 15px; line-height: 1.5; color: #555e68">{{fReason}}</p>
+</div>
+<div class="s1-stack" style="grid-area: vis; position: relative; height: 196px; min-width: 0; align-self: end">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 160px; border-radius: 18px; background: #e1e6e9; transform: {{b2}}; opacity: {{backOp}}; transition: transform .55s cubic-bezier(.3,1.2,.5,1), opacity .4s"></div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 160px; border-radius: 18px; background: #ebeff1; transform: {{b1}}; opacity: {{backOp}}; transition: transform .55s cubic-bezier(.3,1.2,.5,1), opacity .4s"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 160px; box-sizing: border-box; padding: 20px 22px; border-radius: 18px; background: #ffffff; border: 1px solid #e3e7e9; box-shadow: 0 10px 26px rgba(20,28,38,.08); display: flex; flex-direction: column">
+<sc-if value="{{fOpen}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; justify-content: space-between; font-size: 13px; color: #555e68"><span>Cardiology</span><span>First card</span></div>
+<div style="font-size: 18px; line-height: 1.35; font-weight: 600; margin-top: 12px; text-wrap: balance">Which murmur gets louder when the patient stands up?</div>
+</sc-if>
+<sc-if value="{{fDone}}" hint-placeholder-val="{{false}}">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; animation: s1in .4s .3s backwards">
+<svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#314d62" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.6 2.5L16 9.5"></path></svg>
+<div style="font-size: 16px; font-weight: 600">No cards left today</div>
+</div>
+</sc-if>
+</div>
+</div>
+<div style="grid-area: cta; display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<sc-if value="{{fOpen}}" hint-placeholder-val="{{true}}">
+<button class="s1-cta" onClick="{{startF}}" style="flex: 1; min-width: 0; border: 0; border-radius: 20px; background: #192027; color: #ffffff; font-weight: 600; transition: transform .15s">Start today's review</button>
+</sc-if>
+<sc-if value="{{fDone}}" hint-placeholder-val="{{false}}">
+<button onClick="{{reviewF}}" style="height: 56px; padding: 0 26px; border: 1px solid #c9cfd2; border-radius: 16px; background: rgba(255,255,255,.82); color: #192027; font-size: 16px; font-weight: 600; transition: transform .15s">See today's cards</button>
+<button onClick="{{replayF}}" style="height: 56px; padding: 0 16px; border: 0; background: none; color: #314d62; font-size: 16px; font-weight: 500">Replay the sample</button>
+</sc-if>
+</div>
+</section>
+
+<section aria-labelledby="own-f" style="display: flex; flex-direction: column; gap: 20px">
+<div>
+<h2 id="own-f" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em">Or choose your own</h2>
+<p style="margin: 6px 0 0; font-size: 15px; color: #555e68">Pick a deck to study on its own. It doesn't change today's review.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<label style="position: relative; flex: 1 1 260px; display: block; min-width: 0">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search decks</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555e68" stroke-width="1.8" stroke-linecap="round" style="position: absolute; left: 18px; top: 16px"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20"></path></svg>
+<input type="search" value="{{query}}" onChange="{{onSearch}}" placeholder="Search decks, e.g. renal" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 18px 0 48px; border-radius: 26px; border: 1px solid #d5dadd; background: rgba(255,255,255,.82); font-family: inherit; font-size: 16px; color: #192027">
+</label>
+<div style="position: relative; flex: 0 1 300px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; background: #e4e8ea; border-radius: 26px">
+<span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 22px; background: #ffffff; box-shadow: 0 2px 8px rgba(20,28,38,.1); transform: {{tabX}}; transition: transform .32s cubic-bezier(.3,1.3,.5,1)"></span>
+<sc-for list="{{tabs}}" as="m" hint-placeholder-count="2">
+<button onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="position: relative; height: 44px; border: 0; background: none; font-size: 15px; font-weight: 600; color: {{m.fg}}; transition: color .2s">{{m.label}}</button>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{hasDecks}}" hint-placeholder-val="{{true}}">
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); gap: 12px">
+<sc-for list="{{decks}}" as="d" hint-placeholder-count="5">
+<button onClick="{{d.pick}}" style="min-height: 112px; box-sizing: border-box; padding: 18px; border-radius: 20px; border: 1px solid #ffffff; background: rgba(255,255,255,.82); box-shadow: 0 6px 18px rgba(20,28,38,.05); color: #192027; text-align: left; display: flex; flex-direction: column; gap: 4px; animation: s1in .35s cubic-bezier(.3,.9,.3,1); transition: transform .15s">
+<span style="font-size: 17px; font-weight: 600">{{d.name}}</span>
+<span style="font-size: 15px; font-weight: 500; color: {{d.lineColor}}">{{d.line}}</span>
+<span style="font-size: 13px; color: #555e68; margin-top: auto">{{d.total}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{noDecks}}" hint-placeholder-val="{{false}}">
+<div style="padding: 28px; border-radius: 20px; border: 1px dashed #c9cfd2; font-size: 15px; color: #555e68; text-align: center">{{noDecksText}}</div>
+</sc-if>
+<div class="s1-panel" style="box-sizing: border-box; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.9); border-radius: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="min-width: 0">
+<div style="font-size: 17px; font-weight: 700">Cards you often miss</div>
+<div style="font-size: 14px; color: #555e68; margin-top: 4px">23 cards, mostly Pharmacology and Renal</div>
+</div>
+<button onClick="{{startWeak}}" style="height: 56px; padding: 0 26px; border-radius: 16px; border: 1.5px solid #192027; background: transparent; color: #192027; font-size: 16px; font-weight: 600; transition: transform .15s">Review weak cards</button>
+</div>
+</section>
+</div>
+</sc-if>
+
+</div>
+</div>
+
+<div role="status" aria-live="polite" style="position: absolute; left: 50%; bottom: 28px; z-index: 40; width: max-content; max-width: calc(100% - 48px); box-sizing: border-box; padding: 14px 22px; border-radius: 26px; background: #14181d; color: #eef1f4; font-size: 15px; font-weight: 500; text-align: center; box-shadow: 0 14px 34px rgba(20,28,38,.25); pointer-events: none; opacity: {{toastOp}}; transform: translateX(-50%) {{toastY}}; transition: opacity .25s, transform .35s cubic-bezier(.3,1.3,.5,1)">{{toastText}}</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startPage":{"editor":"enum","options":["questions","flashcards"],"default":"questions"},"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { page: props.startPage === 'flashcards' ? 'flashcards' : 'questions', open: false, left: 1500, running: false,
+qDone: false, fDone: false, toast: '', toastOn: false, subj: [], sys: [], pool: ['unused'], mode: 0, num: 1, tab: 0, query: '' };
+this.timer = null; this.tt = null; this.dt = null;
+}
+componentWillUnmount() { this.stopTimer(); clearTimeout(this.tt); clearTimeout(this.dt); }
+stopTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+toggleTimer() {
+if (this.state.running) { this.stopTimer(); this.setState({ running: false }); return; }
+if (this.state.left <= 0) this.setState({ left: 1500 });
+this.stopTimer();
+this.timer = setInterval(() => {
+const next = this.state.left - 1;
+if (next <= 0) { this.stopTimer(); this.setState({ left: 0, running: false }); }
+else this.setState({ left: next });
+}, 1000);
+this.setState({ running: true });
+}
+say(msg) {
+clearTimeout(this.tt);
+this.setState({ toast: msg, toastOn: true });
+this.tt = setTimeout(() => this.setState({ toastOn: false }), 2600);
+}
+narrow() { try { return window.matchMedia('(max-width: 1099px)').matches; } catch (e) { return false; } }
+finish(key, msg) {
+this.say(msg);
+clearTimeout(this.dt);
+this.dt = setTimeout(() => { const o = {}; o[key] = true; this.setState(o); }, 1300);
+}
+renderVals() {
+const st = this.state;
+const isQ = st.page === 'questions';
+const toggleIn = (arr, id) => arr.indexOf(id) >= 0 ? arr.filter(x => x !== id) : arr.concat([id]);
+const sectionData = [
+['STUDY', [
+['Home', 'M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z'],
+['Calendar', 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4'],
+['Flashcards', 'M8 4h10a1 1 0 0 1 1 1v11M5 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z'],
+['Questions', 'M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z']
+]],
+['BOOKS', [
+['FA Book', 'M12 6.5C10.5 5.3 8.3 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.3 0 5.5.8 7 2 1.5-1.2 3.7-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.3 0-5.5.8-7 2zM12 6.5v14'],
+['Bookshelf', 'M4 20h16M6 20V5h3v15M9 20V7h3v13M14.5 7.6l2.9-.8 3.1 12.4-2.9.8z']
+]],
+['PEOPLE', [
+['Team', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.6 3 5.2']
+]]
+];
+const active = isQ ? 3 : 2;
+const HEAD = 28, ITEM = 48, GAP = 4, SEC_GAP = 10;
+let y = 0, idx = 0, activeY = 0;
+const sections = sectionData.map((sec, si) => {
+if (si > 0) y += SEC_GAP;
+y += HEAD + GAP;
+const items = sec[1].map((n, ii) => {
+const i = idx++;
+const offset = y;
+y += ITEM + (ii < sec[1].length - 1 ? GAP : 0);
+if (i === active) activeY = offset;
+return { label: n[0], d: n[1], current: i === active ? 'page' : 'false', color: i === active ? '#10151b' : '#c3cad2',
+pick: () => {
+const closeIt = this.narrow();
+if (i === 2) this.setState({ page: 'flashcards', open: closeIt ? false : this.state.open });
+else if (i === 3) this.setState({ page: 'questions', open: closeIt ? false : this.state.open });
+else this.say(n[0] + ' is not part of this sample');
+} };
+});
+return { title: sec[0], items: items, gapTop: si > 0 ? SEC_GAP + 'px' : '0px', lineOpacity: (!st.open && si > 0) ? 1 : 0 };
+});
+const mm = Math.floor(st.left / 60), ss = st.left % 60;
+const chip = (on) => ({ pressed: on ? 'true' : 'false', bg: on ? '#192027' : 'rgba(255,255,255,.75)', fg: on ? '#ffffff' : '#192027', bd: on ? '#192027' : '#d5dadd' });
+const subjNames = ['Anatomy', 'Physiology', 'Pathology', 'Pharmacology', 'Microbiology', 'Biochemistry', 'Immunology', 'Genetics', 'Behavioral science'];
+const sysNames = ['Cardiology', 'Renal', 'Respiratory', 'Gastrointestinal', 'Endocrine', 'Reproductive', 'Neurology', 'Hematology and oncology', 'Musculoskeletal and skin', 'Psychiatry', 'Multisystem'];
+const subjects = [Object.assign({ label: 'All subjects', pick: () => this.setState({ subj: [] }) }, chip(st.subj.length === 0))]
+.concat(subjNames.map(n => Object.assign({ label: n, pick: () => this.setState({ subj: toggleIn(this.state.subj, n) }) }, chip(st.subj.indexOf(n) >= 0))));
+const systems = [Object.assign({ label: 'All systems', pick: () => this.setState({ sys: [] }) }, chip(st.sys.length === 0))]
+.concat(sysNames.map(n => Object.assign({ label: n, pick: () => this.setState({ sys: toggleIn(this.state.sys, n) }) }, chip(st.sys.indexOf(n) >= 0))));
+const poolData = [['unused', 'Unused', 1412], ['incorrect', 'Incorrect', 86], ['marked', 'Marked', 23]];
+const pools = poolData.map(p => Object.assign({ label: p[1], count: p[2].toLocaleString('en-US'),
+pick: () => { const next = toggleIn(this.state.pool, p[0]); if (next.length) this.setState({ pool: next }); } }, chip(st.pool.indexOf(p[0]) >= 0)));
+const poolSum = poolData.reduce((a, p) => a + (st.pool.indexOf(p[0]) >= 0 ? p[2] : 0), 0);
+const fs = st.subj.length === 0 ? 1 : Math.min(1, st.subj.length * 0.11);
+const fy = st.sys.length === 0 ? 1 : Math.min(1, st.sys.length * 0.09);
+const match = Math.round(poolSum * fs * fy);
+const nVals = [10, 20, 40];
+const take = Math.min(nVals[st.num], match);
+const seg = (labels, cur, key) => labels.map((l, i) => ({ label: l, pressed: i === cur ? 'true' : 'false', fg: i === cur ? '#192027' : '#555e68', pick: () => { const o = {}; o[key] = i; this.setState(o); } }));
+const wrong = [3, 8, 13, 17];
+const pills = [];
+for (let i = 0; i < 20; i++) {
+const w = wrong.indexOf(i) >= 0;
+pills.push({ h: st.qDone && w ? '55%' : '100%', delay: (i * 40) + 'ms',
+bg: st.qDone ? (w ? '#c6d9e7' : '#314d62') : (i === 0 ? '#192027' : '#dde2e5') });
+}
+const sessData = [
+['Yesterday', 'Renal: tubular transport', '20 questions, tutor', 75],
+['Wed 16 Dec', 'Pharmacology: autonomic drugs', '40 questions, timed', 68],
+['Tue 15 Dec', 'Microbiology: gram-positive cocci', '20 questions, tutor', 82],
+['Mon 14 Dec', 'Biochemistry: glycogen storage diseases', '10 questions, timed', 60]
+];
+if (st.qDone) sessData.unshift(['Today', 'Cardiology: cardiac cycle and heart sounds', '20 questions, tutor', 80]);
+const sessions = sessData.map((s, i) => ({ when: s[0], title: s[1], meta: s[2], score: s[3] + '%', line: i === 0 ? '0' : '1px solid #e1e5e6',
+review: () => this.say('Opens your answers: ' + s[1]) }));
+const deckData = [['Cardiology', 18, 4, 212], ['Pharmacology', 21, 6, 388], ['Renal', 12, 0, 164], ['Microbiology', 9, 0, 301], ['Biochemistry', 4, 0, 245], ['Immunology', 0, 0, 120], ['Neurology', 0, 0, 198], ['Pathology', 0, 0, 276]];
+const q = (st.query || '').trim().toLowerCase();
+const decks = deckData.map(d => {
+const due = st.fDone ? 0 : d[1], nw = st.fDone ? 0 : d[2];
+const line = due && nw ? due + ' due, ' + nw + ' new' : due ? due + ' due' : nw ? nw + ' new' : 'Nothing due';
+return { name: d[0], due: due + nw, line: line, lineColor: due + nw ? '#192027' : '#555e68', total: d[3] + ' cards', pick: () => this.say('Opens the review screen: ' + d[0]) };
+}).filter(d => q ? d.name.toLowerCase().indexOf(q) >= 0 : (st.tab === 1 || d.due > 0));
+const noDecksText = q ? 'No decks match "' + st.query + '". Try cardio or renal.' : 'Nothing is due. Tap All decks to study ahead.';
+return {
+slotClass: st.open ? 'wide' : '',
+railClass: st.open ? 'open' : 'closed',
+railW: st.open ? '232px' : '76px',
+railExpanded: st.open ? 'true' : 'false',
+labelOpacity: st.open ? 1 : 0,
+open: st.open,
+hiY: 'translateY(' + activeY + 'px)',
+toggleRail: () => this.setState({ open: !this.state.open }),
+closeRail: () => this.setState({ open: false }),
+pickSettings: () => this.say('Settings is not part of this sample'),
+sections: sections,
+pageTitle: isQ ? 'Questions' : 'Flashcards',
+timeText: (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss,
+running: st.running, paused: !st.running,
+timerLabel: st.running ? 'Pause focus timer' : 'Start focus timer',
+toggleTimer: () => this.toggleTimer(),
+isQ: isQ, isF: !isQ,
+qDone: st.qDone, qOpen: !st.qDone,
+qTitle: st.qDone ? 'Done for today.' : 'Cardiac cycle and heart sounds',
+qFacts: st.qDone ? ['20 answered', '16 correct', '80%'] : ['20 questions', 'Tutor mode', 'About 30 min'],
+qReason: st.qDone ? 'Your answers are saved. Anything more today is optional.' : 'Matches what you read today. All new to you.',
+pills: pills,
+pillLeft: st.qDone ? '16 correct' : 'Question 1',
+pillRight: st.qDone ? '4 to look at again' : 'Question 20, then done',
+startQ: () => this.finish('qDone', 'Opens the question screen'),
+reviewQ: () => this.say('Opens your answers for today'),
+replayQ: () => this.setState({ qDone: false }),
+subjects: subjects, systems: systems, pools: pools,
+modes: seg(['Tutor', 'Timed'], st.mode, 'mode'),
+modeX: 'translateX(' + (st.mode * 100) + '%)',
+modeHint: st.mode === 0 ? 'See the answer and explanation after each question.' : '90 seconds a question, answers at the end, like the exam.',
+nums: seg(['10', '20', '40'], st.num, 'num'),
+numX: 'translateX(' + (st.num * 100) + '%)',
+matchText: match === 0 ? 'No questions match' : match.toLocaleString('en-US') + ' questions match',
+customSummary: match === 0 ? 'Add a subject, system or pool.' : (st.mode === 0 ? 'Tutor mode, ' : 'Timed mode, ') + take + ' questions, about ' + Math.round(take * 1.5) + ' min',
+customCta: match === 0 ? 'Nothing to start' : 'Start ' + take + ' questions',
+customDisabled: match === 0,
+customOpacity: match === 0 ? 0.4 : 1,
+startCustom: () => this.say('Opens the question screen'),
+sessions: sessions,
+fDone: st.fDone, fOpen: !st.fDone,
+fTitle: st.fDone ? 'Done for today.' : '64 cards due, then 10 new',
+fFacts: st.fDone ? ['74 reviewed', '41 due tomorrow'] : ['74 cards', '5 decks', 'About 25 min'],
+fReason: st.fDone ? 'Nothing else is due today. Extra decks are optional.' : 'The new cards come from today\u2019s reading on the cardiac cycle.',
+b1: st.fDone ? 'translateY(0) scale(.97)' : 'translateY(-16px) scale(.95)',
+b2: st.fDone ? 'translateY(0) scale(.94)' : 'translateY(-31px) scale(.9)',
+backOp: st.fDone ? 0 : 1,
+startF: () => this.finish('fDone', 'Opens the review screen'),
+reviewF: () => this.say('Opens the review screen with today\u2019s cards'),
+replayF: () => this.setState({ fDone: false }),
+query: st.query,
+onSearch: (e) => this.setState({ query: e.target.value }),
+tabs: seg(['Due today', 'All decks'], st.tab, 'tab'),
+tabX: 'translateX(' + (st.tab * 100) + '%)',
+decks: decks, hasDecks: decks.length > 0, noDecks: decks.length === 0, noDecksText: noDecksText,
+startWeak: () => this.say('Opens the review screen: 23 weak cards'),
+toastText: st.toast,
+toastOp: st.toastOn ? 1 : 0,
+toastY: st.toastOn ? 'translateY(0)' : 'translateY(16px)'
+};
+}
+}
+</script>
+</body>
+</html>

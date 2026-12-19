@@ -1,0 +1,13 @@
+{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-18T14:00:00Z"},"title":"step1tasks Questions and Flashcards sample","launch":{"view":"canvas"},"pages":[],"boards":{
+"Main.dc.html":{"x":0,"y":0,"w":1180,"h":820,"title":"Questions, iPad landscape","is_interactive":true},
+"Questions-portrait.dc.html":{"x":1260,"y":0,"w":820,"h":1180,"title":"Questions, iPad portrait","is_interactive":true},
+"Questions-phone.dc.html":{"x":2160,"y":0,"w":390,"h":844,"title":"Questions, phone","is_interactive":true},
+"Flashcards-landscape.dc.html":{"x":0,"y":1600,"w":1180,"h":820,"title":"Flashcards, iPad landscape","is_interactive":true},
+"Flashcards-portrait.dc.html":{"x":1260,"y":1600,"w":820,"h":1180,"title":"Flashcards, iPad portrait","is_interactive":true},
+"Flashcards-phone.dc.html":{"x":2160,"y":1600,"w":390,"h":844,"title":"Flashcards, phone","is_interactive":true}
+},"order":["Main.dc.html","Questions-portrait.dc.html","Questions-phone.dc.html","Flashcards-landscape.dc.html","Flashcards-portrait.dc.html","Flashcards-phone.dc.html"],
+"notes":{
+"tq":{"x":0,"y":-300,"text":"Questions page","kind":"title1","maxW":2550},
+"tf":{"x":0,"y":1300,"text":"Flashcards page","kind":"title1","maxW":2550},
+"how":{"x":2630,"y":0,"w":380,"text":"How to try it: press Play on any frame. The first card is today's assignment, the one thing to tap. Tap its big button: a message says which screen would open, then the page settles into the calm done state. Replay the sample brings it back. Below the card is the free choice: tap chips, Tutor or Timed, 10, 20 or 40, decks, or search decks. Tap Flashcards or Questions in the dark menu to switch pages; tap the s1 mark to open or close the menu. All numbers, topics and scores are made up for the sample."}
+},"designSystems":[]}

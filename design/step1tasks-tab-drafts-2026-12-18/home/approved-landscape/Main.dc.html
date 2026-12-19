@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home - A with C's inner card and tiles</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Instrument+Serif&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#314d62}a:hover{color:#192027}
+::selection{background:#c6d9e7;color:#192027}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;color:inherit}
+button:active{transform:scale(.97)}.hm-rowmain:active{transform:none;background:rgba(20,28,38,.04)}
+button:focus-visible{outline:2px solid #314d62;outline-offset:2px}
+@keyframes hmin{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:none}}
+@keyframes hmletter{from{transform:translateY(1.05em) rotate(4.8deg)}to{transform:none}}
+@keyframes hmline{from{transform:scaleX(0)}}
+@keyframes hmpulse{from{opacity:.55;transform:scale(1)}to{opacity:0;transform:scale(1.42)}}
+@keyframes hmcross{0%{opacity:0;transform:rotate(var(--a)) translateY(-104px) scale(.3)}25%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(-160px) scale(1)}}
+.s1-root{padding:16px;gap:16px}.s1-slot{width:76px}.s1-slot.wide{width:232px}.s1-rail{bottom:0;padding:14px}.s1-scrim{display:none}
+.s1-main{padding:20px 28px 0}.s1-pt{font-size:28px}
+.hm-serif{font-family:'Instrument Serif',Vazirmatn,Georgia,serif;font-weight:400}
+.hm-word{display:inline-block;white-space:nowrap;overflow:hidden;padding:0 .03em .16em;margin:0 .2em -.16em -.03em;vertical-align:top}
+.hm-letter{display:inline-block;transform-origin:0 100%}
+.hm-body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;margin:20px -24px 0;padding:0 24px 48px}.hm-body::-webkit-scrollbar,.hm-list::-webkit-scrollbar,.s1-sbody::-webkit-scrollbar,.hm-done::-webkit-scrollbar{display:none}
+.hm-first{height:calc(100vh - 128px);display:flex;flex-direction:column;gap:16px}
+.hm-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 352px;grid-template-rows:minmax(0,1fr) auto;gap:16px 20px}
+.hm-hero{grid-column:1;grid-row:1;min-height:0}.hm-list{grid-column:2;grid-row:1 / span 2;min-height:0;overflow-y:auto;scrollbar-width:none}.hm-due{grid-column:1;grid-row:2}
+.hm-done{grid-column:1 / -1;grid-row:1 / -1;min-height:0}
+.hm-due{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.hm-dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px 48px;align-items:center}
+.hm-h1{font-size:50px}.hm-dh1{font-size:48px}.hm-ptitle{font-size:24px}.hm-tile{width:56px;height:56px}.hm-more{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.s1-sheet{top:40px;width:min(680px,calc(100% - 48px));border-radius:28px 28px 0 0}
+@media (max-width:1099px){.s1-slot.wide{width:76px}.s1-scrim{display:block}
+.hm-first{height:auto}.hm-grid{display:flex;flex-direction:column}.hm-hero{min-height:560px}.hm-list{overflow:visible}.hm-dgrid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.s1-root{padding:12px;gap:0}.s1-slot,.s1-slot.wide{width:0}
+.s1-rail{bottom:auto;height:56px;padding:4px}.s1-rail.closed{width:56px!important;border-radius:28px!important}.s1-rail.open{height:calc(100vh - 24px);padding:14px}
+.s1-main{padding:0}.s1-top{padding-left:68px}.s1-pt{font-size:22px}.s1-fw{display:none}
+.hm-body{margin-top:14px}.hm-h1{font-size:33px}.hm-dh1{font-size:38px}.hm-ptitle{font-size:21px}.hm-hero{min-height:0}.hm-card{padding:22px 20px 16px!important;border-radius:26px!important}.hm-more{grid-template-columns:minmax(0,1fr)}.hm-stop small{display:none}
+.hm-due{gap:12px}.hm-mini{padding:14px!important;border-radius:22px!important}.hm-mnum{font-size:26px!important}.hm-mchev{display:none!important}.hm-inner{padding:16px 16px 6px!important;border-radius:20px!important}.hm-pace{display:none!important}.hm-go{height:64px!important}
+.hm-stats{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}.hm-stat{flex-direction:row!important;align-items:baseline;gap:12px!important;padding:12px 16px!important}.hm-tile{width:52px;height:52px}.hm-dbtns{order:-1}
+.s1-sheet{top:24px;width:100%;border-radius:24px 24px 0 0}.s1-shead{padding:10px 14px 14px 20px!important}.s1-sbody{padding:0 12px 16px!important}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="s1-root {{doneClass}}" style="height: 100vh; box-sizing: border-box; position: relative; display: flex; background: #f3f4f3; color: #192027; overflow: hidden; font-family: Inter, system-ui, sans-serif">
+
+<div class="s1-slot {{slotClass}}" style="flex: none; position: relative; z-index: 30; transition: width .3s cubic-bezier(.3,.9,.3,1)">
+<div class="s1-rail {{railClass}}" style="position: absolute; top: 0; left: 0; width: {{railW}}; box-sizing: border-box; background: #14181d; border-radius: 38px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 40px rgba(20,28,38,.18); transition: width .3s cubic-bezier(.3,.9,.3,1), height .3s cubic-bezier(.3,.9,.3,1), padding .3s">
+<button onClick="{{toggleRail}}" aria-label="Open or close the menu" aria-expanded="{{railExpanded}}" style="height: 48px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #eef1f4; margin-bottom: 22px; transition: transform .15s">
+<span style="width: 48px; height: 48px; flex: none; border-radius: 16px; background: #eef1f4; color: #14181d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px">s1</span>
+<span style="white-space: nowrap; font-weight: 600; font-size: 16px; opacity: {{labelOpacity}}; transition: opacity .2s">step1tasks</span>
+</button>
+<nav aria-label="Main menu" style="position: relative; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 48px; border-radius: 24px; background: #c6d9e7; transform: translateY(32px)"></div>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div role="group" aria-label="{{sec.title}}" style="display: flex; flex-direction: column; gap: 4px; margin-top: {{sec.gapTop}}">
+<div style="position: relative; height: 28px; flex: none">
+<span style="position: absolute; left: 12px; top: 8px; white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; color: #8f99a3; opacity: {{labelOpacity}}; transition: opacity .2s">{{sec.title}}</span>
+<span aria-hidden="true" style="position: absolute; left: 10px; top: 14px; width: 28px; height: 1px; background: #3a434d; opacity: {{sec.lineOpacity}}; transition: opacity .2s"></span>
+</div>
+<sc-for list="{{sec.items}}" as="item" hint-placeholder-count="3">
+<button onClick="{{item.pick}}" aria-label="{{item.label}}" aria-current="{{item.current}}" style="position: relative; height: 48px; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: {{item.color}}; transition: color .2s, transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{item.d}}"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">{{item.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</nav>
+<button onClick="{{pickSettings}}" aria-label="Settings" style="margin-top: auto; height: 48px; flex: none; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #c3cad2; transition: transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" style="flex: none"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">Settings</span>
+</button>
+</div>
+</div>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+<button class="s1-scrim" onClick="{{closeRail}}" aria-label="Close the menu" style="position: absolute; inset: 0; z-index: 25; padding: 0; border: 0; background: rgba(20,24,29,.18); transform: none"></button>
+</sc-if>
+
+<div class="s1-main" style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div class="s1-top" style="display: flex; align-items: center; gap: 20px; height: 56px; flex: none">
+<div class="s1-pt" style="flex: 1; min-width: 0; font-weight: 700; letter-spacing: -.02em; white-space: nowrap">Home</div>
+<div role="timer" aria-label="Focus timer" style="flex: none; height: 56px; box-sizing: border-box; padding: 0 6px 0 20px; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 28px; box-shadow: 0 6px 18px rgba(20,28,38,.06)">
+<span class="s1-fw" style="font-size: 13px; font-weight: 600; color: #555e68">Focus</span>
+<span style="font-size: 22px; font-weight: 600; color: #192027; font-variant-numeric: tabular-nums; min-width: 64px">{{timeText}}</span>
+<button onClick="{{toggleTimer}}" aria-label="{{timerLabel}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #192027; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<sc-if value="{{running}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6v12M15 6v12"></path></svg></sc-if>
+<sc-if value="{{paused}}" hint-placeholder-val="{{true}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z"></path></svg></sc-if>
+</button>
+</div>
+</div>
+
+<div class="hm-body" ref="{{setBody}}">
+<div class="hm-first">
+
+<sc-if value="{{stripAsk}}" hint-placeholder-val="{{false}}">
+<section aria-label="Missed study days" style="flex: none; box-sizing: border-box; padding: 14px 16px 14px 18px; border-radius: 22px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; box-shadow: 0 10px 30px rgba(20,28,38,.06); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; animation: hmin .42s cubic-bezier(.22,1,.36,1) backwards">
+<span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 14px; background: #eef1f2; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#192027" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4"></path></svg></span>
+<div style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 16px">1 day behind</strong><span style="font-size: 14px; line-height: 1.4; color: #555e68">Move it forward and continue in order <b style="color: #192027; font-variant-numeric: tabular-nums">(+25 min a day)</b></span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button onClick="{{applyCatch}}" style="height: 44px; padding: 0 18px; border: 0; border-radius: 14px; background: #192027; color: #ffffff; font-size: 15px; font-weight: 600">Apply</button>
+<button onClick="{{togglePreview}}" aria-expanded="{{previewExpanded}}" style="height: 44px; padding: 0 16px; border: 1px solid #d5dadd; border-radius: 14px; background: #ffffff; font-size: 15px; font-weight: 600">{{previewLabel}}</button>
+<button onClick="{{otherOptions}}" style="height: 44px; padding: 0 8px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Other options</button>
+</div>
+<sc-if value="{{preview}}" hint-placeholder-val="{{false}}">
+<div style="flex-basis: 100%; display: flex; flex-direction: column; gap: 6px; padding: 4px 0 2px 56px; font-size: 14px; color: #555e68; animation: hmin .3s cubic-bezier(.22,1,.36,1)">
+<span>Nothing changes until you press Apply. Finish date stays 31 May.</span>
+<sc-for list="{{previewDays}}" as="p" hint-placeholder-count="3"><span style="display: flex; justify-content: space-between; max-width: 360px; font-variant-numeric: tabular-nums"><span>{{p.d}}</span><span>{{p.from}} → <strong style="color: #192027">{{p.to}}</strong></span></span></sc-for>
+</div>
+</sc-if>
+</section>
+</sc-if>
+<sc-if value="{{stripApplied}}" hint-placeholder-val="{{false}}">
+<section aria-label="Plan updated" style="flex: none; box-sizing: border-box; padding: 14px 16px 14px 18px; border-radius: 22px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; animation: hmin .35s cubic-bezier(.22,1,.36,1)">
+<div role="status" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 16px">Plan updated. Your missed work is back in your plan.</strong><span style="font-size: 14px; color: #555e68">Completed work, locked dates and rest days were not changed.</span></div>
+<div style="display: flex; gap: 8px"><button onClick="{{undoCatch}}" style="height: 44px; padding: 0 16px; border: 1px solid #d5dadd; border-radius: 14px; background: #ffffff; font-size: 15px; font-weight: 600">Undo</button><button onClick="{{closeStrip}}" style="height: 44px; padding: 0 12px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Close</button></div>
+</section>
+</sc-if>
+
+<div class="hm-grid">
+
+<sc-if value="{{noplan}}" hint-placeholder-val="{{false}}">
+<section class="hm-hero hm-card" aria-labelledby="np-title" style="box-sizing: border-box; padding: 40px 44px; border-radius: 30px; background: radial-gradient(120% 90% at 100% 0%, rgba(198,217,231,.42), rgba(198,217,231,0) 55%), #ffffff; box-shadow: 0 0 0 1px rgba(20,28,38,.06), 0 1px 2px rgba(20,28,38,.04), 0 28px 56px -30px rgba(20,28,38,.38); display: flex; flex-direction: column; justify-content: center; animation: hmin .5s cubic-bezier(.22,1,.36,1) backwards">
+<div style="font-size: 14px; font-weight: 600; color: #314d62">Welcome to step1tasks</div>
+<h1 id="np-title" class="hm-dh1 hm-serif" aria-label="No plan yet" style="margin: 14px 0 0; line-height: 1.04; letter-spacing: -.01em"><sc-for list="{{npWords}}" as="w" hint-placeholder-count="3"><span class="hm-word" aria-hidden="true"><sc-for list="{{w.ls}}" as="l" hint-placeholder-count="4"><span class="hm-letter" style="animation: hmletter .7s cubic-bezier(.22,1,.36,1) {{l.d}} backwards">{{l.ch}}</span></sc-for></span></sc-for></h1>
+<p style="margin: 16px 0 0; max-width: 440px; font-size: 17px; line-height: 1.5; color: #555e68">Pick your exam date and the days you can study. step1tasks lays out each day for you, one task at a time.</p>
+<div style="padding-top: 34px; max-width: 520px; display: flex; flex-direction: column; gap: 10px">
+<button onClick="{{buildPlan}}" class="hm-go" style="height: 72px; border: 0; border-radius: 20px; background: #192027; color: #ffffff; font-size: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 12px; transition: transform .15s; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 18px 32px -14px rgba(20,28,38,.55)">Build my plan<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+<span style="font-size: 14px; color: #555e68; text-align: center">About 2 minutes. You can change it any time.</span>
+</div>
+</section>
+<aside class="hm-list hm-card" aria-label="What Home shows once you have a plan" style="box-sizing: border-box; padding: 26px 24px; border-radius: 30px; background: rgba(255,255,255,.5); box-shadow: inset 0 0 0 1px rgba(20,28,38,.08); display: flex; flex-direction: column; gap: 6px; animation: hmin .5s cubic-bezier(.22,1,.36,1) .08s backwards">
+<div style="font-size: 16px; font-weight: 700">Once your plan is ready</div>
+<div style="font-size: 14px; line-height: 1.45; color: #555e68; margin-bottom: 10px">Home shows today's assignment as one line to follow, top to bottom.</div>
+<sc-for list="{{npPreview}}" as="r" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 14px; min-height: 54px; border-top: {{r.line}}; animation: hmin .42s cubic-bezier(.17,.5,.47,1) {{r.d}} backwards">
+<span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 12px; background: #eef1f2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555e68" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{r.icon}}"></path></svg></span>
+<span style="font-size: 15px; font-weight: 500; color: #555e68">{{r.t}}</span>
+</div>
+</sc-for>
+</aside>
+</sc-if>
+
+<sc-if value="{{studying}}" hint-placeholder-val="{{true}}">
+<section class="hm-hero hm-card" aria-labelledby="hm-title" style="box-sizing: border-box; padding: 28px 34px 24px; border-radius: 30px; background: radial-gradient(120% 90% at 100% 0%, rgba(198,217,231,.5), rgba(198,217,231,0) 55%), #f7f9fa; box-shadow: 0 0 0 1px rgba(20,28,38,.06), 0 1px 2px rgba(20,28,38,.04), 0 28px 56px -30px rgba(20,28,38,.38); display: flex; flex-direction: column; animation: hmin .5s cubic-bezier(.22,1,.36,1) backwards">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; min-height: 26px">
+<span style="font-size: 14px; font-weight: 600; color: #314d62">{{kicker}}</span>
+<span class="hm-pace" style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #555e68; font-variant-numeric: tabular-nums"><span style="height: 26px; padding: 0 10px; border-radius: 13px; background: {{paceBg}}; color: {{paceFg}}; font-weight: 600; display: flex; align-items: center">{{paceText}}</span>{{examText}}</span>
+</div>
+<h1 id="hm-title" class="hm-h1 hm-serif" aria-label="{{taskTitle}}" style="margin: 18px 0 0; line-height: 1.04; letter-spacing: -.012em; color: #141a20"><sc-for list="{{titleWords}}" as="w" hint-placeholder-count="5"><span class="hm-word" aria-hidden="true"><sc-for list="{{w.ls}}" as="l" hint-placeholder-count="6"><span class="hm-letter" style="animation: hmletter .7s cubic-bezier(.22,1,.36,1) {{l.d}} backwards">{{l.ch}}</span></sc-for></span></sc-for></h1>
+<div style="margin-top: 10px; font-size: 15px; color: #555e68; font-variant-numeric: tabular-nums">Renal · Task 6 of 9 · <span style="white-space: nowrap; color: #192027; font-weight: 600">{{leftText}}</span></div>
+
+<div role="img" aria-label="{{barAria}}" style="margin-top: 18px; display: flex; gap: 10px">
+<sc-for list="{{bar}}" as="g" hint-placeholder-count="2">
+<div style="flex: {{g.len}}; display: flex; gap: 4px">
+<sc-for list="{{g.segs}}" as="s" hint-placeholder-count="5">
+<span style="flex: 1; height: 5px; border-radius: 3px; background: {{s.track}}; overflow: hidden"><span style="display: block; height: 5px; border-radius: 3px; background: #314d62; transform-origin: left; transform: scaleX({{s.fill}}); transition: transform .6s cubic-bezier(.22,1,.36,1); animation: hmline .7s cubic-bezier(.22,1,.36,1) {{s.d}} backwards"></span></span>
+</sc-for>
+</div>
+</sc-for>
+</div>
+
+<div class="hm-inner" key="{{nowKey}}" style="margin-top: auto; box-sizing: border-box; padding: 20px 20px 8px; border-radius: 24px; background: #ffffff; box-shadow: 0 0 0 1px rgba(20,28,38,.06), 0 1px 2px rgba(20,28,38,.04), 0 14px 30px -20px rgba(20,28,38,.32); animation: hmin .46s cubic-bezier(.22,1,.36,1) .15s backwards">
+<div style="display: flex; align-items: center; gap: 16px">
+<span class="hm-tile" aria-hidden="true" style="flex: none; border-radius: 18px; background: #c6d9e7; box-shadow: inset 0 0 0 1px rgba(49,77,98,.08); display: flex; align-items: center; justify-content: center"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#192027" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{now.icon}}"></path></svg></span>
+<div style="flex: 1; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; font-weight: 600; color: #314d62"><span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #192027; color: #ffffff; font-size: 12px; display: flex; align-items: center">Now</span>{{now.kind}}<span style="color: #555e68; font-weight: 500; font-variant-numeric: tabular-nums">· {{nowWhere}}</span></div>
+<div class="hm-ptitle" style="font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin-top: 4px">{{now.title}}</div>
+<div style="font-size: 14px; color: #555e68; margin-top: 3px; font-variant-numeric: tabular-nums">{{now.meta}}</div>
+</div>
+</div>
+<div style="padding-top: 18px">
+<button onClick="{{goNow}}" class="hm-go" style="width: 100%; height: 68px; border: 0; border-radius: 20px; background: #192027; color: #ffffff; font-size: 19px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 12px; transition: transform .15s; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 18px 32px -14px rgba(20,28,38,.55)"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{now.btnIcon}}"></path></svg>{{now.btn}}</button>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-top: 4px">
+<span style="flex: 1 1 200px; font-size: 14px; line-height: 1.4; color: #555e68; padding: 4px 0">{{afterText}}</span>
+<button onClick="{{openDetails}}" style="height: 44px; padding: 0 4px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Task details</button>
+</div>
+</div>
+</div>
+</section>
+
+<aside class="hm-list hm-card" aria-labelledby="order-title" style="box-sizing: border-box; padding: 20px 16px 10px 12px; border-radius: 30px; background: #fdfdfd; box-shadow: 0 0 0 1px rgba(20,28,38,.05), 0 20px 44px -30px rgba(20,28,38,.3); animation: hmin .5s cubic-bezier(.22,1,.36,1) .08s backwards">
+<div style="display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 0 6px 0 12px">
+<h2 id="order-title" style="margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.01em">Your day, in order</h2>
+<span style="font-size: 14px; color: #555e68; font-variant-numeric: tabular-nums">{{doneLine}}</span>
+</div>
+<sc-for list="{{portions}}" as="g" hint-placeholder-count="2">
+<section aria-label="{{g.t}}" style="margin-top: 14px">
+<div style="padding: 0 6px 6px 12px">
+<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: #555e68"><span>{{g.t}} · {{g.s}}</span><span style="font-variant-numeric: tabular-nums">{{g.count}}</span></div>
+<div aria-hidden="true" style="height: 3px; border-radius: 2px; background: #e4e8e9; margin-top: 8px; overflow: hidden"><div style="height: 3px; width: 100%; border-radius: 2px; background: #314d62; transform-origin: left; transform: scaleX({{g.share}}); transition: transform .6s cubic-bezier(.22,1,.36,1)"></div></div>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="5">
+<li style="display: flex; align-items: center; border-radius: 16px; background: {{r.bg}}; transition: background .3s; animation: hmin .42s cubic-bezier(.17,.5,.47,1) {{r.delay}} backwards">
+<button onClick="{{r.toggle}}" aria-label="{{r.checkAria}}" aria-pressed="{{r.checkPressed}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<span style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 1.8px solid {{r.ckBd}}; background: {{r.ckBg}}; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: background .2s, border-color .2s"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{r.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+</button>
+<button onClick="{{r.open}}" class="hm-rowmain" style="flex: 1; min-width: 0; min-height: 50px; padding: 5px 8px 5px 2px; border: 0; border-radius: 14px; background: none; text-align: start; display: flex; align-items: center; gap: 10px; transition: background .2s">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+<span style="font-size: 13px; font-weight: 500; color: #555e68">{{r.kind}}</span>
+<span style="font-size: 15px; line-height: 1.3; font-weight: 600; color: {{r.fg}}">{{r.title}}</span>
+</span>
+<sc-if value="{{r.isNow}}" hint-placeholder-val="{{false}}"><span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #192027; color: #ffffff; font-size: 12px; font-weight: 600; display: flex; align-items: center">Now</span></sc-if>
+<span style="flex: none; font-size: 13px; color: #555e68; font-variant-numeric: tabular-nums; white-space: nowrap">{{r.time}}</span>
+</button>
+</li>
+</sc-for>
+</ol>
+</section>
+</sc-for>
+<div style="display: flex; align-items: center; margin-top: 8px; min-height: 52px; border-top: 1px solid #eceff0; padding-top: 4px">
+<span aria-hidden="true" style="width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center"><span style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 1.8px dashed #aeb6bd; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#555e68" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4M6 4h11l-2.5 4L17 12H6"></path></svg></span></span>
+<span style="display: flex; flex-direction: column; gap: 1px; padding-inline-start: 2px"><span style="font-size: 15px; font-weight: 600">Done for today</span><span style="font-size: 13px; color: #555e68">Tomorrow: Task 7</span></span>
+</div>
+</aside>
+</sc-if>
+
+<sc-if value="{{allDone}}" hint-placeholder-val="{{false}}">
+<section class="hm-done hm-card" aria-labelledby="done-title" style="box-sizing: border-box; padding: 34px 44px; border-radius: 30px; background: radial-gradient(90% 90% at 22% 40%, rgba(198,217,231,.45), rgba(198,217,231,0) 60%), #ffffff; box-shadow: 0 0 0 1px rgba(20,28,38,.06), 0 1px 2px rgba(20,28,38,.04), 0 28px 56px -30px rgba(20,28,38,.38); overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; justify-content: center">
+<div class="hm-dgrid">
+<div style="display: flex; flex-direction: column; align-items: center; text-align: center">
+<div role="img" aria-label="Today's ring is complete: 9 of 9 parts done" style="position: relative; width: 204px; height: 204px">
+<span aria-hidden="true" style="position: absolute; inset: 12px; border-radius: 50%; border: 2px solid #c6d9e7; opacity: 0; animation: hmpulse 1.2s cubic-bezier(.22,1,.36,1) 1.15s backwards"></span>
+<span aria-hidden="true" style="position: absolute; inset: 12px; border-radius: 50%; border: 1.5px solid #314d62; opacity: 0; animation: hmpulse 1.2s cubic-bezier(.22,1,.36,1) 1.45s backwards"></span>
+<sc-for list="{{crosses}}" as="c" hint-placeholder-count="10">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="{{c.col}}" stroke-width="3" stroke-linecap="round" style="position: absolute; left: 95px; top: 95px; opacity: 0; --a: {{c.a}}; animation: hmcross 1.3s cubic-bezier(.2,.7,.3,1) {{c.d}} backwards"><path d="M12 5v14M5 12h14"></path></svg>
+</sc-for>
+<svg aria-hidden="true" width="204" height="204" viewBox="0 0 204 204" style="position: relative; transform: rotate(-90deg)"><circle cx="102" cy="102" r="88" fill="none" stroke="#e4e8e9" stroke-width="9"></circle><circle cx="102" cy="102" r="88" fill="none" stroke="#314d62" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="{{celDash}}"></circle></svg>
+<span style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><span class="hm-serif" style="font-size: 60px; line-height: 1; font-variant-numeric: tabular-nums">{{celPct}}</span><span style="font-size: 13px; font-weight: 500; color: #555e68; margin-top: 4px">of today</span></span>
+</div>
+<h1 id="done-title" class="hm-dh1 hm-serif" aria-label="Done for today." style="margin: 24px 0 0; line-height: 1.04; letter-spacing: -.01em; display: flex; flex-wrap: wrap; justify-content: center"><sc-for list="{{doneWords}}" as="w" hint-placeholder-count="3"><span class="hm-word" aria-hidden="true"><sc-for list="{{w.ls}}" as="l" hint-placeholder-count="4"><span class="hm-letter" style="animation: hmletter .75s cubic-bezier(.22,1,.36,1) {{l.d}} backwards">{{l.ch}}</span></sc-for></span></sc-for></h1>
+<p style="margin: 10px 0 0; max-width: 360px; font-size: 16px; line-height: 1.5; color: #555e68; animation: hmin .5s cubic-bezier(.22,1,.36,1) 1.5s backwards">Today's assignment is finished. You can close the app. Task 7 is ready for tomorrow.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div class="hm-stats" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="3">
+<div class="hm-stat" style="box-sizing: border-box; padding: 14px 14px 12px; border-radius: 18px; background: #f4f6f6; display: flex; flex-direction: column; gap: 4px; animation: hmin .42s cubic-bezier(.17,.5,.47,1) {{s.d}} backwards">
+<span class="hm-serif" style="font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap">{{s.v}}</span>
+<span style="font-size: 13px; line-height: 1.35; color: #555e68">{{s.l}}</span>
+</div>
+</sc-for>
+</div>
+<div style="box-sizing: border-box; padding: 14px 16px; border-radius: 18px; background: #f4f6f6; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; animation: hmin .42s cubic-bezier(.17,.5,.47,1) 1.9s backwards">
+<span style="flex: 1 1 120px; display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 16px; font-variant-numeric: tabular-nums">{{streakText}}</strong><span style="font-size: 13px; color: #555e68">Days with study this week</span></span>
+<span aria-hidden="true" style="display: flex; gap: 6px">
+<sc-for list="{{week}}" as="d" hint-placeholder-count="7"><span style="display: flex; flex-direction: column; align-items: center; gap: 4px"><span style="width: 22px; height: 22px; border-radius: 11px; background: {{d.bg}}; border: 1.5px solid {{d.bd}}; box-sizing: border-box"></span><span style="font-size: 11px; color: #555e68">{{d.l}}</span></span></sc-for>
+</span>
+</div>
+<div style="box-sizing: border-box; padding: 12px 16px; border-radius: 18px; border: 1.5px dashed #c9cfd2; display: flex; align-items: center; gap: 12px; animation: hmin .42s cubic-bezier(.17,.5,.47,1) 2s backwards">
+<span aria-hidden="true" style="width: 36px; height: 36px; flex: none; border-radius: 18px; background: #eef1f2; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555e68" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14 7 21l5-2.5 5 2.5-1.5-7"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 14px; font-weight: 600">Achievements</span><span style="font-size: 12px; color: #555e68">Placeholder: needs new data. Not in the site yet.</span></span>
+</div>
+<div class="hm-dbtns" style="display: flex; flex-direction: column; gap: 8px; margin-top: 2px; animation: hmin .42s cubic-bezier(.17,.5,.47,1) 2.1s backwards">
+<button onClick="{{seeTomorrow}}" style="height: 60px; border: 0; border-radius: 18px; background: #192027; color: #ffffff; font-size: 17px; font-weight: 600; transition: transform .15s; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 16px 28px -14px rgba(20,28,38,.5)">See tomorrow's assignment</button>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 8px; justify-content: space-between">
+<button onClick="{{startEarly}}" style="height: 44px; padding: 0 6px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Start Task 7 early</button>
+<button onClick="{{reviewDue}}" style="height: 44px; padding: 0 6px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">3 topic reviews</button>
+<button onClick="{{reopen}}" style="height: 44px; padding: 0 6px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Reopen today</button>
+</div>
+</div>
+</div>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{hasDue}}" hint-placeholder-val="{{true}}">
+<div class="hm-due" role="group" aria-label="Today's flashcards and questions">
+<sc-for list="{{tiles}}" as="tl" hint-placeholder-count="2">
+<button class="hm-mini" onClick="{{tl.go}}" aria-label="{{tl.aria}}" style="box-sizing: border-box; min-height: 104px; padding: 16px 18px; border: 0; border-radius: 24px; background: #fdfdfd; box-shadow: 0 0 0 1px rgba(20,28,38,.05), 0 20px 44px -30px rgba(20,28,38,.3); text-align: left; display: flex; flex-direction: column; gap: 8px; transition: transform .15s; animation: hmin .5s cubic-bezier(.17,.5,.47,1) {{tl.d}} backwards">
+<span style="display: flex; align-items: center; gap: 10px; width: 100%">
+<span aria-hidden="true" style="width: 32px; height: 32px; flex: none; border-radius: 10px; background: #eef1f2; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#314d62" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{tl.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: #555e68">{{tl.label}}</span>
+<svg class="hm-mchev" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#555e68" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg>
+</span>
+<span style="display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; align-items: baseline; gap: 6px"><span class="hm-mnum" style="font-size: 30px; font-weight: 700; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums">{{tl.num}}</span><span style="font-size: 14px; font-weight: 600; color: #555e68">{{tl.unit}}</span></span>
+<span style="font-size: 13px; color: #555e68; font-variant-numeric: tabular-nums">{{tl.meta}}</span>
+</span>
+<span aria-hidden="true" style="width: 100%; height: 3px; border-radius: 2px; background: #e4e8e9; overflow: hidden"><span style="display: block; height: 3px; border-radius: 2px; background: #314d62; transform-origin: left; transform: scaleX({{tl.share}}); transition: transform .6s cubic-bezier(.22,1,.36,1)"></span></span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+</div>
+</div>
+
+<div style="margin-top: 28px; display: flex; flex-direction: column; gap: 16px">
+<nav class="hm-path" aria-label="Task path" style="box-sizing: border-box; padding: 16px 22px 12px; border-radius: 24px; background: rgba(255,255,255,.6); box-shadow: inset 0 0 0 1px rgba(20,28,38,.06)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px">
+<span style="font-size: 13px; font-weight: 600; color: #555e68; font-variant-numeric: tabular-nums">{{pathLine}}</span>
+<span style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555e68; font-variant-numeric: tabular-nums"><span style="height: 24px; padding: 0 9px; border-radius: 12px; background: {{paceBg}}; color: {{paceFg}}; font-weight: 600; display: flex; align-items: center">{{paceText}}</span>{{examText}}</span>
+</div>
+<sc-if value="{{hasPath}}" hint-placeholder-val="{{true}}">
+<div style="position: relative; margin-top: 10px">
+<span aria-hidden="true" style="position: absolute; left: 8.3%; right: 8.3%; top: 21px; height: 2px; background: #dfe3e3"></span>
+<span aria-hidden="true" style="position: absolute; left: 8.3%; top: 21px; height: 2px; width: {{pathFill}}; background: #314d62; transform-origin: left; animation: hmline 1s cubic-bezier(.22,1,.36,1) .4s backwards"></span>
+<ol style="list-style: none; margin: 0; padding: 0; position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr))">
+<sc-for list="{{path}}" as="p" hint-placeholder-count="6">
+<li style="position: relative; display: flex; justify-content: center">
+<button class="hm-stop" onClick="{{p.go}}" aria-label="{{p.aria}}" aria-current="{{p.current}}" style="min-width: 44px; min-height: 44px; padding: 0 2px; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<span style="width: {{p.size}}; height: {{p.size}}; margin-top: {{p.mt}}; box-sizing: border-box; border-radius: 50%; background: {{p.bg}}; border: 2px solid {{p.bd}}; color: {{p.fg}}; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums">{{p.mark}}</span>
+<span style="font-size: 12px; font-weight: {{p.fw}}; color: {{p.lc}}; white-space: nowrap">{{p.label}}<small style="font-weight: 400; color: #555e68"> {{p.sub}}</small></span>
+</button>
+</li>
+</sc-for>
+</ol>
+</div>
+</sc-if>
+<sc-if value="{{noPath}}" hint-placeholder-val="{{false}}"><p style="margin: 10px 0 2px; font-size: 14px; color: #555e68">Your tasks line up here once you build a plan.</p></sc-if>
+</nav>
+<sc-if value="{{hasAdded}}" hint-placeholder-val="{{false}}">
+<div class="hm-more">
+<sc-for list="{{addedCards}}" as="a" hint-placeholder-count="2">
+<section style="box-sizing: border-box; min-height: 120px; padding: 18px 20px; border-radius: 22px; background: rgba(255,255,255,.82); box-shadow: inset 0 0 0 1px rgba(20,28,38,.06); display: flex; flex-direction: column; gap: 6px; animation: hmin .42s cubic-bezier(.22,1,.36,1)">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 10px"><h2 style="margin: 0; font-size: 16px; font-weight: 700">{{a.t}}</h2><button onClick="{{a.remove}}" style="height: 44px; padding: 0 6px; border: 0; background: none; color: #314d62; font-size: 14px; font-weight: 600">Remove</button></div>
+<span style="font-size: 14px; color: #555e68">{{a.d}}. Shown as the site shows it today.</span>
+</section>
+</sc-for>
+</div>
+</sc-if>
+<button onClick="{{openCustomize}}" style="align-self: center; height: 48px; padding: 0 20px; border: 1px solid #d5dadd; border-radius: 16px; background: rgba(255,255,255,.82); font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM16.5 13v7M13 16.5h7"></path></svg>Customize Home</button>
+</div>
+</div>
+</div>
+
+<button aria-label="Close" tabindex="-1" onClick="{{closeSheet}}" style="position: absolute; inset: 0; z-index: 50; padding: 0; border: 0; background: rgba(20,24,29,.32); opacity: {{scrimOp}}; pointer-events: {{scrimPe}}; transition: opacity .35s; transform: none"></button>
+
+<div class="s1-sheet" role="dialog" aria-modal="true" aria-label="{{sheetTitle}}" aria-hidden="{{sheetHidden}}" style="position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; z-index: 60; box-sizing: border-box; background: #f7f8f8; box-shadow: 0 -10px 50px rgba(20,28,38,.22); display: flex; flex-direction: column; overflow: hidden; transform: {{sheetY}}; visibility: {{sheetVis}}; transition: {{sheetTr}}">
+<div class="s1-shead" onPointerDown="{{grabDown}}" onPointerMove="{{grabMove}}" onPointerUp="{{grabUp}}" onPointerCancel="{{grabUp}}" style="flex: none; padding: 10px 20px 16px 28px; touch-action: none; cursor: grab">
+<div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: #c9cfd2; margin: 0 auto 12px"></div>
+<div style="display: flex; align-items: flex-start; gap: 12px">
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 14px; font-weight: 600; color: #314d62">{{sheetKicker}}</div>
+<h2 style="margin: 4px 0 0; font-size: 22px; line-height: 1.22; font-weight: 700; letter-spacing: -.02em">{{sheetTitle}}</h2>
+</div>
+<button onClick="{{closeSheet}}" aria-label="Close" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #e4e8ea; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+</div>
+<div class="s1-sbody" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 20px 24px">
+<sc-if value="{{sheetDetails}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px"><sc-for list="{{facts}}" as="f" hint-placeholder-count="3"><span style="height: 30px; padding: 0 12px; border-radius: 15px; background: #e6eaec; display: flex; align-items: center; font-size: 13px; font-weight: 500">{{f}}</span></sc-for></div>
+<div style="box-sizing: border-box; padding: 4px 18px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea">
+<sc-for list="{{covers}}" as="c" hint-placeholder-count="4">
+<div style="display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-top: {{c.line}}">
+<span aria-hidden="true" style="width: 40px; height: 40px; flex: none; border-radius: 14px; background: #eef1f2; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#192027" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{c.icon}}"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span style="font-size: 13px; font-weight: 600; color: #555e68">{{c.k}}</span><span style="font-size: 15px; line-height: 1.4; font-weight: 600">{{c.t}}</span></span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px">
+<button onClick="{{openLibrary}}" style="height: 48px; padding: 0 20px; border-radius: 16px; border: 1.5px solid #192027; background: transparent; font-size: 15px; font-weight: 600">Open in Library</button>
+<button onClick="{{reschedule}}" style="height: 48px; padding: 0 20px; border-radius: 16px; border: 1px solid #d5dadd; background: #ffffff; font-size: 15px; font-weight: 600">Move to another day</button>
+</div>
+</sc-if>
+<sc-if value="{{sheetCustomize}}" hint-placeholder-val="{{false}}">
+<p style="margin: 0 0 12px; font-size: 15px; line-height: 1.45; color: #555e68">Add cards below today's assignment. Changes save as you go.</p>
+<div style="box-sizing: border-box; padding: 4px 8px 4px 18px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea">
+<sc-for list="{{widgets}}" as="w" hint-placeholder-count="8">
+<div style="display: flex; align-items: center; gap: 12px; min-height: 64px; border-top: {{w.line}}">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{w.t}}</span><span style="font-size: 13px; color: #555e68">{{w.d}}</span></span>
+<button onClick="{{w.toggle}}" aria-pressed="{{w.pressed}}" style="flex: none; height: 44px; min-width: 88px; padding: 0 14px; border-radius: 22px; border: 1px solid {{w.bd}}; background: {{w.bg}}; color: {{w.fg}}; font-size: 14px; font-weight: 600; transition: background .2s, color .2s">{{w.label}}</button>
+</div>
+</sc-for>
+</div>
+<button onClick="{{resetWidgets}}" style="margin-top: 10px; height: 44px; padding: 0 6px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Reset to default</button>
+</sc-if>
+</div>
+</div>
+
+<div role="status" aria-live="polite" style="position: absolute; left: 50%; top: {{toastTop}}; bottom: {{toastBottom}}; z-index: 70; width: max-content; max-width: calc(100% - 48px); box-sizing: border-box; padding: 14px 22px; border-radius: 26px; background: #14181d; color: #eef1f4; font-size: 15px; font-weight: 500; text-align: center; box-shadow: 0 14px 34px rgba(20,28,38,.25); pointer-events: none; opacity: {{toastOp}}; transform: translateX(-50%) {{toastY}}; transition: opacity .25s, transform .35s cubic-bezier(.3,1.3,.5,1)">{{toastText}}</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startView":{"editor":"enum","options":["fresh","mid","done","noplan","behind"],"default":"fresh"},"$preview":{"width":1180,"height":820}}'>
+const ICON = {
+  watch: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.8v6.4l5.2-3.2z',
+  read: 'M12 6.5C10.5 5.3 8.3 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.3 0 5.5.8 7 2 1.5-1.2 3.7-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.3 0-5.5.8-7 2zM12 6.5v14',
+  cards: 'M8 4h10a1 1 0 0 1 1 1v11M5 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z',
+  questions: 'M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  flag: 'M6 21V4M6 4h11l-2.5 4L17 12H6'
+};
+const BTN_ICON = { watch: 'M8 5.5v13l10.5-6.5z', read: ICON.read, cards: ICON.cards, questions: ICON.questions };
+// Sample day: Renal task 6 (real curriculum titles and First Aid pages). Card and question counts are sample numbers.
+const PORTIONS = [{ t: 'Portion 1 of 2', s: 'Nephritic' }, { t: 'Portion 2 of 2', s: 'Nephrotic' }];
+const PARTS = [
+  { id: 'a1', por: 0, type: 'watch', kind: 'Watch', title: 'Glomerulonephritis principles', min: 15 },
+  { id: 'a2', por: 0, type: 'watch', kind: 'Watch', title: 'Nephritic syndrome', min: 22 },
+  { id: 'a3', por: 0, type: 'read', kind: 'Read First Aid', title: 'pp. 600, 614–617', min: 12 },
+  { id: 'a4', por: 0, type: 'cards', kind: 'Flashcards', title: '12 cards on what you just learned', min: 8, n: 12 },
+  { id: 'a5', por: 0, type: 'questions', kind: 'Questions', title: '6 UWorld questions', min: 9, n: 6 },
+  { id: 'b1', por: 1, type: 'watch', kind: 'Watch', title: 'Nephrotic syndrome', min: 18 },
+  { id: 'b2', por: 1, type: 'read', kind: 'Read First Aid', title: 'pp. 615, 618', min: 8 },
+  { id: 'b3', por: 1, type: 'cards', kind: 'Flashcards', title: '9 cards on what you just learned', min: 6, n: 9 },
+  { id: 'b4', por: 1, type: 'questions', kind: 'Questions', title: '7 UWorld questions', min: 11, n: 7 }
+];
+const BTN = { watch: () => 'Play the video', read: () => 'Open the pages', cards: p => 'Start ' + p.n + ' flashcards', questions: p => 'Start ' + p.n + ' questions' };
+const META = { watch: p => 'Video · ' + p.min + ' min', read: p => 'First Aid · about ' + p.min + ' min', cards: p => p.n + ' cards · about ' + p.min + ' min', questions: p => p.n + ' questions · about ' + p.min + ' min' };
+const OPENS = { watch: 'Opens the video player', read: 'Opens the First Aid pages', cards: 'Opens the flashcard reviewer', questions: 'Opens the question screen' };
+const WIDGETS = [['upcoming', 'Upcoming days', 'Your next study days'], ['activity', 'Weekly activity', 'Parts finished in the last 7 days'], ['plan', 'Plan progress', 'Study days completed'], ['revision', 'Revision queue', 'Topics due for recall'], ['readiness', 'Exam readiness', 'Your practice scores in one place'], ['history', 'Session history', 'A year of focus sessions'], ['team', 'Team activity', 'Your team and this week\u2019s focus'], ['progress', 'Progress', 'Completion and understanding by system'], ['support', 'Two-minute timer', 'A two-minute start'], ['timer', 'Focus timer card', 'Pomodoro timer']];
+function mins(m) { const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : m + ' min'; }
+function rise(text, start, step) { let i = 0; return text.split(' ').map(w => ({ ls: w.split('').map(ch => ({ ch: ch, d: (start + (i++) * step) + 'ms' })) })); }
+const ease = p => 1 - Math.pow(1 - p, 3);
+
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const sv = props.startView || 'fresh', done = {};
+if (sv === 'mid') ['a1', 'a2', 'a3'].forEach(id => { done[id] = true; });
+if (sv === 'done') PARTS.forEach(p => { done[p.id] = true; });
+this.state = { done: done, noplan: sv === 'noplan', strip: sv === 'behind' ? 'ask' : '', preview: false, behind: sv === 'behind',
+  open: false, left: 1500, running: false, toast: '', toastOn: false, sheet: '', drag: false, dy: 0, added: [],
+  intro: this.reduce() ? 1 : 0, cel: sv === 'done' && !this.reduce() ? 0 : 1, celFrom: 0 };
+this.timer = null; this.tt = null; this.at = null; this.g = null; this.raf = {};
+}
+componentDidMount() { this.run('intro', 1400); if (this.state.cel < 1) this.run('cel', 2200); }
+componentWillUnmount() { this.stopTimer(); clearTimeout(this.tt); clearTimeout(this.at); Object.keys(this.raf).forEach(k => cancelAnimationFrame(this.raf[k])); }
+reduce() { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+run(key, ms) {
+  cancelAnimationFrame(this.raf[key]);
+  if (this.reduce()) { this.setState({ [key]: 1 }); return; }
+  const t0 = performance.now(), step = now => { const p = Math.min(1, (now - t0) / ms); this.setState({ [key]: p }); if (p < 1) this.raf[key] = requestAnimationFrame(step); };
+  this.setState({ [key]: 0 }); this.raf[key] = requestAnimationFrame(step);
+}
+stopTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+toggleTimer() {
+  if (this.state.running) { this.stopTimer(); this.setState({ running: false }); return; }
+  if (this.state.left <= 0) this.setState({ left: 1500 });
+  this.stopTimer();
+  this.timer = setInterval(() => { const n = this.state.left - 1; if (n <= 0) { this.stopTimer(); this.setState({ left: 0, running: false }); } else this.setState({ left: n }); }, 1000);
+  this.setState({ running: true });
+}
+say(msg) { clearTimeout(this.tt); this.setState({ toast: msg, toastOn: true }); this.tt = setTimeout(() => this.setState({ toastOn: false }), 2600); }
+countDone(d) { return PARTS.filter(p => d[p.id]).length; }
+tick(p, on) {
+  const before = this.countDone(this.state.done), done = Object.assign({}, this.state.done);
+  if (on) done[p.id] = true; else delete done[p.id];
+  this.setState({ done: done });
+  if (on && this.countDone(done) === PARTS.length) {
+    this.setState({ celFrom: before / PARTS.length, sheet: '' });
+    if (this.bodyEl) this.bodyEl.scrollTop = 0;
+    this.run('cel', 2200);
+  }
+}
+go(p) { this.say(OPENS[p.type] + '. Ticked here for the sample.'); clearTimeout(this.at); this.at = setTimeout(() => this.tick(p, true), 700); }
+grabDown(e) { if (e.target.closest && e.target.closest('button')) return; e.currentTarget.setPointerCapture(e.pointerId); this.g = { y0: e.clientY, h: [{ y: e.clientY, t: e.timeStamp }] }; this.setState({ drag: true, dy: 0 }); }
+grabMove(e) {
+  if (!this.g) return;
+  let d = e.clientY - this.g.y0;
+  if (d < 0) d = -(-d * 800 * .55) / (800 + .55 * -d);
+  this.g.h.push({ y: e.clientY, t: e.timeStamp }); if (this.g.h.length > 5) this.g.h.shift();
+  this.setState({ dy: d });
+}
+grabUp() {
+  if (!this.g) return;
+  const h = this.g.h, a = h[0], b = h[h.length - 1], v = b.t > a.t ? (b.y - a.y) / (b.t - a.t) * 1000 : 0;
+  this.g = null;
+  const projected = this.state.dy + v / 1000 * .998 / (1 - .998);
+  this.setState(projected > 220 ? { sheet: '', drag: false, dy: 0 } : { drag: false, dy: 0 });
+}
+
+renderVals() {
+const st = this.state, d = st.done;
+const n = this.countDone(d), total = PARTS.length, allDone = n === total && !st.noplan, studying = !allDone && !st.noplan;
+const cur = PARTS.find(p => !d[p.id]) || PARTS[total - 1], ci = PARTS.indexOf(cur);
+const nxt = PARTS.slice(ci + 1).find(p => !d[p.id]);
+const leftMin = PARTS.filter(p => !d[p.id]).reduce((a, p) => a + p.min, 0);
+const intro = ease(st.intro), cel = st.cel;
+
+const sectionData = [
+  ['STUDY', [['Home', 'M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z'], ['Calendar', 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4'], ['Flashcards', ICON.cards], ['Questions', ICON.questions]]],
+  ['BOOKS', [['FA Book', ICON.read], ['Bookshelf', 'M4 20h16M6 20V5h3v15M9 20V7h3v13M14.5 7.6l2.9-.8 3.1 12.4-2.9.8z']]],
+  ['PEOPLE', [['Team', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.6 3 5.2']]]
+];
+const sections = sectionData.map((sec, si) => ({ title: sec[0], gapTop: si > 0 ? '10px' : '0px', lineOpacity: (!st.open && si > 0) ? 1 : 0,
+  items: sec[1].map(it => ({ label: it[0], d: it[1], current: it[0] === 'Home' ? 'page' : 'false', color: it[0] === 'Home' ? '#10151b' : '#c3cad2',
+    pick: () => it[0] === 'Home' ? null : this.say(it[0] + ' is not part of this sample') })) }));
+const mm = Math.floor(st.left / 60), ss = st.left % 60;
+
+let k = 0;
+const portions = PORTIONS.map((g, gi) => {
+  const ps = PARTS.filter(p => p.por === gi), dn = ps.filter(p => d[p.id]).length;
+  return { t: g.t, s: g.s, count: dn + '/' + ps.length, share: (dn / ps.length * intro).toFixed(3),
+    rows: ps.map(p => { const ok = !!d[p.id], isNow = p === cur && studying;
+      return { kind: p.kind, title: p.title, time: ok ? 'Done' : p.min + ' min', isNow: isNow, delay: (200 + (k++) * 71) + 'ms',
+        bg: isNow ? 'rgba(198,217,231,.42)' : 'transparent', fg: ok ? '#555e68' : '#192027',
+        checkPressed: ok ? 'true' : 'false', checkAria: (ok ? 'Mark not done: ' : 'Mark done: ') + p.kind + ', ' + p.title,
+        ckBd: ok ? '#314d62' : '#aeb6bd', ckBg: ok ? '#314d62' : 'transparent', ckOp: ok ? 1 : 0,
+        toggle: () => this.tick(p, !ok), open: () => this.go(p) }; }) };
+});
+let si = 0;
+const bar = PORTIONS.map((g, gi) => { const ps = PARTS.filter(p => p.por === gi);
+  return { len: ps.length, segs: ps.map(p => ({ fill: d[p.id] ? 1 : 0, track: p === cur && studying ? '#c6d9e7' : '#e4e8e9', d: (420 + (si++) * 70) + 'ms' })) }; });
+
+const pathData = [[4, 'done'], [5, 'done'], [6, allDone ? 'done' : 'now'], [7, allDone ? 'next' : ''], [8, ''], ['exam', '']];
+const path = pathData.map(s => {
+  const exam = s[0] === 'exam', isDone = s[1] === 'done', isNow = s[1] === 'now' || s[1] === 'next';
+  return { label: exam ? 'Exam' : 'Task ' + s[0], sub: exam ? '14 Jun' : '', mark: exam ? '' : isDone ? '✓' : String(s[0]),
+    size: isNow ? '28px' : '24px', mt: isNow ? '6px' : '8px',
+    bg: isDone ? '#314d62' : isNow ? '#192027' : exam ? '#c6d9e7' : '#ffffff', bd: isDone ? '#314d62' : isNow ? '#192027' : exam ? '#c6d9e7' : '#c9cfd2',
+    fg: isDone || isNow ? '#ffffff' : '#555e68', fw: isNow ? 700 : 500, lc: isNow ? '#192027' : '#555e68', current: isNow ? 'step' : 'false',
+    aria: exam ? 'Step 1 exam, 14 June 2027' : 'Task ' + s[0] + (isDone ? ', done' : isNow ? (allDone ? ', up next' : ', today') : ''),
+    go: () => exam ? this.say('Step 1 on 14 June 2027 · 178 days left') : this.say('Opens Renal task ' + s[0] + ' in the Library') };
+});
+const planPct = Math.round((allDone ? 38 : 37) / 197 * 100 * intro);
+
+// Tiles (from draft C): today's flashcards and questions, counted from the day's task (sample numbers).
+const tileOf = (type, label, unit1, unitN, d0) => {
+  const ps = PARTS.filter(p => p.type === type), left = ps.filter(p => !d[p.id]), nl = left.reduce((a, p) => a + p.n, 0), all = ps.reduce((a, p) => a + p.n, 0);
+  const ml = left.reduce((a, p) => a + p.min, 0), next = left[0];
+  return { label: label, icon: ICON[type], d: d0, num: nl ? String(Math.round(nl * intro)) : 'All done',
+    unit: nl ? (nl === 1 ? unit1 : unitN) : '', meta: nl ? '≈ ' + ml + ' min · from Task 6' : 'Nothing left today',
+    share: ((all - nl) / all * intro).toFixed(3),
+    aria: label + ': ' + (nl ? nl + ' ' + (nl === 1 ? unit1 : unitN) + ' left today, about ' + ml + ' minutes. Open.' : 'all done today'),
+    go: () => next ? this.go(next) : this.say('All of today\u2019s ' + unitN + ' are done') };
+};
+const tiles = [tileOf('cards', 'Flashcards', 'card', 'cards', '.22s'), tileOf('questions', 'Questions', 'question', 'questions', '.29s')];
+
+const celP = ease(Math.min(1, cel / .5)), ringV = st.celFrom + (1 - st.celFrom) * celP, statP = ease(Math.max(0, Math.min(1, (cel - .45) / .5)));
+const crosses = Array.from({ length: 10 }, (_, i) => ({ a: (i * 36 + 8) + 'deg', d: (1.05 + (i % 5) * .06) + 's', col: i % 2 ? '#314d62' : '#8fb1c9' }));
+const week = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, i) => ({ l: l, bg: i <= 4 ? '#314d62' : 'transparent', bd: i <= 4 ? '#314d62' : '#c9cfd2' }));
+
+const sheetOn = !!st.sheet;
+return {
+  doneClass: allDone ? 'is-done' : '',
+  slotClass: st.open ? 'wide' : '', railClass: st.open ? 'open' : 'closed', railW: st.open ? '232px' : '76px', railExpanded: st.open ? 'true' : 'false',
+  labelOpacity: st.open ? 1 : 0, open: st.open, sections: sections,
+  toggleRail: () => this.setState({ open: !this.state.open }), closeRail: () => this.setState({ open: false }),
+  pickSettings: () => this.say('Settings is not part of this sample'),
+  timeText: (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss, running: st.running, paused: !st.running,
+  timerLabel: st.running ? 'Pause focus timer' : 'Start focus timer', toggleTimer: () => this.toggleTimer(),
+  setBody: el => { this.bodyEl = el; },
+
+  stripAsk: st.strip === 'ask', stripApplied: st.strip === 'applied', preview: st.preview,
+  previewExpanded: st.preview ? 'true' : 'false', previewLabel: st.preview ? 'Hide preview' : 'Preview',
+  previewDays: [{ d: 'Sat 19 Dec', from: '1 h 40 min', to: '2 h 05 min' }, { d: 'Sun 20 Dec', from: '1 h 35 min', to: '2 h 00 min' }, { d: 'Mon 21 Dec', from: '1 h 50 min', to: '2 h 15 min' }],
+  togglePreview: () => this.setState({ preview: !this.state.preview }),
+  applyCatch: () => this.setState({ strip: 'applied', preview: false, behind: false }),
+  undoCatch: () => this.setState({ strip: 'ask', behind: true }), closeStrip: () => this.setState({ strip: '' }),
+  otherOptions: () => this.say('Opens Calendar at Catch up'),
+
+  noplan: st.noplan, npWords: rise('No plan yet', 150, 40),
+  npPreview: [['watch', 'Watch the lesson'], ['read', 'Read the First Aid pages'], ['cards', 'Review its flashcards'], ['questions', 'Answer a few questions'], ['flag', 'Done for today']].map((r, i) => ({ icon: ICON[r[0]], t: r[1], line: i ? '1px solid #eceff0' : '0', d: (250 + i * 71) + 'ms' })),
+  buildPlan: () => { this.say('Opens the plan builder. Sample: your plan is ready.'); clearTimeout(this.at); this.at = setTimeout(() => { this.setState({ noplan: false, done: {} }); this.run('intro', 1400); }, 1300); },
+
+  studying: studying,
+  kicker: st.behind ? 'Unfinished from Thu 17 Dec' : 'Today\u2019s assignment · Fri 18 Dec',
+  taskTitle: 'Glomerulonephritis, nephritic and nephrotic syndrome', titleWords: rise('Glomerulonephritis, nephritic and nephrotic syndrome', 140, 16),
+  leftText: '≈ ' + mins(Math.max(1, Math.round(leftMin * intro))) + ' left',
+  bar: bar, barAria: n + ' of ' + total + ' parts done today',
+  nowKey: cur.id, now: { kind: cur.kind, title: cur.title, icon: ICON[cur.type], meta: META[cur.type](cur), btn: BTN[cur.type](cur), btnIcon: BTN_ICON[cur.type] },
+  nowWhere: PORTIONS[cur.por].t + ' · part ' + (ci + 1) + ' of ' + total,
+  afterText: nxt ? (nxt.por !== cur.por ? 'Then the next portion: ' + PORTIONS[nxt.por].s + ' syndrome' : 'After this: ' + nxt.kind + ' · ' + nxt.title) : 'This is the last part. Then you are done for today.',
+  goNow: () => this.go(cur),
+  openDetails: () => this.setState({ sheet: 'details' }),
+  doneLine: Math.round(n * intro) + ' of ' + total + ' done', portions: portions,
+
+  hasDue: studying, tiles: tiles,
+
+  allDone: allDone, crosses: crosses, celDash: (ringV * 100).toFixed(1) + ' 100', celPct: Math.round(ringV * 100) + '%',
+  doneWords: rise('Done for today.', 1000, 45),
+  stats: [{ v: mins(Math.round(112 * statP)), l: 'studied today (sample)', d: '1.6s' }, { v: String(Math.round(21 * statP)), l: 'flashcards reviewed', d: '1.7s' }, { v: Math.round(10 * statP) + '/' + 13, l: 'questions right (sample)', d: '1.8s' }],
+  streakText: Math.round(5 * statP) + '-day streak', week: week,
+  seeTomorrow: () => this.say('Opens Calendar on Saturday 19 December'), startEarly: () => this.say('Opens Task 7, part 1: MPGN'),
+  reviewDue: () => this.say('Opens Revision with 3 topics due'),
+  reopen: () => { const dn = Object.assign({}, this.state.done); delete dn.b4; this.setState({ done: dn, cel: 1 }); },
+
+  pathLine: st.noplan ? 'Your path' : 'Your path · ' + planPct + '% of your plan done', hasPath: !st.noplan, noPath: st.noplan, path: path, pathFill: allDone ? '50%' : '33.3%',
+  paceText: st.noplan ? 'Exam date not set' : st.behind ? '1 day behind' : 'On track', paceBg: st.behind ? '#192027' : st.noplan ? '#eef1f2' : '#e2ebf2', paceFg: st.behind ? '#ffffff' : '#192027',
+  examText: st.noplan ? '' : 'Step 1 · 178 days left',
+
+  hasAdded: st.added.length > 0, addedCards: WIDGETS.filter(w => st.added.indexOf(w[0]) >= 0).map(w => ({ t: w[1], d: w[2], remove: () => this.setState({ added: this.state.added.filter(x => x !== w[0]) }) })),
+  openCustomize: () => this.setState({ sheet: 'customize' }),
+  widgets: WIDGETS.map((w, i) => { const on = st.added.indexOf(w[0]) >= 0; return { t: w[1], d: w[2], line: i ? '1px solid #e8ebec' : '0', label: on ? 'Added' : 'Add', pressed: on ? 'true' : 'false',
+    bg: on ? '#192027' : '#ffffff', fg: on ? '#ffffff' : '#192027', bd: on ? '#192027' : '#d5dadd',
+    toggle: () => this.setState({ added: on ? this.state.added.filter(x => x !== w[0]) : this.state.added.concat([w[0]]) }) }; }),
+  resetWidgets: () => this.setState({ added: [] }),
+
+  scrimOp: sheetOn ? 1 : 0, scrimPe: sheetOn ? 'auto' : 'none', sheetHidden: sheetOn ? 'false' : 'true', sheetVis: sheetOn ? 'visible' : 'hidden',
+  sheetTr: st.drag ? 'none' : sheetOn ? 'transform .5s cubic-bezier(.32,.72,0,1), visibility 0s' : 'transform .42s cubic-bezier(.32,.72,0,1), visibility 0s linear .42s',
+  sheetY: sheetOn ? 'translateY(' + st.dy + 'px)' : 'translateY(calc(100% + 40px))',
+  closeSheet: () => this.setState({ sheet: '', drag: false, dy: 0 }), grabDown: e => this.grabDown(e), grabMove: e => this.grabMove(e), grabUp: e => this.grabUp(e),
+  sheetDetails: st.sheet !== 'customize', sheetCustomize: st.sheet === 'customize',
+  sheetKicker: st.sheet === 'customize' ? 'Home' : 'Renal · Task 6 of 9', sheetTitle: st.sheet === 'customize' ? 'Customize Home' : 'Glomerulonephritis, nephritic and nephrotic syndrome',
+  facts: [n + ' of ' + total + ' parts done', leftMin ? '≈ ' + mins(leftMin) + ' left' : 'Done', 'Today\u2019s assignment'],
+  covers: [['watch', 'Videos', 'Glomerulonephritis principles · Nephritic syndrome · Nephrotic syndrome'], ['read', 'First Aid', 'pp. 600, 614–618'], ['cards', 'Flashcards', '21 cards, split across the two portions'], ['questions', 'Questions', '13 UWorld questions, split across the two portions']].map((c, i) => ({ icon: ICON[c[0]], k: c[1], t: c[2], line: i ? '1px solid #e8ebec' : '0' })),
+  openLibrary: () => this.say('Opens Renal task 6 in the Library'), reschedule: () => this.say('Opens Calendar to move this task'),
+  toastTop: sheetOn ? '12px' : 'auto', toastBottom: sheetOn ? 'auto' : '28px', toastText: st.toast, toastOp: st.toastOn ? 1 : 0, toastY: st.toastOn ? 'translateY(0)' : 'translateY(16px)'
+};
+}
+}
+</script>
+</body>
+</html>

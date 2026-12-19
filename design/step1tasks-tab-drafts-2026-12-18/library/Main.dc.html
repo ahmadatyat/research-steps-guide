@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library final draft - mix of B, A, C</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#314d62}a:hover{color:#192027}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;color:inherit}
+button:active{transform:scale(.97)}.lb-main:active{transform:none;background:rgba(20,28,38,.04)}.lb-today:active{transform:scale(.99)}
+button:focus-visible,input:focus-visible{outline:2px solid #314d62;outline-offset:2px}
+input::placeholder{color:#6b747d}
+@keyframes s1in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes lbline{from{transform:scaleX(0)}}
+.s1-root{padding:16px;gap:16px}.s1-slot{width:76px}.s1-slot.wide{width:232px}.s1-rail{bottom:0;padding:14px}.s1-scrim{display:none}
+.s1-main{padding:20px 28px 0}.s1-pt{font-size:28px}
+.lb-body{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:20px}
+.lb-body::-webkit-scrollbar,.lb-index::-webkit-scrollbar,.lb-pane::-webkit-scrollbar,.s1-sbody::-webkit-scrollbar{display:none}
+.lb-head{flex:none;display:flex;flex-direction:column;gap:14px;padding-bottom:18px}
+.lb-split{flex:1;min-height:0;display:grid;grid-template-columns:288px minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.lb-index,.lb-pane{min-height:0;overflow-y:auto;scrollbar-width:none}
+.lb-pane{background:#fdfdfd;border-radius:24px 24px 0 0;box-shadow:0 14px 40px rgba(20,28,38,.07);padding:26px 32px 40px}
+.lb-tiles,.only-narrow{display:none}
+.tabs{display:flex;flex-direction:column}
+.tab{position:relative;width:calc(100% - 12px);height:44px;padding:0 14px;border:0;border-radius:14px;background:none;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;text-align:left;transition:background .2s}
+.tab:hover{background:rgba(255,255,255,.55)}.tab.on{width:100%;background:#fdfdfd;border-radius:14px 0 0 14px;font-weight:600;transform:none}
+.tab.on::before,.tab.on::after{content:"";position:absolute;right:0;width:16px;height:16px;pointer-events:none}
+.tab.on::before{bottom:100%;background:radial-gradient(circle at 0 0,transparent 15.5px,#fdfdfd 16px)}.tab.on::after{top:100%;background:radial-gradient(circle at 0 100%,transparent 15.5px,#fdfdfd 16px)}
+.tab .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tab .ct{font-size:13px;color:#555e68;font-variant-numeric:tabular-nums}
+.tab .bar{position:absolute;left:14px;right:14px;bottom:5px;height:3px;border-radius:2px;background:#e1e5e6;overflow:hidden}.tab .bar span{display:block;height:3px;border-radius:2px;background:#314d62}
+.lb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lb-h1{font-size:32px}
+.lb-meta{flex:none;width:150px;flex-direction:column;align-items:flex-end}
+.lb-part{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center}
+.s1-sheet{top:40px;width:min(680px,calc(100% - 48px));border-radius:28px 28px 0 0}
+@media (max-width:1099px){.s1-slot.wide{width:76px}.s1-scrim{display:block}
+.lb-body{display:block;overflow-y:auto;scrollbar-width:none;padding:4px 24px 64px;margin:20px -24px 0}
+.lb-split{display:block}.lb-index{display:none}.lb-tiles{display:flex}.only-narrow{display:flex}.only-wide{display:none!important}
+.lb-pane{overflow:visible;border-radius:24px;padding:24px 26px 30px}
+.nv-tiles .lb-pane,.nv-pane .lb-tiles,.nv-sub .lb-tiles,.nv-sub .lb-head{display:none}}
+@media (max-width:640px){.s1-root{padding:12px;gap:0}.s1-slot,.s1-slot.wide{width:0}
+.s1-rail{bottom:auto;height:56px;padding:4px}.s1-rail.closed{width:56px!important;border-radius:28px!important}.s1-rail.open{height:calc(100vh - 24px);padding:14px}
+.s1-main{padding:0}.s1-top{padding-left:68px}.s1-pt{font-size:22px}.s1-fw{display:none}
+.lb-body{margin-top:16px}.lb-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.lb-h1{font-size:26px}.lb-ftxt,.lb-openw{display:none}.lb-fbtn{width:52px;padding:0!important;justify-content:center}
+.lb-pane{padding:18px 14px 24px}.lb-main{flex-wrap:wrap;row-gap:6px}.lb-meta{width:auto;flex-basis:100%;flex-direction:row;align-items:center;padding-left:40px}.lb-chev{display:none}
+.lb-part{grid-template-columns:44px minmax(0,1fr);gap:6px 12px}.lb-act{grid-column:2;justify-self:start}
+.lb-stitle{font-size:21px!important}.s1-sheet{top:24px;width:100%;border-radius:24px 24px 0 0}.s1-shead{padding:10px 14px 14px 20px!important}.s1-sbody{padding:0 12px 16px!important}.s1-sfoot{padding:12px 14px 18px!important}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="s1-root {{navClass}}" style="height: 100vh; box-sizing: border-box; position: relative; display: flex; background: #f3f4f3; color: #192027; overflow: hidden; font-family: Inter, system-ui, sans-serif">
+
+<div class="s1-slot {{slotClass}}" style="flex: none; position: relative; z-index: 30; transition: width .3s cubic-bezier(.3,.9,.3,1)">
+<div class="s1-rail {{railClass}}" style="position: absolute; top: 0; left: 0; width: {{railW}}; box-sizing: border-box; background: #14181d; border-radius: 38px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 40px rgba(20,28,38,.18); transition: width .3s cubic-bezier(.3,.9,.3,1), height .3s cubic-bezier(.3,.9,.3,1), padding .3s">
+<button onClick="{{toggleRail}}" aria-label="Open or close the menu" aria-expanded="{{railExpanded}}" style="height: 48px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #eef1f4; margin-bottom: 22px; transition: transform .15s">
+<span style="width: 48px; height: 48px; flex: none; border-radius: 16px; background: #eef1f4; color: #14181d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px">s1</span>
+<span style="white-space: nowrap; font-weight: 600; font-size: 16px; opacity: {{labelOpacity}}; transition: opacity .2s">step1tasks</span>
+</button>
+<nav aria-label="Main menu" style="position: relative; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 48px; border-radius: 24px; background: #c6d9e7; opacity: {{hiOp}}; transform: {{hiY}}; transition: transform .36s cubic-bezier(.3,1.35,.5,1)"></div>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div role="group" aria-label="{{sec.title}}" style="display: flex; flex-direction: column; gap: 4px; margin-top: {{sec.gapTop}}">
+<div style="position: relative; height: 28px; flex: none">
+<span style="position: absolute; left: 12px; top: 8px; white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; color: #8f99a3; opacity: {{labelOpacity}}; transition: opacity .2s">{{sec.title}}</span>
+<span aria-hidden="true" style="position: absolute; left: 10px; top: 14px; width: 28px; height: 1px; background: #3a434d; opacity: {{sec.lineOpacity}}; transition: opacity .2s"></span>
+</div>
+<sc-for list="{{sec.items}}" as="item" hint-placeholder-count="3">
+<button onClick="{{item.pick}}" aria-label="{{item.label}}" aria-current="{{item.current}}" style="position: relative; height: 48px; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: {{item.color}}; transition: color .2s, transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{item.d}}"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">{{item.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</nav>
+<button onClick="{{pickSettings}}" aria-label="Settings" style="margin-top: auto; height: 48px; flex: none; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #c3cad2; transition: transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" style="flex: none"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">Settings</span>
+</button>
+</div>
+</div>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+<button class="s1-scrim" onClick="{{closeRail}}" aria-label="Close the menu" style="position: absolute; inset: 0; z-index: 25; padding: 0; border: 0; background: rgba(20,24,29,.18); transform: none"></button>
+</sc-if>
+
+<div class="s1-main" style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div class="s1-top" style="display: flex; align-items: center; gap: 20px; height: 56px; flex: none">
+<div class="s1-pt" style="flex: 1; min-width: 0; font-weight: 700; letter-spacing: -.02em; white-space: nowrap">Library</div>
+<div role="timer" aria-label="Focus timer" style="flex: none; height: 56px; box-sizing: border-box; padding: 0 6px 0 20px; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 28px; box-shadow: 0 6px 18px rgba(20,28,38,.06)">
+<span class="s1-fw" style="font-size: 13px; font-weight: 600; color: #555e68">Focus</span>
+<span style="font-size: 22px; font-weight: 600; color: #192027; font-variant-numeric: tabular-nums; min-width: 64px">{{timeText}}</span>
+<button onClick="{{toggleTimer}}" aria-label="{{timerLabel}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #192027; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<sc-if value="{{running}}" hint-placeholder-val="{{false}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6v12M15 6v12"></path></svg>
+</sc-if>
+<sc-if value="{{paused}}" hint-placeholder-val="{{true}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z"></path></svg>
+</sc-if>
+</button>
+</div>
+</div>
+
+<div class="lb-body" ref="{{setBody}}">
+
+<div class="lb-head">
+<button onClick="{{openToday}}" class="lb-today" style="width: 100%; box-sizing: border-box; min-height: 84px; padding: 14px 16px 14px 24px; border: 1px solid #ffffff; border-radius: 24px; background: rgba(255,255,255,.82); box-shadow: 0 14px 40px rgba(20,28,38,.07); display: flex; align-items: center; gap: 16px; text-align: left; color: #192027">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; font-weight: 600; color: #314d62">{{todayKicker}}</span>
+<span style="font-size: 19px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{todayTitle}}</span>
+<span style="font-size: 14px; line-height: 1.45; color: #555e68">{{todayLine}} <span style="white-space: nowrap">{{todayTime}}</span></span>
+</span>
+<span style="flex: none; height: 52px; min-width: 52px; box-sizing: border-box; padding: 0 18px; border-radius: 16px; background: #192027; color: #ffffff; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px"><span class="lb-openw">Open</span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></span>
+</button>
+
+<div style="display: flex; gap: 10px; align-items: center">
+<label style="position: relative; flex: 1; min-width: 0; display: block">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search the library</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555e68" stroke-width="1.8" stroke-linecap="round" style="position: absolute; left: 18px; top: 16px"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20"></path></svg>
+<input type="search" value="{{query}}" onChange="{{onSearch}}" placeholder="Search a topic or lesson" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 18px 0 48px; border-radius: 26px; border: 1px solid #d5dadd; background: rgba(255,255,255,.82); font-family: inherit; font-size: 16px; color: #192027">
+</label>
+<button onClick="{{toggleFilters}}" aria-expanded="{{filterExpanded}}" aria-label="{{filterLabel}}" class="lb-fbtn" style="flex: none; height: 52px; padding: 0 18px; border-radius: 26px; border: 1px solid {{filterBd}}; background: {{filterBg}}; color: {{filterFg}}; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: background .2s, color .2s">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"></path></svg><span class="lb-ftxt">{{filterLabel}}</span></button>
+</div>
+
+<sc-if value="{{filterOpen}}" hint-placeholder-val="{{false}}">
+<div style="box-sizing: border-box; padding: 20px 22px; border-radius: 22px; background: rgba(255,255,255,.6); border: 1px solid rgba(255,255,255,.9); display: flex; flex-direction: column; gap: 18px; animation: s1in .3s cubic-bezier(.3,.9,.3,1)">
+<sc-for list="{{chipRows}}" as="cr" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 14px; font-weight: 600; color: #555e68">{{cr.title}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{cr.chips}}" as="c" hint-placeholder-count="5">
+<button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 500; transition: background .2s, color .2s, border-color .2s">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="display: flex; gap: 12px; align-items: center">
+<button onClick="{{clearFilters}}" style="height: 44px; padding: 0 4px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Clear filters</button>
+<span style="flex: 1"></span>
+<button onClick="{{toggleFilters}}" style="height: 44px; padding: 0 18px; border-radius: 16px; border: 1px solid #d5dadd; background: #ffffff; font-size: 15px; font-weight: 600">Done</button>
+</div>
+</div>
+</sc-if>
+
+<div style="font-size: 14px; color: #555e68; font-variant-numeric: tabular-nums">{{figures}}</div>
+</div>
+
+<div class="lb-split">
+
+<div class="lb-index" ref="{{setIndex}}" aria-label="Subjects">
+<div style="display: flex; flex-direction: column; gap: 14px; padding-bottom: 28px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<section aria-label="{{g.title}}" style="display: flex; flex-direction: column">
+<h2 style="margin: 0; padding: 4px 26px 6px 14px; font-size: 13px; line-height: 16px; font-weight: 600; color: #555e68; display: flex; justify-content: space-between; gap: 8px"><span>{{g.title}}</span><span style="font-weight: 500; font-variant-numeric: tabular-nums">{{g.idxMeta}}</span></h2>
+<div class="tabs">
+<sc-for list="{{g.subs}}" as="s" hint-placeholder-count="8">
+<button class="tab {{s.cls}}" onClick="{{s.pick}}" aria-current="{{s.current}}" aria-label="{{s.aria}}">
+<span class="nm">{{s.name}}</span>
+<sc-if value="{{s.today}}" hint-placeholder-val="{{false}}"><span style="flex: none; height: 22px; padding: 0 8px; border-radius: 11px; background: #192027; color: #ffffff; font-size: 12px; font-weight: 600; display: flex; align-items: center">Today</span></sc-if>
+<span class="ct">{{s.tabCount}}</span>
+<span class="bar" aria-hidden="true"><span style="width: {{s.pctW}}"></span></span>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+</div>
+
+<div class="lb-tiles" style="flex-direction: column; gap: 26px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<section aria-label="{{g.title}}" style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; display: flex; align-items: baseline; gap: 10px; font-size: 17px; font-weight: 700; letter-spacing: -.01em">{{g.title}} <span style="font-size: 14px; font-weight: 500; color: #555e68">{{g.meta}}</span></h2>
+<div class="lb-grid">
+<sc-for list="{{g.subs}}" as="t" hint-placeholder-count="6">
+<button onClick="{{t.pick}}" aria-label="{{t.aria}}" style="position: relative; min-height: 108px; box-sizing: border-box; padding: 16px 16px 20px; border-radius: 20px; border: 1px solid #ffffff; background: rgba(255,255,255,.82); box-shadow: 0 6px 18px rgba(20,28,38,.05); color: #192027; text-align: left; display: flex; flex-direction: column; gap: 10px; overflow: hidden; transition: transform .15s">
+<span style="display: flex; align-items: flex-start; gap: 8px; width: 100%">
+<span style="flex: 1; min-width: 0; font-size: 16px; line-height: 1.3; font-weight: 600; text-wrap: balance">{{t.name}}</span>
+<sc-if value="{{t.today}}" hint-placeholder-val="{{false}}"><span style="flex: none; height: 24px; padding: 0 9px; border-radius: 12px; background: #192027; color: #ffffff; font-size: 12px; font-weight: 600; display: flex; align-items: center">Today</span></sc-if>
+<sc-if value="{{t.complete}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#314d62" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.6 2.5L16 9.5"></path></svg></sc-if>
+</span>
+<span style="margin-top: auto; display: flex; justify-content: space-between; gap: 8px; width: 100%; font-size: 14px; color: #555e68; font-variant-numeric: tabular-nums"><span>{{t.tileCount}}</span><span style="color: #192027; font-weight: 600">{{t.pct}}</span></span>
+<span aria-hidden="true" style="position: absolute; left: 16px; right: 16px; bottom: 10px; height: 3px; border-radius: 2px; background: #e1e5e6; overflow: hidden"><span style="display: block; height: 3px; width: 100%; border-radius: 2px; background: #314d62; transform-origin: left; transform: scaleX({{t.share}}); animation: lbline .7s cubic-bezier(.3,.9,.3,1) {{t.delay}} backwards"></span></span>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-for>
+</div>
+
+<div class="lb-pane" ref="{{setPane}}">
+
+<sc-if value="{{showResults}}" hint-placeholder-val="{{false}}">
+<section aria-label="Search results" aria-live="polite" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h2 style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em">{{resultTitle}}</h2>
+<button onClick="{{clearSearch}}" style="height: 44px; flex: none; padding: 0 16px; border: 1px solid #d5dadd; border-radius: 22px; background: #ffffff; color: #192027; font-size: 14px; font-weight: 600; transition: transform .15s">Clear search</button>
+</div>
+<div style="margin-top: 6px">
+<sc-for list="{{results}}" as="r" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 6px; border-top: {{r.line}}">
+<button onClick="{{r.toggle}}" aria-label="{{r.checkAria}}" aria-pressed="{{r.checkPressed}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<span style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 1.8px solid {{r.ckBd}}; background: {{r.ckBg}}; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: background .2s, border-color .2s"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{r.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+</button>
+<button onClick="{{r.open}}" class="lb-main" style="flex: 1; min-width: 0; min-height: 76px; padding: 12px 4px 12px 0; border: 0; border-radius: 14px; background: none; color: #192027; text-align: left; display: flex; align-items: center; gap: 16px; transition: background .2s">
+<span style="width: 24px; flex: none; font-size: 15px; font-weight: 600; color: #555e68; font-variant-numeric: tabular-nums; text-align: right">{{r.num}}</span>
+<span style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 16px; line-height: 1.35; font-weight: 600">{{r.title}}</span>
+<span style="font-size: 14px; line-height: 1.4; color: #555e68">{{r.sub}}</span>
+</span>
+<span class="lb-meta" style="display: flex; gap: 6px">
+<span style="height: 26px; padding: 0 10px; border-radius: 13px; background: {{r.pillBg}}; color: {{r.pillFg}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">{{r.state}}</span>
+<span style="font-size: 13px; color: #555e68; font-variant-numeric: tabular-nums; white-space: nowrap">{{r.time}}</span>
+</span>
+<svg class="lb-chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b747d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{noResults}}" hint-placeholder-val="{{false}}">
+<div style="padding: 28px; border-radius: 20px; border: 1px dashed #c9cfd2; font-size: 15px; line-height: 1.5; color: #555e68; text-align: center">{{noResultsText}}</div>
+</sc-if>
+</section>
+</sc-if>
+
+<sc-if value="{{showSubj}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div class="only-narrow">
+<button onClick="{{backHome}}" style="height: 44px; margin: -6px 0 -4px -10px; padding: 0 14px 0 8px; border: 0; border-radius: 22px; background: none; display: flex; align-items: center; gap: 6px; color: #314d62; font-size: 15px; font-weight: 600">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>All subjects</button>
+</div>
+<div>
+<h1 class="lb-h1" style="margin: 0; line-height: 1.12; font-weight: 700; letter-spacing: -.02em; text-wrap: balance">{{subName}}</h1>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px">
+<div aria-hidden="true" style="flex: 1 1 200px; max-width: 420px; height: 6px; border-radius: 3px; background: #e6eaec; overflow: hidden"><div style="height: 6px; border-radius: 3px; background: #314d62; width: {{subPct}}; transition: width .5s cubic-bezier(.3,.9,.3,1)"></div></div>
+<span style="font-size: 14px; color: #555e68; font-variant-numeric: tabular-nums">{{subMeta}}</span>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<div role="group" aria-label="Show" style="position: relative; flex: 1 1 220px; max-width: 300px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; background: #e9ecee; border-radius: 26px">
+<span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(33.333% - 2.67px); border-radius: 22px; background: #ffffff; box-shadow: 0 2px 8px rgba(20,28,38,.1); transform: {{statusX}}; transition: transform .32s cubic-bezier(.3,1.3,.5,1)"></span>
+<sc-for list="{{statuses}}" as="m" hint-placeholder-count="3">
+<button onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="position: relative; height: 44px; border: 0; background: none; font-size: 15px; font-weight: 600; color: {{m.fg}}; transition: color .2s">{{m.label}}</button>
+</sc-for>
+</div>
+<span style="flex: 1"></span>
+<button onClick="{{toggleFilters}}" aria-expanded="{{filterExpanded}}" aria-label="{{filterLabel}}" class="only-narrow" style="flex: none; height: 52px; padding: 0 16px; border-radius: 26px; border: 1px solid {{filterBd}}; background: {{filterBg}}; color: {{filterFg}}; font-size: 15px; font-weight: 600; align-items: center; gap: 8px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M7 12h10M10 17h4"></path></svg><span class="lb-ftxt">{{filterLabel}}</span></button>
+</div>
+
+<sc-if value="{{filterOpen}}" hint-placeholder-val="{{false}}">
+<div class="only-narrow" style="box-sizing: border-box; padding: 18px; border-radius: 20px; background: #f3f5f5; flex-direction: column; gap: 16px; animation: s1in .3s cubic-bezier(.3,.9,.3,1)">
+<sc-for list="{{chipRows}}" as="cr" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 14px; font-weight: 600; color: #555e68">{{cr.title}}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{cr.chips}}" as="c" hint-placeholder-count="5">
+<button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 500; transition: background .2s, color .2s, border-color .2s">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<button onClick="{{clearFilters}}" style="align-self: flex-start; height: 44px; padding: 0 4px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Clear filters</button>
+</div>
+</sc-if>
+
+<sc-if value="{{hasNextBtn}}" hint-placeholder-val="{{false}}">
+<button onClick="{{openNext}}" style="width: 100%; min-height: 68px; box-sizing: border-box; padding: 10px 20px; border-radius: 18px; border: 1.5px solid #192027; background: transparent; color: #192027; text-align: left; display: flex; align-items: center; gap: 14px; transition: transform .15s">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600; color: #314d62">{{nextLabel}}</span><span style="font-size: 16px; line-height: 1.3; font-weight: 600">{{nextTitle}}</span></span>
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</sc-if>
+
+<sc-if value="{{hasRows}}" hint-placeholder-val="{{true}}">
+<ol aria-label="{{listLabel}}" style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+<li style="display: flex; align-items: center; gap: 6px; border-top: {{r.line}}">
+<button onClick="{{r.toggle}}" aria-label="{{r.checkAria}}" aria-pressed="{{r.checkPressed}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<span style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 1.8px solid {{r.ckBd}}; background: {{r.ckBg}}; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: background .2s, border-color .2s"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{r.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+</button>
+<button onClick="{{r.open}}" class="lb-main" style="flex: 1; min-width: 0; min-height: 76px; padding: 12px 4px 12px 0; border: 0; border-radius: 14px; background: none; color: #192027; text-align: left; display: flex; align-items: center; gap: 16px; transition: background .2s">
+<span style="width: 24px; flex: none; font-size: 15px; font-weight: 600; color: #555e68; font-variant-numeric: tabular-nums; text-align: right">{{r.num}}</span>
+<span style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 16px; line-height: 1.35; font-weight: 600">{{r.title}}</span>
+<span style="font-size: 14px; line-height: 1.4; color: #555e68">{{r.sub}}</span>
+</span>
+<span class="lb-meta" style="display: flex; gap: 6px">
+<span style="height: 26px; padding: 0 10px; border-radius: 13px; background: {{r.pillBg}}; color: {{r.pillFg}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">{{r.state}}</span>
+<span style="font-size: 13px; color: #555e68; font-variant-numeric: tabular-nums; white-space: nowrap">{{r.time}}</span>
+</span>
+<svg class="lb-chev" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b747d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</li>
+</sc-for>
+</ol>
+</sc-if>
+<sc-if value="{{noRows}}" hint-placeholder-val="{{false}}">
+<div style="padding: 28px; border-radius: 20px; border: 1px dashed #c9cfd2; font-size: 15px; color: #555e68; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px">No tasks match these choices.<button onClick="{{resetFilters}}" style="height: 44px; padding: 0 18px; border: 1px solid #d5dadd; border-radius: 22px; background: #ffffff; color: #192027; font-size: 14px; font-weight: 600">Show all tasks</button></div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 6px">
+<button onClick="{{planSubject}}" style="height: 48px; padding: 0 20px; border-radius: 16px; border: 1.5px solid #192027; background: transparent; color: #192027; font-size: 15px; font-weight: 600; transition: transform .15s">Plan this subject</button>
+<button onClick="{{addFocus}}" disabled="{{inFocus}}" style="height: 48px; padding: 0 20px; border-radius: 16px; border: 1px solid #d5dadd; background: rgba(255,255,255,.82); color: #192027; font-size: 15px; font-weight: 600; opacity: {{focusOp}}; transition: transform .15s">{{focusLabel}}</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</div>
+</div>
+
+<button aria-label="Close the task" tabindex="-1" onClick="{{closeSheet}}" style="position: absolute; inset: 0; z-index: 50; padding: 0; border: 0; background: rgba(20,24,29,.32); opacity: {{scrimOp}}; pointer-events: {{scrimPe}}; transition: opacity .35s; transform: none"></button>
+
+<div class="s1-sheet" role="dialog" aria-modal="true" aria-label="{{taskTitle}}" aria-hidden="{{sheetHidden}}" style="position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; z-index: 60; box-sizing: border-box; background: #f7f8f8; box-shadow: 0 -10px 50px rgba(20,28,38,.22); display: flex; flex-direction: column; overflow: hidden; transform: {{sheetY}}; visibility: {{sheetVis}}; transition: {{sheetTr}}">
+<div class="s1-shead" onPointerDown="{{grabDown}}" onPointerMove="{{grabMove}}" onPointerUp="{{grabUp}}" onPointerCancel="{{grabUp}}" style="flex: none; padding: 10px 20px 16px 28px; touch-action: none; cursor: grab">
+<div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: #c9cfd2; margin: 0 auto 12px"></div>
+<div style="display: flex; align-items: flex-start; gap: 12px">
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 14px; font-weight: 600; color: #314d62">{{taskKicker}}</div>
+<h2 class="lb-stitle" style="margin: 4px 0 0; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; text-wrap: balance">{{taskTitle}}</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px">
+<sc-for list="{{taskFacts}}" as="f" hint-placeholder-count="3">
+<span style="height: 30px; padding: 0 12px; border-radius: 15px; background: #e6eaec; display: flex; align-items: center; font-size: 13px; font-weight: 500; color: #192027; white-space: nowrap">{{f}}</span>
+</sc-for>
+</div>
+</div>
+<button onClick="{{closeSheet}}" aria-label="Close" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #e4e8ea; color: #192027; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+</button>
+</div>
+</div>
+<div class="s1-sbody" ref="{{setSheetBody}}" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 20px 20px">
+<div style="box-sizing: border-box; padding: 4px 18px 4px 10px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea">
+<sc-for list="{{parts}}" as="p" hint-placeholder-count="5">
+<div class="lb-part" style="min-height: 80px; padding: 12px 0; border-top: {{p.line}}">
+<button onClick="{{p.toggle}}" aria-label="{{p.checkAria}}" aria-pressed="{{p.checkPressed}}" style="width: 44px; height: 44px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<span style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 1.8px solid {{p.ckBd}}; background: {{p.ckBg}}; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: background .2s, border-color .2s"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{p.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+</button>
+<div style="min-width: 0; display: flex; align-items: flex-start; gap: 14px">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 14px; background: {{p.iconBg}}; color: #192027; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{p.icon}}"></path></svg>
+</span>
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<div style="font-size: 13px; font-weight: 600; color: #555e68">{{p.kind}}</div>
+<div style="font-size: 16px; line-height: 1.35; font-weight: 600">{{p.title}}</div>
+<div style="font-size: 13px; line-height: 1.4; color: #555e68">{{p.meta}}</div>
+</div>
+</div>
+<button class="lb-act" onClick="{{p.go}}" style="height: 48px; padding: 0 18px; border-radius: 16px; border: 1.5px solid {{p.btnBd}}; background: {{p.btnBg}}; color: {{p.btnFg}}; font-size: 15px; font-weight: 600; white-space: nowrap; transition: transform .15s, background .2s">{{p.btn}}</button>
+</div>
+</sc-for>
+</div>
+<button onClick="{{addPlan}}" style="margin-top: 8px; height: 44px; padding: 0 8px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Add this task to my study plan</button>
+</div>
+<div class="s1-sfoot" style="flex: none; padding: 14px 20px 22px; border-top: 1px solid #e6e9ea; background: rgba(247,248,248,.94)">
+<sc-if value="{{taskOpen}}" hint-placeholder-val="{{true}}">
+<button onClick="{{markDone}}" style="width: 100%; height: 60px; border-radius: 20px; border: 1.5px solid #192027; background: {{markBg}}; color: {{markFg}}; font-size: 18px; font-weight: 600; transition: transform .15s, background .25s, color .25s">Mark task done</button>
+</sc-if>
+<sc-if value="{{taskDone}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 14px; animation: s1in .35s cubic-bezier(.3,.9,.3,1)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px">
+<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#314d62" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.6 2.5L16 9.5"></path></svg>
+<span style="font-size: 17px; font-weight: 700">Task done. How did it go?</span>
+<div role="group" aria-label="How did it go" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{confs}}" as="c" hint-placeholder-count="3">
+<button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 500; transition: background .2s, color .2s, transform .15s">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<sc-if value="{{hasNextTask}}" hint-placeholder-val="{{true}}">
+<button onClick="{{openNextTask}}" style="flex: 1 1 260px; min-height: 60px; box-sizing: border-box; padding: 8px 20px; border: 0; border-radius: 18px; background: #192027; color: #ffffff; text-align: left; display: flex; align-items: center; gap: 14px; transition: transform .15s">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600; color: #c6d9e7">Next task</span><span style="font-size: 15px; line-height: 1.3; font-weight: 600">{{nextTaskTitle}}</span></span>
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</sc-if>
+<button onClick="{{reopen}}" style="height: 48px; padding: 0 16px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Reopen task</button>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+
+<div role="status" aria-live="polite" style="position: absolute; left: 50%; top: {{toastTop}}; bottom: {{toastBottom}}; z-index: 70; width: max-content; max-width: calc(100% - 48px); box-sizing: border-box; padding: 14px 22px; border-radius: 26px; background: #14181d; color: #eef1f4; font-size: 15px; font-weight: 500; text-align: center; box-shadow: 0 14px 34px rgba(20,28,38,.25); pointer-events: none; opacity: {{toastOp}}; transform: translateX(-50%) {{toastY}}; transition: opacity .25s, transform .35s cubic-bezier(.3,1.3,.5,1)">{{toastText}}</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startView":{"editor":"enum","options":["home","subject","task"],"default":"home"},"$preview":{"width":1180,"height":820}}'>
+const DATA = {"cardiovascular":[[1,"Cardiac Anatomy / Cardiac Embryology",[["Cardiac Anatomy",9,""],["Cardiac Embryology",15,""]],28,"284-288",4,"108008 7646 12144 8332 8333 1884 11831 10467 1883 1871 2130 1538 11837 11956 12046 11780 11763 2023 654 1623 1699 11730 1943 19173 15197 1833 1750 202"],[2,"Shunts / Cyanotic Congenital Heart Disease / Coarctation of the Aorta / cardiac & pacemaker Action Potential",[["Shunts",18,""],["Cyanotic Congenital Heart Disease",22,""],["Coarctation of the Aorta",11,""],["cardiac & pacemaker Action Potential",16,""]],11,"302, 303, 304 + 297",5,"1805 20258 12151 7646 11842 11832 11764 8294 1967 1751 1705"],[3,"Cardiac Physiology / CVS response to exercise / Blood Flow Mechanics / Regulation of Blood Pressure",[["Cardiac Physiology",19,""],["CVS response to exercise",9,""],["Blood Flow Mechanics",28,""],["Regulation of Blood Pressure",21,""]],9,"289, 290, 291",5,"1622 951 1974 1528 20986 1516 1589 1531 1931"],[4,"Pressure Volume Loops / Wigger Diagrams / Venous Pressure Tracings / Starling Curves",[["Pressure Volume Loops",16,""],["Wigger Diagrams",9,""],["Venous Pressure Tracings",8,""],["Starling Curves",16,""]],7,"291, 292 , 293",5,"1529 19567 1624 1511 1653 2009 1510"],[5,"Heart Murmurs / Heart Sounds / EKG Basics",[["Heart Murmurs",22,""],["Heart Sounds",17,""],["EKG Basics",23,""]],13,"294, 295 , 296",5,"1557 14743 7618 19568 1515 19570 19895 19533 1625 19935 183 1973 21037"],[6,"High Yield ECGs / Atherosclerosis / Cardiac Ischemia",[["High Yield ECGs",17,""],["Atherosclerosis",16,""],["Cardiac Ischemia",30,""]],19,"305, 308",4,"14745 1977 21457 1976 2055 42 447 39 1882 37 7666 7667 36 442 11636 443 195 15875 19674"],[7,"STEMI / Unstable Angina - NSTEMI / Stable Angina",[["STEMI",12,""],["Unstable Angina - NSTEMI",7,""],["Stable Angina",21,""]],15,"308, 309, 310, 314",4,"14997 15868 300 192 14978 444 446 40 176 43 15188 193 15001 15250 15180"],[8,"AV and Bundle Branch Block",[["AV and Bundle Branch Block",29,""]],15,"313",4,"15886 15868 300 192 14978 444 446 40 176 43 15188 193 15001 15250 15180"],[9,"Atrial Fibrillation and Flutter / AVNRT / WPW",[["Atrial Fibrillation and Flutter",20,""],["AVNRT",9,""],["WPW",9,""]],12,"311, 312",4,"15559 8458 86 15555 91 84 21472 19561 21478 90 19574 11797"],[10,"Antiarrhythmic drugs",[["Antiarrhythmic drugs",52,""]],19,"326, 327, 328",4,"14744 8869 2006 901 1509 899 1506 153 155 159 1505 625 18889 15693 14780 1507 900 7640 147"],[11,"Heart Failure Basics / Systolic and Diastolic Heart Failure / Acute Heart Failure / Chronic Heart Failure",[["Heart Failure Basics",21,""],["Systolic and Diastolic Heart Failure",18,""],["Acute Heart Failure",20,""],["Chronic Heart Failure",17,""]],38,"316, 317",4,"39 2108 843 1532 15554 15651 186 246 19284 15241 15650 19514 15534 1578 1944 156 6811 1565 2005 1780 1344 19337 18639 149 148 686 7238 7239 8546 19331 1512 18535 19281 15526 1652 15391 19280 11745"],[12,"Restrictive Cardiomyopathy / Hypertrophic Cardiomyopathy",[["Restrictive Cardiomyopathy",12,""],["Hypertrophic Cardiomyopathy",17,""]],26,"315, 316, 317",3,"1047 22793 13600 568 15000 1040 82 98 14999 14992 92 15214 95 94 14998 20259 15213 76 14993 89 83 1439 15269 75 14789 20257"],[13,"Hypertension / Secondary Hypertension",[["Hypertension",13,""],["Secondary Hypertension",19,""]],12,"306, 321",4,"463 449 144 21356 15542 181 14980 20985 11640 8296 11849 456"],[14,"Hypertension Drugs",[["Hypertension Drugs",32,""]],11,"",5,"1444 689 11836 145 19601 1166 1841 1252 697 18860 1948"],[15,"Valve Diseases / Shock",[["Valve Diseases",25,""],["Shock",21,""]],25,"296, 317",3,"1623 230 939 232 947 72 236 241 231 242 14964 73 15196 228 296 233 237 234 2096 2106 945 235 2105 244 15729"],[16,"Pericardial Diseases / Aortic Dissection",[["Pericardial Diseases",24,""],["Aortic Dissection",16,""]],15,"319, 320, 307",4,"15885 462 2099 2100 97 7218 7219 96 2070 2071 15310 14844 22787 22698 1782"],[17,"Cardiac Tumors / Endocarditis",[["Cardiac Tumors",5,""],["Endocarditis",18,""]],12,"318, 320",4,"475 8711 240 394 14989 85 2107 20262 93 18618 12187 15516"],[18,"Question practice 1",[],50,"",0,"30 2074 2075 15198 14987 179 15891 20476 15574 878 20253 11833 18160 227 15354 19541 2109 943 19540 21419 1508 645 137 138 21458 691 1828 823 15306 108081 1947 160 948 551 143 19526 19525 205 1609 157 1591 11925 8292 15839 15840 14984 7568 185 13979 20966"],[19,"Question practice 2",[],60,"",0,"35 781 19556 473 464 1852 452 19605 31 188 203 453 8610 6445 74 19535 16596 20911 187 201 19636 952 19531 238 204 780 11844 1364 154 140 1367 1080 38 1365 1014 1118 1661 1517 18536 21156 20910 19534 11851 243 14966 2124 19537 200 15528 293 18630 15515 136 18840 898 711 1513 16532 142 1978"],[20,"Question practice 3",[],37,"",0,"8563 19523 882 451 15195 809 980 448 7616 474 460 2117 19560 19577 19518 751 194 189 33 944 19539 1342 315 18709 1164 1196 21524 1836 712 1082 1343 1983 1518 19558 14976 1530 180"]],"renal":[[1,"Renal Embryology / Renal Anatomy / Renal Physiology I",[["Renal Embryology",16,"598, 599"],["Renal Anatomy",5,"600, 601"],["Renal Physiology I",26,"601, 602, 603, 604, 607"]],16,"",1,"1915 107624 1052 652 1736 107625 837 107718 107756 1752 107719 18563 1982 1651 1618 1017"],[2,"Renal Physiology II / Nephron Physiology / Renal Endocrinology",[["Renal Physiology II",32,"602, 603, 604, 607"],["Nephron Physiology",38,"600, 602, 603, 604, 605, 610"],["Renal Endocrinology",19,"609, 610, 608, 605"]],23,"",1,"18861 2011 1043 1524 19177 19178 7626 1425 1161 15208 1608 2012 6707 21828 1607 2010 1532 157 15651 15528 7569 18933 1118"],[3,"Acid Excretion / Acid-Base Principles / Respiratory Acid-Base Disorders",[["Acid Excretion",9,"612"],["Acid-Base Principles",30,"612"],["Respiratory Acid-Base Disorders",11,"612, 690"]],8,"",1,"2008 11939 1357 107616 7557 19065 18938 1544"],[4,"metabolic Alkalosis / Renal Tubular Acidosis / Respiratory Acid-Base Disorders",[["metabolic Alkalosis",18,"612, 606, 629"],["Renal Tubular Acidosis",20,"612"],["Respiratory Acid-Base Disorders",11,"612, 690"]],4,"",1,"956 18878 18938 1544"],[5,"Electrolyte Disorders / Sodium and Water Balance / Sodium Disorders",[["Electrolyte Disorders",24,"611"],["Sodium and Water Balance",24,"333, 342"],["Sodium Disorders",36,"342, 316, 333, 350"]],13,"",1,"18560 1381 1643 813 18940 147 16978 19182 886 18536 212 18941 18548"],[6,"Glomerulonephritis Principles / Nephritic Syndrome / Nephrotic Syndrome",[["Glomerulonephritis Principles",15,"600, 614, 615, 616, 617, 618"],["Nephritic Syndrome",22,"615, 616, 617"],["Nephrotic Syndrome",18,"615, 618"]],13,"",1,"383 1297 1577 25 108701 15353 382 19550 2131 15346 385 15355 384"],[7,"MPGN / Tubulointerstitial Disease / Renal Failure",[["MPGN",7,"614, 617, 618, 172"],["Tubulointerstitial Disease",15,"614"],["Renal Failure",22,"611, 623"]],10,"",1,"22081 20178 15217 1053 15218 7624 15312 1916 15207 15221"],[8,"Urinary Tract Infections / Cystic Kidney Disease / Diuretics",[["Urinary Tract Infections",9,"614, 621"],["Cystic Kidney Disease",8,"599, 598, 624"],["Diuretics",22,"627, 628, 629, 630"]],11,"",1,"22577 831 15869 11516 833 888 8884 18860 688 993 683"],[9,"Kidney Stones / Renal and Bladder Tumors / Rhabdomyolysis",[["Kidney Stones",12,"619,613,83"],["Renal and Bladder Tumors",13,"625, 626"],["Rhabdomyolysis",7,"610, 586"]],9,"",1,"12081 2003 15271 816 336 905 818 15186 15176"]],"respiratory":[[1,"Pulmonary Embryology / Pulmonary Anatomy",[["Pulmonary Embryology",14,"680-681"],["Pulmonary Anatomy",27,"682-683"]],14,"",6,"14949 666 478 16285 799 479 19274 20689 1548 536 20080 481 480 800"],[2,"Pulmonary Physiology",[["Pulmonary Physiology",32,"684-690"]],16,"",5,"19916 522 15212 487 19926 7601 1585 15233 1543 1521 1650 521 19379 1519 21036 15106"],[3,"Hemoglobin / Pulmonary Circulation",[["Hemoglobin",23,"410, 416, 427, 689-690"],["Pulmonary Circulation",24,"689, 693"]],23,"",5,"1881 107526 476 975 530 529 15070 825 14959 19820 198 14958 1585 12184 15199 11774 196 14847 903 1584 7660 1981 7661"],[4,"Ventilation and Perfusion",[["Ventilation and Perfusion",30,"685, 687"]],10,"",5,"20177 1542 1522 20175 1519 19571 1526 21034 481 20173"],[5,"Hypoxia / Carbon Dioxide",[["Hypoxia",31,"688-689"],["Carbon Dioxide",23,"688"]],19,"",5,"19339 21505 19332 19625 19614 19334 19617 15430 528 19335 7614 15420 18666 1212 19075 15240 1357 1582 1527"],[6,"- Pulmonary Physical Exam / Pulmonary Function Tests",[["- Pulmonary Physical Exam",11,"690"],["Pulmonary Function Tests",21,"684-685, 694"]],17,"",5,"16899 1130 1131 15429 485 2101 2102 490 1579 479 486 19624 105670 19919 18938 18928 19626"],[7,"Obstructive Lung Disease / Restrictive Lung Disease",[["Obstructive Lung Disease",27,"694-695"],["Restrictive Lung Disease",15,"696"]],47,"",5,"11845 1249 524 526 19380 1925 491 484 19382 1523 535 661 487 12141 489 1919 527 399 523 15156 12082 15233 522 7558 8262 1985 19379 1942 1460 15155 2128 11752 18805 168 171 169 170 18809 7601 1521 13402 15212 525 663 15206 488 1583"],[8,"Treatment of COPD and Asthma / Pneumonia",[["Treatment of COPD and Asthma",17,"706-707"],["Pneumonia",26,"703-704"]],58,"",5,"1218 1220 301 964 121 1217 266 108 1215 1649 1667 960 1767 114 1666 999 267 967 11638 734 1677 10993 14925 961 958 730 14926 962 532 9989 1576 533 15061 820 1221 531 14927 14922 302 20108 8257 14840 11630 117 268 103 665 1216 269 120 1679 1219 1222 19657 21124 1910 20235 1446"],[9,"Pleural Disease / Lung Cancer / Sleep Apnea",[["Pleural Disease",13,"701-702"],["Lung Cancer",14,"705-706"],["Sleep Apnea",7,"699"]],35,"",5,"19287 1386 15106 480 478 15040 555 19294 554 197 1041 310 19635 1876 564 12293 650 552 19809 20174 565 19916 20176 21965 107931 15611 14949 2116 11900 648 18733 18732 8754 18669 15164"],[10,"Cystic Fibrosis / Tuberculosis",[["Cystic Fibrosis",14,"58"],["Tuberculosis",27,"138"]],11,"",5,"666 795 19926 20303 15370 8260 19244 670 15181 15335 15126"],[11,"Sarcoidosis / Pulmonary Embolism / Chest x-rays",[["Sarcoidosis",9,"697"],["Pulmonary Embolism",15,"693"],["Chest x-rays",8,"683, 697, 699"]],13,"",5,"797 798 653 796 669 984 7648 649 1147 877 15485 553 668"]],"gastrointestinal":[[1,"Gastrointestinal Embryology / - Gastrointestinal Anatomy",[["Gastrointestinal Embryology",28,"364-366"],["- Gastrointestinal Anatomy",11,"367-376"]],22,"",3,"107844 838 11850 11962 318 11803 19675 108285 1824 328 12198 329 322 319 16900 107582 438 330 19682 21353 1926 808"],[2,"Gastrointestinal Blood Supply / Gastrointestinal Tract",[["Gastrointestinal Blood Supply",19,"370, 372, 374"],["Gastrointestinal Tract",20,"370, 382"]],12,"",3,"11839 8574 1875 303 1744 1832 22149 2022 1397 1398 414 1396"],[3,"Liver, Gallbladder, and Pancreas / Salivary Glands",[["Liver, Gallbladder, and Pancreas",12,"374, 375"],["Salivary Glands",14,"383"]],11,"",3,"14837 10583 1068 79 21085 16117 81 77 11739 21011 20988"],[4,"Hernias / Bile",[["Hernias",19,"376, 377"],["Bile",19,"374-375, 382"]],7,"",3,"417 8669 20080 418 1631 70 21081"],[5,"Bilirubin / Gastrointestinal Secretions",[["Bilirubin",30,"382, 397, 400-401"],["Gastrointestinal Secretions",13,"380, 388"]],5,"",3,"129 362 21115 105665 1358"],[6,"Gastrointestinal Hormones / Exocrine Pancreas",[["Gastrointestinal Hormones",25,"380, 381, 405"],["Exocrine Pancreas",15,"380, 404"]],7,"",3,"1603 126 358 433 10999 1938 1971"],[7,"Esophageal Disorders / Liver Disease",[["Esophageal Disorders",24,"366, 383-385"],["Liver Disease",23,"396-402"]],69,"",3,"11795 20079 1706 14880 14879 15024 47 15144 62 283 388 278 372 386 314 14892 21083 287 370 366 881 400 286 710 19701 280 14878 14891 282 18693 15535 367 368 15603 16175 1863 281 122 284 401 403 21019 15023 11548 364 1927 14873 99 53 21128 365 317 1662 369 402 101 279 828 1581 15220 375 21465 15383 14872 11661 14890 17905 18549 17969"],[8,"Cirrhosis / Liver Tumors",[["Cirrhosis",23,"396-400"],["Liver Tumors",10,"399"]],20,"",3,"8547 11760 1537 8578 18523 1423 15012 59 7214 56 471 100 7215 586 54 57 1701 16070 102 87"],[9,"Wilson's Disease and Hemochromatosis / Gallstones",[["Wilson's Disease and Hemochromatosis",15,"402"],["Gallstones",21,"400-405"]],14,"",3,"1525 67 69 16116 436 393 71 391 80 396 78 19554 164 1319"],[10,"Biliary Disorders / Gastric Disorders",[["Biliary Disorders",14,"400-405"],["Gastric Disorders",32,"386-394"]],36,"",3,"292 107787 291 8587 130 755 124 15049 108087 307 128 1918 1604 7710 305 49 20390 304 1848 257 14915 15018 16107 19356 19407 20189 11591 12068 107774 1605 15652 1778 14894 14877 18615 7584"],[11,"Malabsorption / Acute Pancreatitis",[["Malabsorption",28,"388"],["Acute Pancreatitis",22,"403, 404, 714"]],30,"",3,"1738 326 1046 64 8425 1838 1061 1064 1063 324 131 132 440 434 327 20400 439 12062 441 19355 20428 21497 17682 134 14939 323 19343 20602 1251 105712"],[12,"Chronic Pancreatitis & Pancreatic Cancer / Intestinal Disorders",[["Chronic Pancreatitis & Pancreatic Cancer",11,"404"],["Intestinal Disorders",23,"390-394"]],44,"",3,"11753 11840 17004 11771 11782 11775 17005 8873 1072 426 22178 7573 7642 6510 1143 404 405 415 1806 8290 20693 413 9920 331 435 416 14900 424 21994 255 21146 19295 88 1547 1907 106480 133 19981 865 17003 15244 17006 1546 19789"],[13,"Inflammatory Bowel Disease / Colon Cancer",[["Inflammatory Bowel Disease",20,"389, 390"],["Colon Cancer",25,"395"]],24,"",3,"11817 2028 1597 14901 1783 253 15011 407 423 432 410 15020 430 411 431 406 409 14907 427 412 408 19112 14947 21033"],[14,"Carcinoid Tumors / Gastrointestinal Pharmacology",[["Carcinoid Tumors",7,"357"],["Gastrointestinal Pharmacology",23,"405-408"]],13,"",3,"425 1847 1400 125 306 165 18542 18586 1766 309 18541 1290 1817"]],"endocrine":[[1,"Thyroid Gland / Thyroid Disorders / Thyroid Cancer",[["Thyroid Gland",29,""],["Thyroid Disorders",35,""],["Thyroid Cancer",14,""]],42,"",1,"1213 19754 1975 15028 1407 19752 772 1615 770 14985 20168 763 1660 19746 14988 767 19753 1813 626 768 14953 20375 637 983 764 226 765 769 19747 19946 20146 622 520 14951 1945 623 19745 17236 1658 988 1659 1844"],[2,"Adrenal Glands / Congenital Adrenal Hyperplasia / Adrenal Disorders",[["Adrenal Glands",23,""],["Congenital Adrenal Hyperplasia",15,""],["Adrenal Disorders",34,""]],32,"",1,"2081 21524 2080 549 548 19949 8424 18801 1533 687 18803 1773 17247 19975 14899 989 608 609 932 611 924 19030 610 930 1263 17246 454 928 295 1921 931 927"],[3,"Endocrine Pancreas / Diabetes",[["Endocrine Pancreas",24,""],["Diabetes",33,""]],25,"",1,"606 1768 1655 15881 585 1121 1845 986 846 1913 848 11040 1012 107 985 1011 884 1996 22 15675 106 15668 18951 1059 921"],[4,"Insulin / Treatment of Diabetes",[["Insulin",10,""],["Treatment of Diabetes",22,""]],17,"",1,"600 15876 850 920 6772 11565 18952 18956 18457 18959 16324 15770 15308 18958 14136 8531 607"],[5,"Reproductive Hormones / Male Reproductive Hormones",[["Reproductive Hormones",13,""],["Male Reproductive Hormones",29,""]],32,"",1,"14952 16004 879 18999 954 656 19007 208 624 7606 209 216 19189 1560 100 207 217 579 1725 1831 21761 658 107781 19000 16236 1726 8930 13776 11920 580 1449 14818"],[6,"Female Reproductive Hormones / Menstrual Cycle",[["Female Reproductive Hormones",15,""],["Menstrual Cycle",23,""]],14,"",1,"18747 1986 1899 578 1987 577 1917 1839 20128 1809 925 218 215 21791"],[7,"Pituitary Gland / Parathyroid Glands",[["Pituitary Gland",28,""],["Parathyroid Glands",28,""]],45,"",1,"8702 15303 1152 18948 224 15209 1561 18553 214 213 1379 225 210 7671 206 20588 7651 7670 641 1663 15270 756 796 15289 18863 20449 631 11977 795 11806 1995 19947 992 15291 12101 640 1686 639 11660 22188 543 979 978 15280 980"],[8,"MEN Syndromes / Signaling Pathways",[["MEN Syndromes",9,""],["Signaling Pathways",17,""]],9,"",1,"15105 1720 8540 143 995 8591 8559 14816 1122"]],"reproductive":[[1,"Embryonic Genes / Embryogenesis",[["Embryonic Genes",12,"632"],["Embryogenesis",8,"632"]],1,"",3,"108284"],[2,"Germ Layers / Errors in Morphogenesis",[["Germ Layers",8,"633, 632"],["Errors in Morphogenesis",5,"635, 598"]],1,"",3,"955"],[3,"Teratogens I / Teratogens II",[["Teratogens I",16,"200, 634"],["Teratogens II",12,"634, 635"]],2,"",3,"1490 507"],[4,"Pharyngeal Arches / Cleft Lip and Palate",[["Pharyngeal Arches",14,"285, 503, 522, 639, 640"],["Cleft Lip and Palate",3,"641"]],1,"",3,"8325"],[5,"Pharyngeal Pouches and Clefts / Genital Embryology",[["Pharyngeal Pouches and Clefts",8,"639, 114"],["Genital Embryology",17,"641, 642, 643, 645, 646"]],1,"",3,"20319"],[6,"Spermatogenesis and Oogenesis / Placenta",[["Spermatogenesis and Oogenesis",13,"648, 649, 651"],["Placenta",13,"636, 638"]],3,"",3,"1560 19901 1688"],[7,"Twins / Pregnancy",[["Twins",6,"637"],["Pregnancy",15,"632, 653, 654, 663, 677"]],31,"",3,"1830 1831 339 11888 879 577 1440 15704 337 1772 106637 334 8406 20313 19581 11926 342 16525 68 792 791 20128 1062 19065 12262 583 19178 19588 19586 20003 19521"],[8,"Maternal-Fetal Disorders / Hypertension in Pregnancy",[["Maternal-Fetal Disorders",17,"636, 654, 660, 393, 529, 598"],["Hypertension in Pregnancy",12,"662"]],14,"",3,"11908 19436 312 1825 1914 19392 19435 19389 16021 16021 19885 106231 19437 1255"],[10,"TORCH Infections / Vaginal Cancer",[["TORCH Infections",14,"181"],["Vaginal Cancer",6,"664"]],11,"",3,"11823 20169 18918 11765 15546 11802 1929 110 15869 1575 1464"],[11,"Cervical Cancer / Endometrial Disorders",[["Cervical Cancer",10,"646, 664, 44"],["Endometrial Disorders",12,"646, 653, 668, 676"]],20,"",3,"11781 11920 11885 20237 1008 11929 1957 19641 11858 869 1015 1992 18233 19189 1899 1986 299 11961 20380 1568"],[12,"Endometriosis / Endometrial Cancer",[["Endometriosis",11,"668, 676, 678, 677"],["Endometrial Cancer",10,"668"]],5,"",3,"2056 333 20285 18654 18747"],[13,"Ovarian Cysts / Ovarian Epithelial Tumors",[["Ovarian Cysts",7,"665"],["Ovarian Epithelial Tumors",12,"666"]],13,"",3,"1632 11901 1932 11652 20083 127 1837 19886 19969 19970 21791 578 20372"],[14,"Ovarian Stromal Tumors / Ovarian Germ Cell Tumors",[["Ovarian Stromal Tumors",7,"666, 667"],["Ovarian Germ Cell Tumors",12,"662, 666, 667"]],5,"",3,"12298 256 1158 1928 20084"],[15,"Breast Tissue / Breast Disorders",[["Breast Tissue",13,"655, 669, 678, 332"],["Breast Disorders",16,"669"]],4,"",3,"11890 1109 1917 1055"],[17,"Scrotal Disorders / Testicular Cancer",[["Scrotal Disorders",15,"671, 672"],["Testicular Cancer",15,"672, 673"]],15,"",3,"15800 11658 2021 1827 8326 419 807 580 15804 16236 624 15560 20231 15828 19020"],[18,"Prostate / Disorders of Sexual Development / Hypogonadism",[["Prostate",16,"674, 678, 676"],["Disorders of Sexual Development",25,"657, 658, 339"],["Hypogonadism",12,"665, 668, 678, 664"]],46,"",3,"8390 18919 1739 21426 15589 1809 1810 12225 7489 1549 888 18930 831 1027 18714 258 207 11747 1737 11800 839 11762 1870 107247 11870 107790 1449 343 15538 8351 16001 16002 16003 16004 16005 19591 664 19030 19013 8930 19029 657 150 19031 1902 7606"]],"neurology":[[1,"Cells of the Nervous System / Nerve Damage",[["Cells of the Nervous System",15,"503, 504, 505"],["Nerve Damage",12,"506"]],32,"",5,"11769 19808 19833 12227 19544 19979 22145 11681 2076 2077 12007 11742 1534 2036 1120 1922 1936 1552 1264 19214 492 880 1304 672 494 675 15594 19887 11574 22189 1308 1380"],[2,"Blood Brain Barrier / Neurotransmitters / Dermatomes and Reflexes",[["Blood Brain Barrier",4,"507"],["Neurotransmitters",11,"506"],["Dermatomes and Reflexes",12,"525"]],15,"",5,"1743 20495 12008 1934 966 15600 1458 21212 19639 8352 11680 1360 11682 11755 2007"],[3,"Cerebral Cortex / Spinal Cord",[["Cerebral Cortex",13,"513, 514, 526"],["Spinal Cord",14,"522, 523, 524"]],35,"",5,"1687 1955 20180 105500 12031 20008 2129 20060 20056 1694 1685 19784 105530 8701 12030 19618 1741 12023 1690 19544 19954 15667 16 15591 11576 594 636 19218 17 503 21189 15648 15612 18496 19274"],[4,"Spinal Cord Syndromes / Brainstem",[["Spinal Cord Syndromes",19,"502, 546, 547"],["Brainstem",26,"516, 517, 518, 519"]],16,"",5,"15705 1813 19613 12035 105495 12226 15765 1735 1693 22145 495 1904 65 22121 1920 352"],[5,"Cranial Nerves / Auditory System",[["Cranial Nerves",20,"521, 522, 548"],["Auditory System",11,"459, 550"]],22,"",5,"18599 8522 1452 11609 12031 105531 11685 2024 2125 12155 8329 12084 105581 15903 21909 1060 1305 12252 22063 917 2061 354"],[6,"Vestibular System / Thalamus, Hypothalamus, Limbic System",[["Vestibular System",13,"549, 550"],["Thalamus, Hypothalamus, Limbic System",18,"509, 510"]],9,"",5,"19613 1689 8859 7671 20918 8878 15644 8573 19722"],[7,"Cerebellum / Basal Ganglia",[["Cerebellum",19,"511, 547"],["Basal Ganglia",11,"512"]],9,"",5,"595 397 504 19402 11632 674 468 587 671"],[8,"Ventricles and Sinuses / Cerebral and Lacunar Strokes",[["Ventricles and Sinuses",15,"515, 516"],["Cerebral and Lacunar Strokes",20,"527"]],25,"",5,"2127 11804 12031 11744 2126 8592 19612 8458 21725 871 22 493 19 498 499 18543 23 15649 347 18 501 107433 1854 1493 19670"],[9,"Vertebrobasilar Stroke Syndromes / CNS Aneurysms",[["Vertebrobasilar Stroke Syndromes",13,"528, 529"],["CNS Aneurysms",8,"532"]],9,"",5,"15646 11834 1829 4 20 497 500 15762 146"],[10,"Intracranial Bleeding / Management of TIA/Stroke",[["Intracranial Bleeding",20,"530, 532"],["Management of TIA/Stroke",7,"527"]],6,"",5,"8564 11952 19893 505 15866 15766"],[11,"Autonomic Nervous System / ANS Drugs: Norepinephrine",[["Autonomic Nervous System",39,"235, 236"],["ANS Drugs: Norepinephrine",24,"241, 242, 243, 244"]],24,"",5,"105558 20275 2067 1536 1399 1402 1263 647 597 6554 1267 1059 349 915 1657 1359 2000 348 11676 18491 19482 1368 18498 19484"],[12,"ANS Drugs: Acetylcholine / Autonomic Receptors",[["ANS Drugs: Acetylcholine",26,"238, 239, 240"],["Autonomic Receptors",21,"236, 237, 238"]],5,"",5,"15158 8323 2062 1323 10362"],[13,"The Pupil / The Lens",[["The Pupil",14,"556, 557"],["The Lens",14,"551, 552"]],4,"",5,"12284 1997 749 1199"],[14,"The Retina / Eye Movements",[["The Retina",18,"551, 554, 555"],["Eye Movements",10,"557"]],4,"",5,"1696 18606 1933 913"],[15,"Visual Fields / Gaze Palsies",[["Visual Fields",11,"559"],["Gaze Palsies",12,"557, 558, 560"]],1,"",5,"19973"],[16,"Structural Eye Disorders / Glaucoma",[["Structural Eye Disorders",15,"551, 555"],["Glaucoma",13,"553, 570"]],3,"",5,"105500 1261 12029"],[17,"General Anesthesia / Local Anesthesia / Neuromuscular Blockers",[["General Anesthesia",21,"563, 567"],["Local Anesthesia",8,"567"],["Neuromuscular Blockers",10,"568"]],19,"",5,"1802 1703 1834 11777 20004 1268 11793 19487 851 856 776 18735 660 854 15712 8481 659 855 14850"],[18,"Meningitis / Seizures / Neuroembryology",[["Meningitis",20,"177, 507"],["Seizures",23,"533"],["Neuroembryology",18,"500, 501, 502"]],60,"",5,"1150 2020 1453 19688 1846 1689 20016 12025 1853 15947 19964 108170 1691 15637 21406 496 252 502 1341 1392 8524 1500 357 344 1005 116 118 11862 907 15587 19963 735 738 8324 910 12283 12011 673 15 908 12175 15170 21408 11627 11843 21132 15728 14899 15523 866 508 356 11665 353 250 355 509 14044 249 351"],[19,"Delirium and Dementia / Demyelinating Diseases / Headaches",[["Delirium and Dementia",22,"124"],["Demyelinating Diseases",14,"539, 540"],["Headaches",10,"534"]],41,"",5,"105531 1930 1692 19319 12084 8636 15200 66 1048 598 591 1808 1421 590 1601 1906 19569 63 7490 918 1058 11631 919 15702 7492 1962 916 593 794 911 15683 592 19476 15684 8476 18497 1442 18978 8259 1197 1318"],[20,"Brain Tumors / Parkinson's Huntington's, and Movement Disorders / HIV CNS Infections",[["Brain Tumors",17,"542, 543, 544"],["Parkinson's Huntington's, and Movement Disorders",20,"535, 565"],["HIV CNS Infections",6,"174"]],46,"",4,"1635 11683 1636 11779 1453 11772 1306 18680 14898 632 15950 108226 1307 840 14905 1573 113 15580 1401 902 15638 19420 11462 634 21833 1259 615 906 506 1152 613 19486 15659 106622 7670 11568 19543 1151 14 1153 106625 18540 1946 265 703 262"]],"hematology":[[1,"Coagulation / Platelet Activation",[["Coagulation",30,"441, 442"],["Platelet Activation",13,"412"]],15,"",5,"106673 346 1296 1088 1295 1879 465 7589 26 742 15483 1298 16441 1880 11625"],[2,"Hypercoagulable States / Coagulopathies",[["Hypercoagulable States",20,"432"],["Coagulopathies",15,"430"]],18,"",5,"15120 1293 1954 1292 20361 1903 14791 2097 2098 2133 1291 16442 1923 106238 16705 20730 11624 14741"],[3,"Platelet Disorders / Antiplatelet Drugs",[["Platelet Disorders",25,"432"],["Antiplatelet Drugs",13,"315"]],8,"",5,"18689 1079 15390 18686 1087 1078 2132 219"],[4,"Anticoagulant Drugs / Hemolysis Basics",[["Anticoagulant Drugs",29,"440, 441, 442"],["Hemolysis Basics",19,"427"]],26,"",5,"709 1194 11731 1090 18727 1200 1784 942 1077 18688 1240 1337 1242 1416 1470 1415 107448 1243 2087 12019 747 896 957 895 1785 8591"],[5,"Extrinsic Hemolysis / Intrinsic Hemolysis",[["Extrinsic Hemolysis",16,"416, 429"],["Intrinsic Hemolysis",23,"249, 427, 428, 429"]],24,"",5,"1294 1297 894 1941 1020 941 395 829 19138 1842 15562 889 20460 1953 19140 19125 1851 19136 19123 19124 1940 15323 1586 787"],[6,"Microcytic Anemias / Thalassemias",[["Microcytic Anemias",34,"423-426"],["Thalassemias",21,"55, 422, 424, 425"]],18,"",5,"2084 2085 1037 21415 1241 11816 1905 545 2086 1683 2040 1496 11869 1793 6535 1796 1786 1787"],[7,"Sickle Cell Anemia / Other Anemias",[["Sickle Cell Anemia",23,"62, 421, 428, 671"],["Other Anemias",16,"423-430"]],22,"",5,"1794 1426 1580 8559 1865 1859 294 1861 891 890 14983 1339 106040 19135 19137 897 12375 1156 1855 107400 15307 1545"],[8,"Blood Groups / Acute Leukemia",[["Blood Groups",18,"112, 411, 434"],["Acute Leukemia",19,"434, 437"]],26,"",5,"6530 15301 1134 15048 1404 1724 8281 1964 11750 7643 1406 1626 1798 1571 15545 8540 11456 1627 873 58 1569 1963 1757 1403 1629 1570"],[9,"Chronic Leukemia / Hodgkin Lymphoma",[["Chronic Leukemia",15,"434, 437"],["Hodgkin Lymphoma",10,"434"]],14,"",5,"1405 1086 1758 1630 15278 1911 11864 872 20673 19442 15133 15134 1864 1755"],[10,"Non-Hodgkin Lymphoma / Plasma Cell Disorders",[["Non-Hodgkin Lymphoma",22,"435- 436"],["Plasma Cell Disorders",14,"415, 436"]],9,"",5,"22845 1206 20771 20769 22785 1286 18649 1050 18769"],[11,"Amyloidosis / Myeloproliferative Disorders",[["Amyloidosis",15,"208, 618"],["Myeloproliferative Disorders",19,"437, 438, 444"]],18,"",5,"2043 15512 15237 15466 17780 15279 789 20877 15292 1754 106780 14816 15467 15248 16287 16141 1654 21787"],[12,"Antimetabolites / Alkylating Agents",[["Antimetabolites",18,"443"],["Alkylating Agents",11,"433, 445"]],11,"",5,"892 1628 1890 714 15489 15821 20631 11584 19160 359 19689"],[13,"Antitumor Antibiotics / Microtubule Inhibitors",[["Antitumor Antibiotics",8,"444"],["Microtubule Inhibitors",8,"445"]],14,"",5,"2018 1894 14848 11585 15706 1857 1892 14956 1819 1893 8542 15299 19198 11728"],[14,"DNA Drugs / Other Cancer Drugs / Porphyrias",[["DNA Drugs",5,"252, 443-447"],["Other Cancer Drugs",18,"444-447"],["Porphyrias",15,"430, 563"]],10,"",5,"1456 1455 1029 1384 1385 1387 1413 868 1338 19289"]],"musculoskeletal":[[1,"Shoulder and Elbow / Brachial plexus",[["Shoulder and Elbow",15,"451, 452"],["Brachial plexus",17,"452"]],21,"",6,"11778 1732 11772 8579 20010 20101 11855 11684 1733 11776 1636 1812 1924 1694 1930 1704 648 1829 11681 20180 1685"],[2,"wrist / hand",[["wrist",13,"450-454"],["hand",17,"454"]],10,"",6,"18765 8670 1634 15727 11683 16595 1682 1264 1743 19719"],[3,"Lumbosacral Plexus / knee",[["Lumbosacral Plexus",20,"458"],["knee",19,"464"]],26,"",6,"1638 19828 15705 1739 1803 20008 11727 19979 11952 22145 1802 11771 11769 19784 18583 1149 8671 11819 1968 11659 1491 1969 1697 19958 11801 1491"],[4,"Lumbar Radiculopathy / Hip",[["Lumbar Radiculopathy",16,"456-458"],["Hip",11,"457, 468, 470"]],11,"",6,"12073 11834 1692 20013 1640 16922 20099 1956 316 1639 7621"],[5,"Skeletal Muscle / Cardiac Muscle",[["Skeletal Muscle",20,"460-461"],["Cardiac Muscle",9,"290"]],13,"",6,"824 7592 19565 1734 1858 855 8481 1664 1934 1665 18755 11925 1367"],[6,"Smooth Muscle / Bone",[["Smooth Muscle",16,"460"],["Bone",22,"467"]],6,"",6,"136 1361 700 638 701 698"],[7,"Bone Disorders / Osteoporosis",[["Bone Disorders",20,"466-469"],["Osteoporosis",14,"467"]],7,"",6,"987 15677 7615 982 629 22440 628"],[8,"Osteoporosis Drugs / Bone Tumors / Osteoarthritis",[["Osteoporosis Drugs",10,"494-495"],["Bone Tumors",25,"470-471"],["Osteoarthritis",15,"472"]],10,"",6,"11564 14930 341 15636 15696 16002 11747 15635 7556 1771"],[9,"Gout / Gout Drugs",[["Gout",13,"473"],["Gout Drugs",9,"496"]],2,"",6,"1835 14917"],[10,"CPPD / Seronegative Spondyloarthritis",[["CPPD",7,"473"],["Seronegative Spondyloarthritis",16,"475"]],9,"",6,"1451 19493 753 1116 19494 19492 752 743 1600"],[11,"Muscle Disorders / Neuromuscular Disorders",[["Muscle Disorders",13,"465"],["Neuromuscular Disorders",13,"480"]],8,"",6,"15603 867 748 6554 15611 1900 749 1267"],[12,"Skin / Epithelial Cells / Skin Disorders 1 / Skin Disorders 2",[["Skin",15,"481, 482, 483"],["Epithelial Cells",13,"482"],["Skin Disorders 1",21,"485"],["Skin Disorders 2",12,"491, 492"]],21,"",6,"556 17062 1115 15408 17600 1872 18727 15364 15374 7585 8569 15373 15363 1117 1112 15379 11502 19911 1874 17853 15439"],[13,"Pigment Disorders / Vascular Lesions / Skin Infections / Blistering Disorders",[["Pigment Disorders",7,"484"],["Vascular Lesions",12,"486"],["Skin Infections",14,"487"],["Blistering Disorders",11,"489, 490"]],19,"",6,"1110 21306 15460 467 20374 826 466 1937 339 15339 15361 680 15347 8857 727 15026 2065 1105 21841"],[14,"Hypersensitivity Disorders / Skin Cancer / Neurocutaneous Disorders",[["Hypersensitivity Disorders",14,"485, 490"],["Skin Cancer",19,"493"],["Neurocutaneous Disorders",22,"562"]],26,"",6,"876 21258 21294 11662 21462 15695 508 15423 18647 1113 22600 15228 7707 16862 14184 935 15425 14878 15237 1534 468 552 22599 19187 1307 904"]],"psychiatry":[[1,"Conditioning and Transference / Ego Defenses / Child Abuse and Neglect",[["Conditioning and Transference",12,"572"],["Ego Defenses",12,"572, 573"],["Child Abuse and Neglect",10,"574, 575"]],19,"",4,"1351 1350 11875 1729 15284 8295 11773 2053 15493 11785 2051 1429 1234 11586 1781 1459 10465 15488 15242"],[2,"Childhood Disorders / ADHD and Autism / Cognitive Disorders",[["Childhood Disorders",13,"576"],["ADHD and Autism",13,"576, 60, 657"],["Cognitive Disorders",13,"577, 592, 536"]],17,"",4,"11737 11814 15602 15283 15282 11592 11809 15286 15285 15482 11810 11874 11732 20300 11784 11796 11828"],[3,"Psychosis / Psychotic Disorders / Dissociative Disorders",[["Psychosis",7,"578"],["Psychotic Disorders",14,"579, 580, 581"],["Dissociative Disorders",8,"577"]],17,"",4,"2047 15328 2046 15410 15416 11743 15399 2063 11605 11848 106670 15252 15326 511 15253 15327 2045"],[4,"Somatic and Factitious Disorders / Personality Disorders / Mood Disorders",[["Somatic and Factitious Disorders",9,"585"],["Personality Disorders",14,"584"],["Mood Disorders",22,"578, 580, 581, 582, 583"]],31,"",4,"15358 1348 15357 15389 573 11618 15384 9814 15385 15454 15462 11617 15447 11622 11607 518 105280 11854 15607 11758 7752 1430 11593 1431 11606 1347 15452 11587 11594 15730 15492"],[5,"Anxiety Disorders / Eating Disorders / Sleep Disorders",[["Anxiety Disorders",16,"581, 582, 583"],["Eating Disorders",12,"586"],["Sleep Disorders",15,"587"]],28,"",4,"11825 1843 15700 11751 11866 15348 2048 15601 8893 2050 1346 11603 15501 11759 15500 10581 11846 11619 21433 15349 2123 1352 248 15701 15481 15732 11838 11789"],[6,"Alcohol and CNS Depressants / Opioids / Stimulants",[["Alcohol and CNS Depressants",17,"590, 591, 592"],["Opioids",14,"590, 569, 247"],["Stimulants",14,"590"]],15,"",4,"11746 15615 15616 106307 11787 11829 11792 15442 15641 20920 11824 15522 15733 15499 15486"],[7,"Other Drugs / Antidepressants / Lithium / Antipsychotics",[["Other Drugs",9,"590, 591, 589"],["Antidepressants",20,"593, 595, 596"],["Lithium",9,"594"],["Antipsychotics",23,"593"]],13,"",4,"1289 870 1165 1353 106226 15613 1287 1288 1433 2122 15443 15521 15520"],[8,"Ethics Principles / Informed Consent / Confidentiality",[["Ethics Principles",12,"267, 269, 272, 273"],["Informed Consent",18,"268, 269, 272, 273"],["Confidentiality",11,"269, 272, 273"]],24,"",4,"1179 19055 7767 10399 1237 19387 1235 10534 10450 1182 10533 10545 2057 106484 1124 10532 19664 14111 10542 106486 2058 21596 10464 19044"],[9,"Decision-Making Capacity / Public Health / Quality and Safety",[["Decision-Making Capacity",8,"267, 268, 273"],["Public Health",10,"275, 276"],["Quality and Safety",30,"277, 278"]],26,"",4,"1129 10509 11847 1107 21425 11532 8456 106288 10290 10510 10463 11550 11602 11757 11668 10507 784 7733 11535 11515 8457 970 11537 11549 10508 11533"],[10,"The Healthy Patient / Geriatrics / Pediatrics",[["The Healthy Patient",14,"306, 407"],["Geriatrics",9,"225"],["Pediatrics",22,"276, 574, 654, 656, 657, 658, 547"]],64,"",4,"11629 21678 107420 11531 10458 1432 21246 18808 21973 2054 106757 21177 18798 107453 10488 18836 8943 18695 21168 19842 21466 13968 21165 21215 21178 21977 105567 21978 21167 1145 22308 18760 21736 21625 2059 18636 10452 18964 19253 1126 10449 10975 105279 21171 10398 10289 1123 21423 10468 18783 21708 21737 21717 21735 18874 1144 7487 21176 21697 19317 11536 11518 10659 18762"]],"general-pharmacology":[[1,"Pharmacokinetics / Dose-Response / Neisseria Gonorrheae",[["Pharmacokinetics",26.533333333333335,""],["Dose-Response",20.883333333333333,""],["Neisseria Gonorrheae",7.55,""]],10,"228-234",4,"17636 1714 1715 18457 11678 1710 17635 1713 1564 713"],[2,"Drug Elimination / Klebsiella, Enterobacter, Serratia",[["Drug Elimination",17.2,""],["Klebsiella, Enterobacter, Serratia",7.816666666666666,""]],9,"246-251",2,"139 8327 14919 1716 18563 1777 1816 175 21437"],[3,"Enzymes / Enzymes Inhibitors / Salmonella",[["Enzymes",13.616666666666667,""],["Enzymes Inhibitors",7.683333333333334,""],["Salmonella",5.85,""]],5,"",2,"1707 1708 18421 1869 20604"],[4,"Autonomic Nervous System / Shigella",[["Autonomic Nervous System",38.916666666666664,""],["Shigella",6.433333333333334,""]],6,"235-245",3,"18648 852 18565 8291 18022 2112"],[5,"Autonomic Drugs - Norepinephrine / Autonomic Drugs - Acetylcholine / Escherichia coli (ETEC, EHEC)",[["Autonomic Drugs - Norepinephrine",23.9,""],["Autonomic Drugs - Acetylcholine",25.5,""],["Escherichia coli (ETEC, EHEC)",8.85,""]],7,"235-245",3,"161 1711 1712 15941 778 1818 1257"],[6,"Autonomic Receptors / Yersinia enterocolitica",[["Autonomic Receptors",20.15,""],["Yersinia enterocolitica",7.9,""]],8,"235-245",3,"8530 11740 11761 17511 18419 18644 11567 18722"]],"biochemistry":[[1,"DNA Structure / Purine Metabolism / Campylobacter",[["DNA Structure",12.85,""],["Purine Metabolism",18.666666666666668,""],["Campylobacter",5.5,""]],14,"32-33-34",2,"840 1505 1486 1472 21310 18704 1372 561 1890 102 11749 861 18706 2067"],[2,"Pyrimidine Metabolism / Glucose / Vibrio",[["Pyrimidine Metabolism",22.883333333333333,""],["Glucose",7.966666666666667,""],["Vibrio",5.75,""]],21,"",2,"892 873 2066 107590 1580 1857 1104 15637 64 789 1370 24481 1847 21415 16287 1892 1355 1073 847 105665 1378"],[3,"Glycolysis / Gluconeogenesis / Helicobacter",[["Glycolysis",31.183333333333334,""],["Gluconeogenesis",17.583333333333332,""],["Helicobacter",5.383333333333334,""]],15,"72",2,"15828 19224 1369 1031 12024 1029 849 6692 1019 1540 1063 1034 1022 1984 997"],[4,"Glycogen / METABOLISM-HMP Shunt / Pseudomonas",[["Glycogen",22.133333333333333,""],["METABOLISM-HMP Shunt",14.166666666666666,""],["Pseudomonas",9.983333333333333,""]],17,"72-77-84-85-89",2,"1023 1887 1032 1030 1028 1482 894 1426 1119 1036 571 1037 22331 557 20297 19137 1441"],[5,"Metabolism-Fructose and Galactose / Metabolism-Pyruvate Dehydrogenase / Proteus mirabilis",[["Metabolism-Fructose and Galactose",11.9,""],["Metabolism-Pyruvate Dehydrogenase",17.683333333333334,""],["Proteus mirabilis",2.9,""]],8,"72-74-75-78-79",2,"1071 1068 1070 1067 934 1728 996 841"],[6,"Metabolism- TCA Cycle / Metabolism-Electron Transport chain / Boradtella Pertussis",[["Metabolism- TCA Cycle",13.866666666666667,""],["Metabolism-Electron Transport chain",20.916666666666668,""],["Boradtella Pertussis",7.65,""]],2,"72-75-76",2,"821 1254"],[7,"Metabolism-Fatty Acids / Metabolism-Ketone Bodies / Haemophilus Influenzea",[["Metabolism-Fatty Acids",26.616666666666667,""],["Metabolism-Ketone Bodies",8.45,""],["Haemophilus Influenzea",8.766666666666667,""]],5,"72-87-88",2,"1886 1341 11917 2014 1866"],[8,"Metabolism – Ethanol Metabolism / Metabolism – Exercise and Starvation / Legionella",[["Metabolism – Ethanol Metabolism",18.633333333333333,""],["Metabolism – Exercise and Starvation",21.616666666666667,""],["Legionella",7.433333333333334,""]],13,"70-80",2,"15235 370 1066 14917 8881 604 1888 1889 1069 19566 19292 1555 11918"],[9,"Metabolism – Inborn Errors of Metabolism / Amino Acids I / Bartonella Henselae",[["Metabolism – Inborn Errors of Metabolism",20.766666666666666,""],["Amino Acids I",18.016666666666666,""],["Bartonella Henselae",4.25,""]],5,"79-80-81-82-83",2,"1241 1905 1242 998 12019"],[10,"Phenylalanine and Tyrosine / Other Aminoacids / Brucella",[["Phenylalanine and Tyrosine",25.833333333333332,""],["Other Aminoacids",18.85,""],["Brucella",4.683333333333334,""]],28,"81-82-83",2,"573 262 106622 1483 1502 1789 1132 1503 1484 15034 572 21305 1501 602 8563 12276 1500 814 815 1334 1335 788 1332 1504 425 1336 74 1064"],[11,"Ammonia / B Vitamins / Francisella Tularensis",[["Ammonia",17.883333333333333,""],["B Vitamins",22.733333333333334,""],["Francisella Tularensis",3.8333333333333335,""]],13,"65-67-68-69\n+(35to 45)",2,"1480 8802 107111 11661 63 107167 160 1035 597 598 1807 1021 1047"],[12,"B12 and Folate / Other Vitamins / Pasteurella Multocida",[["B12 and Folate",20.616666666666667,""],["Other Vitamins",32.56666666666667,""],["Pasteurella Multocida",3.9166666666666665,""]],26,"65-67-68-69\n+(35to 45)",1,"1838 17682 11860 107400 19356 12068 65 21497 7589 18689 1061 1062 1806 1568 1045 984 1404 311 106480 11950 1581 1065 671 11664 1048 1247"],[13,"Lipid Metabolism / Hyperlipidemia / Mycobacterium Tuberculosis",[["Lipid Metabolism",19.966666666666665,""],["Hyperlipidemia",10.566666666666666,""],["Mycobacterium Tuberculosis",16.583333333333332,""]],10,"",1,"2064 190 327 20602 711 712 165 782 191 591"],[14,"Lipid Drug / Lysosomal Storage Diseases / Mycobacterium Leprae",[["Lipid Drug",23.466666666666665,""],["Lysosomal Storage Diseases",31.183333333333334,""],["Mycobacterium Leprae",9.283333333333333,""]],18,"86-91-92+from 56to 63",1,"781 11634 166 11844 161 164 20921 163 778 15766 67 21503 18421 8524 1990 1991 11864 7632"]],"microbiology":[[1,"Bacteria / Shapes and Stains",[["Bacteria",23,"122, 123, 125, 127, 148"],["Shapes and Stains",13,"123, 126, 148"]],1,"",3,"10401"],[2,"Bacterial Culture / Special Growth Requirements",[["Bacterial Culture",16,"124, 133, 142, 148"],["Special Growth Requirements",10,"125, 126"]],4,"",3,"19381 963 14916 1136"],[3,"Virulence / Growth and Genetics",[["Virulence",30,"109, 127, 129, 130, 131"],["Growth and Genetics",16,"128, 129"]],3,"",3,"1389 1471 105599"],[4,"Bacterial Identification / Staphylococci",[["Bacterial Identification",18,"126, 132, 133, 139, 142"],["Staphylococci",19,"132, 133, 134, 175, 176, 177, 179, 195"]],24,"",3,"20315 15509 676 729 15418 644 728 15518 968 8857 1498 15210 727 107967 1137 1138 8533 1025 106575 11514 15490 642 107368 15347"],[5,"Streptococci / Other Gram Positives",[["Streptococci",22,"132, 133, 134, 135, 176, 177, 179, 195"],["Other Gram Positives",26,"132, 135, 136, 137, 175, 176, 177"]],37,"",3,"760 722 1391 14895 15419 1001 1093 1024 1002 8565 733 14934 18779 15204 15578 1393 1388 1092 20205 1101 15027 19196 972 1390 1094 1678 725 723 1374 22143 14883 1394 11596 14921 724 959 643"],[6,"Gram Negative Rods / Other Gram Negatives",[["Gram Negative Rods",31,"139, 140, 141, 142, 143, 144, 175, 176, 177, 179, 182"],["Other Gram Negatives",27,"139, 140, 141, 142, 143, 144, 145, 146, 147, 175, 180, 182, 194, 474"]],37,"",3,"15255 11547 11459 20207 11604 1097 1026 15566 976 15457 15205 8858 560 7650 22577 1007 1004 6781 1146 1141 1142 105601 11766 977 974 15565 6731 106795 11859 1103 931 1958 15438 1895 11626 1000 18550"],[7,"Spirochetes / Zoonotic Infections",[["Spirochetes",16,"144, 145, 146, 180, 181, 319"],["Zoonotic Infections",17,"141, 147, 148"]],14,"",3,"1154 651 11540 15400 15543 11927 11650 1315 15407 1422 1316 472 14855 7581"],[8,"Mycobacteria / Penicillins",[["Mycobacteria",12,"138, 139, 194, 114"],["Penicillins",23,"146, 184, 185, 186"]],10,"",3,"1309 1310 1312 1223 105676 19440 1225 1226 1774 1228"],[9,"Beta Lactams / Sulfonamides",[["Beta Lactams",18,"186, 187"],["Sulfonamides",15,"151, 191, 194"]],7,"",3,"18594 2110 2111 1104 1091 1959 18682"],[10,"Protein Synthesis Inhibitors / Other Antibiotics",[["Protein Synthesis Inhibitors",21,"188, 189, 190"],["Other Antibiotics",16,"187, 192"]],14,"",3,"11709 107139 726 8282 15075 1952 18624 1488 18521 1647 1198 18620 8593 1949"],[11,"Fungal Pneumonias / Fungal Skin Infections",[["Fungal Pneumonias",17,"149, 151"],["Fungal Skin Infections",11,"151, 488"]],5,"",3,"14923 20848 119 105 16855"],[12,"Opportunistic Fungal Infections / Antifungal Drugs",[["Opportunistic Fungal Infections",25,"151, 152, 194"],["Antifungal Drugs",15,"195, 196"]],21,"",3,"112 6643 2082 15076 11633 106465 106 11637 277 271 19422 7228 111 22142 109 274 14870 275 106713 276 273"],[13,"Malaria / Protozoa",[["Malaria",15,"154, 196"],["Protozoa",29,"146, 152, 153, 154, 155,179, 196, 197"]],15,"",3,"8541 11670 107248 11524 1574 1908 15588 15436 15077 15230 22124 107521 107525 1965 105693"],[14,"Helminths / Virus Structure",[["Helminths",29,"156, 157, 158, 197"],["Virus Structure",19,"109, 159, 160"]],12,"",3,"1466 22125 1592 105489 15549 15243 1670 1499 61 8538 1675 18489"],[15,"DNA Viruses / Herpes Viruses",[["DNA Viruses",19,"161, 162, 181"],["Herpes Viruses",24,"161, 162, 163, 180, 181"]],14,"",3,"483 20628 15375 1593 1594 1409 2083 15067 20014 15203 1572 1595 1668 1642"],[16,"RNA Viruses / Viral Hepatitis",[["RNA Viruses",44,"109, 120, 160, 164, 165, 166, 167, 169, 178, 181"],["Viral Hepatitis",26,"107, 171, 172"]],27,"",3,"45 390 1469 15152 15177 380 373 1465 1497 1045 378 15491 15215 6547 15228 46 377 48 14903 11377 15169 15034 11395 21018 11822 1676 60"],[17,"HIV / HIV Drugs",[["HIV",19,"173, 174, 194, 199, 537"],["HIV Drugs",17,"199"]],20,"",3,"1722 1723 15068 15113 15069 15362 1672 7229 15066 953 15125 1463 379 1260 1674 2019 15107 819 8371 11590"],[18,"Antiviral Drugs",[["Antiviral Drugs",15,"106, 197, 198, 200"]],7,"",3,"11729 1550 1551 1643 1644 1645 1648"]],"immunology":[[1,"Innate Immunity / T-cells",[["Innate Immunity",36,"97, 99, 106-107"],["T-cells",30,"96-100"]],29,"",3,"8539 17446 542 2079 746 544 18764 750 538 745 1598 8480 558 559 8384 1799 15293 949 1468 17853 18609 759 11525 12048 22331 21420 20696 561 1441"],[2,"B-cells / The Complement System",[["B-cells",31,"99-102"],["The Complement System",21,"104-105"]],16,"",3,"1800 21342 11677 965 11872 20818 539 540 1467 106668 22579 12299 7609 8261 11667 1612"],[3,"Lymph Nodes and Spleen / Hypersensitivity",[["Lymph Nodes and Spleen",17,"94-95"],["Hypersensitivity",22,"110-111"]],18,"",3,"1133 2068 2069 21258 20697 20698 17600 1614 556 21470 15251 20767 20715 21294 19115 14793 174 1366"],[4,"Transplants / Immune Deficiency Syndromes",[["Transplants",16,"117"],["Immune Deficiency Syndromes",37,"114-115"]],27,"",3,"17447 17448 546 15331 534 1763 744 2078 19629 541 20297 537 739 20747 557 1613 569 21091 21499 1155 11786 762 20720 571 1995 8532 1132"],[5,"Glucocorticoids and NSAIDs / Immunosuppressive Drugs",[["Glucocorticoids and NSAIDs",16,"495-496, 708"],["Immunosuppressive Drugs",20,"118-120"]],7,"",3,"18704 549 15544 20817 20701 18706 18802"],[6,"Systemic Lupus Erythematosus / Rheumatoid Arthritis",[["Systemic Lupus Erythematosus",16,"476"],["Rheumatoid Arthritis",17,"472"]],7,"",3,"875 298 18613 8523 15557 761 12047"],[7,"Scleroderma / Sjogren's Syndrome / Vasculitis",[["Scleroderma",11,"481"],["Sjogren's Syndrome",10,"474"],["Vasculitis",25,"478-479"]],5,"",3,"20781 458 459 741 18803"]],"general-pathology":[[1,"Growth Adaptations / Cellular Injury / Borrelia",[["Growth Adaptations",28.566666666666666,""],["Cellular Injury",44.75,""],["Borrelia",8.266666666666667,""]],8,"",4,"19029 806 524 19823 18654 106935 1882 176"],[2,"Cell Death / Free Radical Injury / Leptospirosis",[["Cell Death",38.56666666666667,""],["Free Radical Injury",22.3,""],["Leptospirosis",4.3,""]],9,"",4,"300 19639 21011 18929 1474 15821 2015 297 1758"],[4,"Acute Inflammation 2 / Acute Inflammation 3 / Chlamydia",[["Acute Inflammation 2",27.066666666666666,""],["Acute Inflammation 3",19.033333333333335,""],["Chlamydia",15.133333333333333,""]],7,"",4,"1160 1039 15645 1084 1801 1753 1759"],[5,"Chronic Inflammation / Primary Immunodeficiency / Coxiella burnetii",[["Chronic Inflammation",25.8,""],["Primary Immunodeficiency",17.05,""],["Coxiella burnetii",4.95,""]],7,"",4,"15021 1083 1660 1718 1717 420 429"],[6,"Autoimmune Disorders 1 / Autoimmune Disorders 2 / Gardnerella vaginalis",[["Autoimmune Disorders 1",29.883333333333333,""],["Autoimmune Disorders 2",45.266666666666666,""],["Gardnerella vaginalis",5.533333333333333,""]],5,"",4,"1762 20879 1873 11674 20932"],[7,"Wound Healing / Neoplasia / Cryptococcus neoformans",[["Wound Healing",24.716666666666665,""],["Neoplasia",38.333333333333336,""],["Cryptococcus neoformans",9.0,""]],0,"",4,""],[8,"Carcinogenesis Part 1 / Carcinogenesis Part 2 / Mycoplasma Pneumonia",[["Carcinogenesis Part 1",20.833333333333332,""],["Carcinogenesis Part 2",28.866666666666667,""],["Mycoplasma Pneumonia",5.95,""]],0,"",4,""],[9,"Carcinogenesis Part 3 / Tumor Progression / Clinical Characteristics / Rickettsia species overview",[["Carcinogenesis Part 3",19.5,""],["Tumor Progression",9.133333333333333,""],["Clinical Characteristics",20.816666666666666,""],["Rickettsia species overview",3.566666666666667,""]],0,"",4,""],[10,"General pathology · First Aid review",[],0,"204 to 225",0,""]],"biostatistics":[[1,"Statistics / Hypothesis Testing",[["Statistics",18,"265"],["Hypothesis Testing",22,"265"]],18,"",3,"1201 1172 1209 19239 19022 19262 19619 19314 1183 10579 1299 1281 108029 19199 8519 19197 1282 1184"],[2,"Tests of Significance / Correlations",[["Tests of Significance",15,"265"],["Correlations",8,"267"]],12,"",3,"1204 1283 1210 18995 1274 19105 19632 19195 108178 19621 1278 19800"],[3,"Study Designs / Risk Quantification",[["Study Designs",19,"258"],["Risk Quantification",20,"258"]],37,"",3,"1186 19315 11105 14857 1208 19806 1280 1205 20088 19308 19410 12854 1175 1279 20086 19398 19388 20250 1187 19665 14853 1203 19691 19742 1276 1277 1189 1202 14862 10443 19810 14859 1207 1185 1174 10570 19247"],[4,"Sensitivity and Specificity / Predictive Values",[["Sensitivity and Specificity",21,"260-263"],["Predictive Values",13,"260-261"]],18,"",3,"1178 1190 19848 19798 19431 19451 1191 1192 1169 19445 19468 1229 1284 1177 1300 108159 1233 11835"],[5,"Diagnostic Tests / Bias",[["Diagnostic Tests",17,"260, 583"],["Bias",23,"262"]],16,"",3,"19517 1173 1270 1271 1232 1765 1303 1188 1273 1302 1170 1285 19723 1230 1275 19732"],[6,"Clinical Trials",[["Clinical Trials",32,"257, 258"]],13,"",3,"19441 1272 19447 1301 19406 19391 1231 1176 8422 14861 19734 19741 19309"],[7,"Evidence-based Medicine",[["Evidence-based Medicine",10,"257, 266"]],5,"",3,"10672 19511 108026 19496 1171"]]};
+const SUBJECTS = [
+['cardiovascular','Cardiovascular','organ'],['renal','Renal','organ'],['respiratory','Pulmonology','organ'],['gastrointestinal','Gastroenterology','organ'],['endocrine','Endocrine','organ'],
+['reproductive','Reproductive','organ'],['neurology','Neurology','organ'],['hematology','Hematology & Oncology','organ'],['musculoskeletal','Musculoskeletal & Dermatology','organ'],['psychiatry','Psychiatry & Behavioral Science','organ'],
+['general-pharmacology','General Pharmacology','foundation'],['biochemistry','Biochemistry','foundation'],['microbiology','Microbiology','foundation'],['immunology','Immunology','foundation'],['general-pathology','General Pathology','foundation'],['biostatistics','Biostatistics & Epidemiology','foundation']
+];
+const NAME = {}; SUBJECTS.forEach(s => { NAME[s[0]] = s[1]; });
+const TODAY = 'renal:6';
+// Sample progress only: how many tasks of each subject are done.
+const SAMPLE_DONE = { cardiovascular: 12, renal: 5, endocrine: 8, neurology: 3, psychiatry: 2, 'general-pharmacology': 6, biochemistry: 9, microbiology: 5, 'general-pathology': 4 };
+const ICON = {
+watch: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.8v6.4l5.2-3.2z',
+read: 'M12 6.5C10.5 5.3 8.3 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.3 0 5.5.8 7 2 1.5-1.2 3.7-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.3 0-5.5.8-7 2zM12 6.5v14',
+cards: 'M8 4h10a1 1 0 0 1 1 1v11M5 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z',
+questions: 'M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z'
+};
+
+function cleanTitle(t) { return t.split(/\s*\/\s*/).filter(Boolean).map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' · '); }
+function pagesOf(text) {
+  const out = [];
+  (text || '').split(/[^0-9-]+/).forEach(tok => {
+    if (!tok) return;
+    const ns = tok.split('-').filter(Boolean).map(Number);
+    if (ns.length === 2 && ns[1] > ns[0] && ns[1] - ns[0] <= 15) { for (let i = ns[0]; i <= ns[1]; i++) out.push(i); }
+    else ns.forEach(n => out.push(n));
+  });
+  return out.filter((n, i, a) => n > 0 && n < 900 && a.indexOf(n) === i).sort((a, b) => a - b);
+}
+function pageText(ps) {
+  const parts = []; let i = 0;
+  while (i < ps.length) { let j = i; while (j + 1 < ps.length && ps[j + 1] === ps[j] + 1) j++; parts.push(j > i ? ps[i] + '–' + ps[j] : String(ps[i])); i = j + 1; }
+  return (ps.length > 1 ? 'pp. ' : 'p. ') + parts.join(', ');
+}
+function mins(m) { const h = Math.floor(m / 60), r = m % 60; return h ? h + ' h' + (r ? ' ' + r + ' min' : '') : m + ' min'; }
+function range(m) { const lo = Math.max(5, Math.round(m * 0.85 / 5) * 5), hi = Math.max(lo + 5, Math.round(m * 1.15 / 5) * 5); return mins(lo) + '–' + mins(hi); }
+
+// One task, flattened once: its parts in plan order (watch, read, cards, questions). The read the plan is on decides these; no read switch here.
+const TASKS = {};
+SUBJECTS.forEach(s => {
+  TASKS[s[0]] = DATA[s[0]].map(row => {
+    const vids = row[2];
+    const pages = pagesOf([row[4]].concat(vids.map(v => v[2])).join(','));
+    const parts = vids.map((v, i) => ({ id: 'v' + i, type: 'watch', kind: 'Watch', title: v[0], min: v[1] || 20 }));
+    if (pages.length) parts.push({ id: 'r', type: 'read', kind: 'Read First Aid', title: pageText(pages), min: pages.length * 4 });
+    if (pages.length) parts.push({ id: 'c', type: 'cards', kind: 'Flashcards', title: "This task's cards", min: 10 });
+    if (row[3]) parts.push({ id: 'q', type: 'questions', kind: 'UWorld questions', title: row[3] + ' questions on this task', min: Math.round(row[3] * 1.5) });
+    return { sys: s[0], n: row[0], title: cleanTitle(row[1]), vids: vids.length, pages: pages, uw: row[3], parts: parts,
+      hay: (row[1] + ' ' + vids.map(v => v[0]).join(' ') + ' ' + s[1] + ' task ' + row[0] + ' ' + row[6]).toLowerCase() };
+  });
+});
+const ALL = [].concat.apply([], SUBJECTS.map(s => TASKS[s[0]]));
+function taskOf(k) { const p = k.split(':'); return TASKS[p[0]].find(t => t.n === Number(p[1])); }
+
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const done = {}, ticks = {};
+Object.keys(SAMPLE_DONE).forEach(id => { for (let n = 1; n <= SAMPLE_DONE[id]; n++) done[id + ':' + n] = true; });
+ticks['renal:6'] = { v0: true };
+ticks['microbiology:6'] = { v0: true };
+const sv = props.startView;
+this.state = { view: sv === 'subject' ? 'subject' : 'home', sys: 'renal', query: '', status: 0, res: 'all', sort: 'source', filters: false,
+  done: done, ticks: ticks, conf: {}, focus: [], open: false, left: 1500, running: false, toast: '', toastOn: false,
+  sheet: sv === 'task', sk: TODAY, drag: false, dy: 0 };
+this.timer = null; this.tt = null; this.at = null; this.g = null;
+}
+componentWillUnmount() { this.stopTimer(); clearTimeout(this.tt); clearTimeout(this.at); }
+stopTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+toggleTimer() {
+if (this.state.running) { this.stopTimer(); this.setState({ running: false }); return; }
+if (this.state.left <= 0) this.setState({ left: 1500 });
+this.stopTimer();
+this.timer = setInterval(() => { const next = this.state.left - 1; if (next <= 0) { this.stopTimer(); this.setState({ left: 0, running: false }); } else this.setState({ left: next }); }, 1000);
+this.setState({ running: true });
+}
+say(msg) { clearTimeout(this.tt); this.setState({ toast: msg, toastOn: true }); this.tt = setTimeout(() => this.setState({ toastOn: false }), 2600); }
+narrow() { try { return window.matchMedia('(max-width: 1099px)').matches; } catch (e) { return false; } }
+top() { [this.bodyEl, this.paneEl].forEach(el => { if (el) el.scrollTop = 0; }); }
+
+isDone(t) { const k = t.sys + ':' + t.n, tk = this.state.ticks[k] || {}; return !!this.state.done[k] || t.parts.every(p => tk[p.id]); }
+share(t) { if (this.isDone(t)) return 1; const tk = this.state.ticks[t.sys + ':' + t.n] || {}; return t.parts.filter(p => tk[p.id]).length / t.parts.length; }
+left(t) { if (this.isDone(t)) return 0; const tk = this.state.ticks[t.sys + ':' + t.n] || {}; return t.parts.filter(p => !tk[p.id]).reduce((a, p) => a + p.min, 0); }
+nextOf(sys) { const ts = TASKS[sys]; return ts.find(t => t.sys + ':' + t.n === TODAY && !this.isDone(t)) || ts.find(t => !this.isDone(t)); }
+stateOf(t, nextT) {
+  if (this.isDone(t)) return ['Done', '#e2ebf2', '#314d62'];
+  if (t.sys + ':' + t.n === TODAY) return ['Today', '#192027', '#ffffff'];
+  if (nextT && nextT === t) return ['Next', '#c6d9e7', '#192027'];
+  if (this.share(t) > 0) return ['Started', '#eef1f2', '#192027'];
+  return ['Not started', 'transparent', '#555e68'];
+}
+setDone(t, on) {
+  const k = t.sys + ':' + t.n, done = Object.assign({}, this.state.done), ticks = Object.assign({}, this.state.ticks);
+  if (on) { done[k] = true; const tk = {}; t.parts.forEach(p => { tk[p.id] = true; }); ticks[k] = tk; }
+  else { delete done[k]; ticks[k] = {}; }
+  this.setState({ done: done, ticks: ticks });
+}
+tick(t, id, on) {
+  const k = t.sys + ':' + t.n, ticks = Object.assign({}, this.state.ticks), done = Object.assign({}, this.state.done);
+  const tk = Object.assign({}, ticks[k] || {});
+  if (on) tk[id] = true; else { delete tk[id]; delete done[k]; }
+  ticks[k] = tk; this.setState({ ticks: ticks, done: done });
+}
+marks(t) {
+  const out = [];
+  if (t.vids) out.push(t.vids === 1 ? '1 video' : t.vids + ' videos');
+  if (t.pages.length) out.push('First Aid ' + pageText(t.pages));
+  if (t.pages.length) out.push('Cards');
+  if (t.uw) out.push(t.uw + ' questions');
+  return out.join(' · ');
+}
+openTask(t) { clearTimeout(this.at); if (this.sheetBodyEl) this.sheetBodyEl.scrollTop = 0; this.setState({ sheet: true, sk: t.sys + ':' + t.n, drag: false, dy: 0 }); }
+row(t, i, nextT, withSubject) {
+  const st = this.stateOf(t, nextT), d = this.isDone(t), lft = this.left(t);
+  return { num: t.n, title: t.title, sub: withSubject ? NAME[t.sys] + ' · ' + this.marks(t) : this.marks(t), state: st[0], pillBg: st[1], pillFg: st[2],
+    time: d ? '' : '≈ ' + range(lft), line: i === 0 ? '0' : '1px solid #e8ebec',
+    checkPressed: d ? 'true' : 'false', checkAria: (d ? 'Mark not done: task ' : 'Mark done: task ') + t.n,
+    ckBd: d ? '#314d62' : '#aeb6bd', ckBg: d ? '#314d62' : 'transparent', ckOp: d ? 1 : 0,
+    toggle: () => { this.setDone(t, !d); if (!d) this.say('Task ' + t.n + ' marked done'); },
+    open: () => this.openTask(t) };
+}
+// Sheet drag (from draft C): 1:1 tracking, rubber band upward, a flick or a long pull closes it.
+grabDown(e) { if (e.target.closest && e.target.closest('button')) return; e.currentTarget.setPointerCapture(e.pointerId); this.g = { y0: e.clientY, h: [{ y: e.clientY, t: e.timeStamp }] }; this.setState({ drag: true, dy: 0 }); }
+grabMove(e) {
+if (!this.g) return;
+let d = e.clientY - this.g.y0;
+if (d < 0) d = -(-d * 800 * .55) / (800 + .55 * -d);
+this.g.h.push({ y: e.clientY, t: e.timeStamp }); if (this.g.h.length > 5) this.g.h.shift();
+this.setState({ dy: d });
+}
+grabUp() {
+if (!this.g) return;
+const h = this.g.h, a = h[0], b = h[h.length - 1], v = b.t > a.t ? (b.y - a.y) / (b.t - a.t) * 1000 : 0;
+this.g = null;
+const projected = this.state.dy + v / 1000 * .998 / (1 - .998);
+this.setState(projected > 220 ? { sheet: false, drag: false, dy: 0 } : { drag: false, dy: 0 });
+}
+
+renderVals() {
+const st = this.state;
+const chip = on => ({ pressed: on ? 'true' : 'false', bg: on ? '#192027' : 'rgba(255,255,255,.75)', fg: on ? '#ffffff' : '#192027', bd: on ? '#192027' : '#d5dadd' });
+
+// Sidebar: the approved sample's, unchanged. It has no Library entry yet, so nothing is highlighted.
+const sectionData = [
+['STUDY', [['Home', 'M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z'], ['Calendar', 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4'], ['Flashcards', ICON.cards], ['Questions', ICON.questions]]],
+['BOOKS', [['FA Book', ICON.read], ['Bookshelf', 'M4 20h16M6 20V5h3v15M9 20V7h3v13M14.5 7.6l2.9-.8 3.1 12.4-2.9.8z']]],
+['PEOPLE', [['Team', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.6 3 5.2']]]
+];
+const sections = sectionData.map((sec, si) => ({ title: sec[0], gapTop: si > 0 ? '10px' : '0px', lineOpacity: (!st.open && si > 0) ? 1 : 0,
+  items: sec[1].map(n => ({ label: n[0], d: n[1], current: 'false', color: '#c3cad2', pick: () => this.say(n[0] + ' is not part of this sample') })) }));
+const mm = Math.floor(st.left / 60), ss = st.left % 60;
+
+const resTest = { all: () => true, videos: t => t.vids > 0, reading: t => t.pages.length > 0, cards: t => t.pages.length > 0, questions: t => t.uw > 0 };
+const statusTest = t => st.status === 0 || (st.status === 1 ? !this.isDone(t) : this.isDone(t));
+const keep = t => resTest[st.res](t) && statusTest(t);
+const order = list => {
+  if (st.sort === 'title') return list.slice().sort((a, b) => a.title.localeCompare(b.title));
+  if (st.sort === 'remaining') return list.slice().sort((a, b) => Number(this.isDone(a)) - Number(this.isDone(b)));
+  return list;
+};
+const q = st.query.trim().toLowerCase();
+const narrow = this.narrow();
+
+// Subject index (wide) and tiles (tall) share one list.
+let k = 0;
+const groups = [['organ', 'Organ systems'], ['foundation', 'Foundations']].map(g => {
+  const subs = SUBJECTS.filter(s => s[2] === g[0]);
+  return { title: g[1], idxMeta: subs.reduce((a, s) => a + TASKS[s[0]].length, 0) + ' tasks', meta: subs.length + ' subjects · ' + subs.reduce((a, s) => a + TASKS[s[0]].length, 0) + ' tasks', subs: subs.map(s => {
+    const ts = TASKS[s[0]], dn = ts.filter(t => this.isDone(t)).length, sh = ts.reduce((a, t) => a + this.share(t), 0) / ts.length, pct = Math.round(sh * 100);
+    const today = ts.some(t => t.sys + ':' + t.n === TODAY && !this.isDone(t)), match = ts.filter(t => resTest[st.res](t)).length, on = st.sys === s[0] && !q;
+    return { name: s[1], cls: on ? 'on' : '', current: on ? 'true' : 'false', today: today, complete: pct === 100 && !today,
+      tabCount: st.res === 'all' ? dn + '/' + ts.length : match + ' match', tileCount: st.res === 'all' ? ts.length + ' tasks' : match + ' of ' + ts.length + ' match',
+      pct: pct + '%', pctW: pct + '%', share: sh.toFixed(3), delay: (k++ * 30) + 'ms',
+      aria: s[1] + ', ' + dn + ' of ' + ts.length + ' tasks done' + (today ? ', has today\u2019s assignment' : ''),
+      pick: () => { this.setState({ sys: s[0], view: 'subject', query: '', open: narrow ? false : this.state.open }); this.top(); } };
+  }) };
+});
+
+// Today's assignment card (draft C).
+const todayT = ALL.find(t => t.sys + ':' + t.n === TODAY && !this.isDone(t));
+const upT = todayT || ALL.find(t => !this.isDone(t)) || ALL[0];
+const upTk = this.state.ticks[upT.sys + ':' + upT.n] || {};
+const allDone = ALL.filter(t => this.isDone(t)).length, allLeft = ALL.reduce((a, t) => a + this.left(t), 0);
+const active = (st.res !== 'all') + (st.sort !== 'source');
+
+// Search results across the library.
+const hits = q ? order(ALL.filter(t => t.hay.indexOf(q) >= 0 && keep(t))) : [];
+const shown = hits.slice(0, 40);
+
+// The chosen subject.
+const ts = TASKS[st.sys], nextT = this.nextOf(st.sys);
+const sDone = ts.filter(t => this.isDone(t)).length, sLeft = ts.reduce((a, t) => a + this.left(t), 0);
+const sShare = ts.reduce((a, t) => a + this.share(t), 0) / ts.length;
+const rows = order(ts.filter(keep));
+const inFocus = st.focus.indexOf(st.sys) >= 0;
+const showNext = !!nextT && nextT.sys + ':' + nextT.n !== TODAY;
+
+// The open task (bottom sheet).
+const T = taskOf(st.sk), TK = T.sys + ':' + T.n, tk = st.ticks[TK] || {}, tDone = this.isDone(T);
+const firstOpen = tDone ? null : T.parts.find(p => !tk[p.id]);
+const ticked = T.parts.filter(p => tk[p.id] || tDone).length;
+const nt = TASKS[T.sys].slice(TASKS[T.sys].indexOf(T) + 1).find(x => !this.isDone(x));
+const btnFor = { watch: 'Play', read: 'Open pages', cards: 'Start cards', questions: 'Start questions' };
+const toastFor = { watch: 'Opens the video player', read: 'Opens the First Aid pages', cards: 'Opens the card reviewer', questions: 'Opens the question screen' };
+
+return {
+  navClass: q ? 'nv-pane' : st.view === 'subject' ? 'nv-sub' : 'nv-tiles',
+  slotClass: st.open ? 'wide' : '', railClass: st.open ? 'open' : 'closed', railW: st.open ? '232px' : '76px', railExpanded: st.open ? 'true' : 'false',
+  labelOpacity: st.open ? 1 : 0, open: st.open, hiOp: 0, hiY: 'translateY(0px)', sections: sections,
+  toggleRail: () => this.setState({ open: !this.state.open }), closeRail: () => this.setState({ open: false }),
+  pickSettings: () => this.say('Settings is not part of this sample'),
+  timeText: (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss, running: st.running, paused: !st.running,
+  timerLabel: st.running ? 'Pause focus timer' : 'Start focus timer', toggleTimer: () => this.toggleTimer(),
+  setBody: el => { this.bodyEl = el; }, setPane: el => { this.paneEl = el; }, setIndex: el => { this.indexEl = el; }, setSheetBody: el => { this.sheetBodyEl = el; },
+
+  todayKicker: todayT ? 'Today\u2019s assignment' : 'Next task', todayTitle: upT.title,
+  todayLine: NAME[upT.sys] + ' · Task ' + upT.n + ' · ' + upT.parts.filter(p => upTk[p.id]).length + ' of ' + upT.parts.length + ' parts done ·', todayTime: '≈ ' + range(this.left(upT)),
+  openToday: () => this.openTask(upT),
+  query: st.query, onSearch: e => { this.setState({ query: e.target.value, view: 'home' }); },
+  clearSearch: () => this.setState({ query: '' }),
+  toggleFilters: () => this.setState({ filters: !this.state.filters }), filterOpen: st.filters, filterExpanded: st.filters ? 'true' : 'false',
+  filterLabel: active ? 'Filters · ' + active : 'Filters', filterBg: active ? '#192027' : 'rgba(255,255,255,.82)', filterFg: active ? '#ffffff' : '#192027', filterBd: active ? '#192027' : '#d5dadd',
+  chipRows: [
+    { title: 'Has', chips: [['all', 'Anything'], ['videos', 'Videos'], ['reading', 'First Aid'], ['cards', 'Flashcards'], ['questions', 'UWorld']].map(r => Object.assign({ label: r[1], pick: () => this.setState({ res: r[0] }) }, chip(st.res === r[0]))) },
+    { title: 'Order', chips: [['source', 'Task order'], ['title', 'A to Z'], ['remaining', 'Not done first']].map(r => Object.assign({ label: r[1], pick: () => this.setState({ sort: r[0] }) }, chip(st.sort === r[0]))) }
+  ],
+  clearFilters: () => this.setState({ res: 'all', sort: 'source', status: 0 }),
+  figures: allDone + ' of ' + ALL.length + ' tasks done · about ' + Math.round(allLeft / 60) + ' h left · Saved',
+  groups: groups,
+
+  showResults: !!q, showSubj: !q,
+  resultTitle: hits.length === 1 ? '1 task matches' : hits.length + ' tasks match' + (hits.length > shown.length ? ', first ' + shown.length + ' shown' : ''),
+  results: shown.map((t, i) => this.row(t, i, this.nextOf(t.sys), true)), noResults: !!q && !hits.length,
+  noResultsText: 'No task matches \u201c' + st.query.trim() + '\u201d. Try a topic like murmurs, a lesson name or a UWorld question ID.',
+
+  backHome: () => { this.setState({ view: 'home', filters: false }); this.top(); },
+  subName: NAME[st.sys], subPct: Math.round(sShare * 100) + '%',
+  subMeta: sDone + ' of ' + ts.length + ' tasks done' + (sLeft ? ' · about ' + mins(Math.max(60, Math.round(sLeft / 60) * 60)) + ' left' : ''),
+  statuses: ['All', 'To do', 'Done'].map((l, i) => ({ label: l, pressed: i === st.status ? 'true' : 'false', fg: i === st.status ? '#192027' : '#555e68', pick: () => this.setState({ status: i }) })),
+  statusX: 'translateX(' + (st.status * 100) + '%)',
+  hasNextBtn: showNext, nextLabel: nextT ? 'Next task · Task ' + nextT.n : '', nextTitle: nextT ? nextT.title : '', openNext: () => nextT && this.openTask(nextT),
+  listLabel: NAME[st.sys] + ' tasks', rows: rows.map((t, i) => this.row(t, i, nextT, false)), hasRows: rows.length > 0, noRows: !rows.length,
+  resetFilters: () => this.setState({ status: 0, res: 'all', sort: 'source' }),
+  planSubject: () => this.say('Opens the plan builder with ' + NAME[st.sys] + ' picked'),
+  inFocus: inFocus, focusOp: inFocus ? 0.55 : 1, focusLabel: inFocus ? 'In your focus sequence' : 'Add to focus sequence',
+  addFocus: () => { this.setState({ focus: this.state.focus.concat([st.sys]) }); this.say(NAME[st.sys] + ' added to your focus sequence'); },
+
+  scrimOp: st.sheet ? 1 : 0, scrimPe: st.sheet ? 'auto' : 'none', sheetHidden: st.sheet ? 'false' : 'true', sheetVis: st.sheet ? 'visible' : 'hidden',
+  sheetTr: st.drag ? 'none' : st.sheet ? 'transform .5s cubic-bezier(.32,.72,0,1), visibility 0s' : 'transform .42s cubic-bezier(.32,.72,0,1), visibility 0s linear .42s',
+  sheetY: st.sheet ? 'translateY(' + st.dy + 'px)' : 'translateY(calc(100% + 40px))',
+  closeSheet: () => this.setState({ sheet: false, drag: false, dy: 0 }), grabDown: e => this.grabDown(e), grabMove: e => this.grabMove(e), grabUp: e => this.grabUp(e),
+  taskKicker: NAME[T.sys] + ' · Task ' + T.n + ' of ' + TASKS[T.sys].length, taskTitle: T.title,
+  taskFacts: [ticked + ' of ' + T.parts.length + ' parts done', tDone ? 'Done' : '≈ ' + range(this.left(T)) + ' left'].concat(TK === TODAY ? ['Today\u2019s assignment'] : []),
+  parts: T.parts.map((p, i) => {
+    const ok = !!tk[p.id] || tDone, lead = p === firstOpen;
+    return { kind: p.kind, title: p.title, meta: '≈ ' + mins(p.min) + (ok ? ' · done' : ''), icon: ICON[p.type],
+      line: i === 0 ? '0' : '1px solid #e8ebec', iconBg: lead ? '#c6d9e7' : '#eef1f2',
+      checkPressed: ok ? 'true' : 'false', checkAria: (ok ? 'Mark not done: ' : 'Mark done: ') + p.kind + ', ' + p.title,
+      ckBd: ok ? '#314d62' : '#aeb6bd', ckBg: ok ? '#314d62' : 'transparent', ckOp: ok ? 1 : 0,
+      btn: btnFor[p.type], btnBg: lead ? '#192027' : 'transparent', btnFg: lead ? '#ffffff' : '#192027', btnBd: lead ? '#192027' : '#c9cfd2',
+      toggle: () => this.tick(T, p.id, !ok),
+      go: () => { this.say(toastFor[p.type] + '. Ticked here for the sample.'); clearTimeout(this.at); this.at = setTimeout(() => this.tick(T, p.id, true), 1200); } };
+  }),
+  taskOpen: !tDone, taskDone: tDone, markBg: firstOpen ? 'transparent' : '#192027', markFg: firstOpen ? '#192027' : '#ffffff',
+  markDone: () => { this.setDone(T, true); this.say('Task ' + T.n + ' done. Saved.'); },
+  reopen: () => this.setDone(T, false),
+  confs: [['got', 'Got it'], ['review', 'Review again'], ['struggling', 'Struggling']].map(c => Object.assign({ label: c[1],
+    pick: () => { const cf = Object.assign({}, this.state.conf); cf[TK] = c[0]; this.setState({ conf: cf }); } }, chip(st.conf[TK] === c[0]))),
+  hasNextTask: !!nt, nextTaskTitle: nt ? 'Task ' + nt.n + ' · ' + nt.title : '', openNextTask: () => nt && this.openTask(nt),
+  addPlan: () => this.say('Opens the plan builder with this task picked'),
+  toastTop: st.sheet ? '12px' : 'auto', toastBottom: st.sheet ? 'auto' : '28px', toastText: st.toast, toastOp: st.toastOn ? 1 : 0, toastY: st.toastOn ? 'translateY(0)' : 'translateY(16px)'
+};
+}
+}
+</script>
+</body>
+</html>

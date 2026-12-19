@@ -1,0 +1,1144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>step1tasks Team</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#314d62}a:hover{color:#192027}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}.t-row:active{transform:none;background:rgba(20,28,38,.05)}
+button:disabled{cursor:default}button:disabled:active{transform:none}
+button:focus-visible,input:focus-visible{outline:2px solid #314d62;outline-offset:2px}
+input::placeholder{color:#6b747d}
+::selection{background:#c6d9e7}
+@keyframes s1in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.s1-root{padding:16px;gap:16px}.s1-slot{width:76px}.s1-slot.wide{width:232px}.s1-rail{bottom:0;padding:14px}.s1-scrim{display:none}
+.s1-main{padding:20px 28px 0}.s1-pt{font-size:28px}.s1-scroll{margin-top:20px}.s1-scroll::-webkit-scrollbar{display:none}
+.s1-h1{font-size:40px}.s1-cta{height:72px;font-size:21px}
+.s1-sheet{width:min(680px,calc(100% - 48px));border-radius:28px 28px 0 0;max-height:calc(100% - 40px)}
+.t-top{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:stretch}
+.t-doors{display:flex;flex-direction:column;gap:12px}
+.t-room{padding:28px}.t-clock{font-size:60px}
+.t-list{display:flex;flex-direction:column;gap:2px}.t-board{display:grid;grid-template-columns:400px minmax(0,1fr);grid-template-areas:"head head" "list graph" "foot foot";gap:16px;align-items:start}.t-tiles{display:none}
+.t-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.t-hero{padding:40px}
+@media (max-width:1099px){.s1-slot.wide{width:76px}.s1-scrim{display:block}
+.t-top{grid-template-columns:minmax(0,1fr)}.t-doors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.t-board{grid-template-columns:minmax(0,1fr);grid-template-areas:"graph" "head" "list" "foot"}.t-head{margin-top:16px}.t-list{display:none}.t-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+@media (max-width:640px){.s1-root{padding:12px;gap:0}.s1-slot,.s1-slot.wide{width:0}
+.s1-rail{bottom:auto;height:56px;padding:4px}.s1-rail.closed{width:56px!important;border-radius:28px!important}.s1-rail.open{height:calc(100vh - 24px);padding:14px}
+.s1-main{padding:0}.s1-top{padding-left:68px}.s1-pt{font-size:22px}.s1-fw{display:none}.s1-scroll{margin-top:16px}
+.s1-h1{font-size:30px}.s1-cta{height:64px;font-size:19px}.s1-sheet{width:100%;border-radius:24px 24px 0 0;max-height:calc(100% - 24px)}
+.t-doors{grid-template-columns:minmax(0,1fr)}.t-room{padding:20px}.t-clock{font-size:52px}.t-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.t-two{grid-template-columns:minmax(0,1fr)}.t-hero{padding:24px}.t-setlabel{display:none}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="s1-root" style="height: 100vh; box-sizing: border-box; position: relative; display: flex; background: #f3f4f3; color: #192027; overflow: hidden; font-family: Inter, system-ui, sans-serif">
+
+<div class="s1-slot {{slotClass}}" style="flex: none; position: relative; z-index: 30; transition: width .3s cubic-bezier(.3,.9,.3,1)">
+<div class="s1-rail {{railClass}}" style="position: absolute; top: 0; left: 0; width: {{railW}}; box-sizing: border-box; background: #14181d; border-radius: 38px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 40px rgba(20,28,38,.18); transition: width .3s cubic-bezier(.3,.9,.3,1), height .3s cubic-bezier(.3,.9,.3,1), padding .3s">
+<button onClick="{{toggleRail}}" aria-label="Open or close the menu" aria-expanded="{{railExpanded}}" style="height: 48px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #eef1f4; margin-bottom: 22px; transition: transform .15s">
+<span style="width: 48px; height: 48px; flex: none; border-radius: 16px; background: #eef1f4; color: #14181d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px">s1</span>
+<span style="white-space: nowrap; font-weight: 600; font-size: 16px; opacity: {{labelOpacity}}; transition: opacity .2s">step1tasks</span>
+</button>
+<nav aria-label="Main menu" style="position: relative; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 48px; border-radius: 24px; background: #c6d9e7; transform: {{hiY}}; transition: transform .36s cubic-bezier(.3,1.35,.5,1)"></div>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div role="group" aria-label="{{sec.title}}" style="display: flex; flex-direction: column; gap: 4px; margin-top: {{sec.gapTop}}">
+<div style="position: relative; height: 28px; flex: none">
+<span style="position: absolute; left: 12px; top: 8px; white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; color: #8f99a3; opacity: {{labelOpacity}}; transition: opacity .2s">{{sec.title}}</span>
+<span aria-hidden="true" style="position: absolute; left: 10px; top: 14px; width: 28px; height: 1px; background: #3a434d; opacity: {{sec.lineOpacity}}; transition: opacity .2s"></span>
+</div>
+<sc-for list="{{sec.items}}" as="item" hint-placeholder-count="3">
+<button onClick="{{item.pick}}" aria-label="{{item.label}}" aria-current="{{item.current}}" style="position: relative; height: 48px; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: {{item.color}}; transition: color .2s, transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{item.d}}"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">{{item.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</nav>
+<button onClick="{{pickSettings}}" aria-label="Settings" style="margin-top: auto; height: 48px; flex: none; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #c3cad2; transition: transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" style="flex: none"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">Settings</span>
+</button>
+</div>
+</div>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+<button class="s1-scrim" onClick="{{closeRail}}" aria-label="Close the menu" style="position: absolute; inset: 0; z-index: 25; padding: 0; border: 0; background: rgba(20,24,29,.18); transform: none"></button>
+</sc-if>
+
+<div class="s1-main" style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div class="s1-top" style="display: flex; align-items: center; gap: 20px; height: 56px; flex: none">
+<div class="s1-pt" style="flex: 1; min-width: 0; font-weight: 700; letter-spacing: -.02em; white-space: nowrap">Team</div>
+<div role="timer" aria-label="Focus timer" style="flex: none; height: 56px; box-sizing: border-box; padding: 0 6px 0 20px; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 28px; box-shadow: 0 6px 18px rgba(20,28,38,.06)">
+<span class="s1-fw" style="font-size: 13px; font-weight: 600; color: #555e68">Focus</span>
+<span style="font-size: 22px; font-weight: 600; color: #192027; font-variant-numeric: tabular-nums; min-width: 64px">{{timeText}}</span>
+<button onClick="{{toggleTimer}}" aria-label="{{timerLabel}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #192027; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<sc-if value="{{running}}" hint-placeholder-val="{{false}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6v12M15 6v12"></path></svg>
+</sc-if>
+<sc-if value="{{paused}}" hint-placeholder-val="{{true}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z"></path></svg>
+</sc-if>
+</button>
+</div>
+</div>
+
+<div class="s1-scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 24px 64px; margin-left: -24px; margin-right: -24px">
+
+<sc-if value="{{isTeam}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 20px; animation: s1in .4s cubic-bezier(.3,.9,.3,1)">
+
+<div style="display: flex; align-items: center; gap: 16px">
+<div style="flex: 1; min-width: 0">
+<h1 style="margin: 0; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{teamName}}</h1>
+<div style="font-size: 14px; color: #555e68; margin-top: 4px">{{teamLine}}</div>
+</div>
+<button onClick="{{openSettings}}" aria-label="Team settings" style="flex: none; height: 48px; padding: 0 18px 0 14px; border-radius: 24px; border: 1px solid #d5dadd; background: rgba(255,255,255,.82); color: #192027; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: transform .15s">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"></path></svg><span class="t-setlabel">Team settings</span>
+</button>
+</div>
+
+<div class="t-top">
+<section class="t-room" aria-labelledby="room-title" style="position: relative; box-sizing: border-box; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 24px; box-shadow: 0 14px 40px rgba(20,28,38,.07); display: flex; flex-direction: column; gap: 18px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 12px">
+<h2 id="room-title" style="margin: 0; min-width: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{roomTitle}}</h2>
+<span style="flex: none; height: 28px; padding: 0 12px; border-radius: 14px; background: {{statusBg}}; color: {{statusFg}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap">{{statusText}}</span>
+<div style="margin-left: auto; position: relative; flex: none">
+<button onClick="{{toggleMenu}}" aria-label="Room options" aria-haspopup="menu" aria-expanded="{{menuExpanded}}" style="width: 44px; height: 44px; padding: 0; border: 1px solid #d5dadd; border-radius: 22px; background: #ffffff; color: #192027; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5.5 12h.01M12 12h.01M18.5 12h.01"></path></svg>
+</button>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+<div role="menu" aria-label="Room options" style="position: absolute; right: 0; top: 52px; z-index: 22; width: 264px; box-sizing: border-box; padding: 6px; border-radius: 20px; background: #ffffff; border: 1px solid #e3e7e9; box-shadow: 0 18px 44px rgba(20,28,38,.16); display: flex; flex-direction: column; animation: s1in .2s cubic-bezier(.3,.9,.3,1)">
+<sc-for list="{{menuItems}}" as="mi" hint-placeholder-count="3">
+<button role="menuitem" onClick="{{mi.pick}}" disabled="{{mi.dis}}" class="t-row" style="min-height: 48px; padding: 8px 14px; border: 0; border-radius: 14px; background: none; text-align: left; color: {{mi.fg}}; opacity: {{mi.op}}; display: flex; flex-direction: column; justify-content: center; gap: 2px">
+<span style="font-size: 15px; font-weight: 600">{{mi.label}}</span>
+<sc-if value="{{mi.hasHint}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: #555e68">{{mi.hint}}</span></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 24px">
+<p role="timer" aria-label="{{clockAria}}" style="margin: 0; display: flex; align-items: baseline; gap: 10px">
+<span class="t-clock" style="font-weight: 600; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums">{{clock}}</span>
+<span style="font-size: 16px; color: #555e68">{{clockOf}}</span>
+</p>
+<div style="display: flex; align-items: center; gap: 10px; min-width: 0">
+<sc-if value="{{hasSeats}}" hint-placeholder-val="{{true}}">
+<span aria-hidden="true" style="display: flex; flex: none">
+<sc-for list="{{seats}}" as="s" hint-placeholder-count="3">
+<span style="width: 36px; height: 36px; margin-left: {{s.ml}}; box-sizing: border-box; border-radius: 18px; border: 2px solid #ffffff; background: {{s.tint}}; color: {{s.fg}}; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{s.init}}</span>
+</sc-for>
+</span>
+</sc-if>
+<span style="font-size: 15px; color: #39434c">{{presence}}</span>
+</div>
+</div>
+
+<p aria-live="polite" style="margin: 0; font-size: 15px; line-height: 1.5; color: #555e68">{{guidance}}</p>
+
+<sc-if value="{{noRoom}}" hint-placeholder-val="{{false}}">
+<div role="radiogroup" aria-label="Room length" style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{lengths}}" as="l" hint-placeholder-count="3">
+<button role="radio" aria-checked="{{l.on}}" onClick="{{l.pick}}" style="height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid {{l.bd}}; background: {{l.bg}}; color: {{l.fg}}; font-size: 15px; font-weight: 600; transition: background .2s, color .2s, border-color .2s">{{l.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<sc-if value="{{hasPrimary}}" hint-placeholder-val="{{true}}">
+<button onClick="{{primary}}" style="flex: 1 1 240px; max-width: 440px; height: 64px; border: 0; border-radius: 20px; background: #192027; color: #ffffff; font-size: 18px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform .15s">
+<sc-if value="{{primaryPause}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6v12M15 6v12"></path></svg></sc-if>
+<sc-if value="{{primaryPlay}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z"></path></svg></sc-if>
+<span>{{primaryLabel}}</span>
+</button>
+</sc-if>
+<sc-if value="{{joined}}" hint-placeholder-val="{{false}}">
+<button onClick="{{leaveRoom}}" style="height: 56px; padding: 0 22px; border: 1px solid #c9cfd2; border-radius: 16px; background: rgba(255,255,255,.82); color: #192027; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: transform .15s">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3M10 8l-4 4 4 4M6 12h10"></path></svg>Leave room</button>
+</sc-if>
+</div>
+
+<sc-if value="{{joined}}" hint-placeholder-val="{{false}}">
+<label style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #555e68">What are you working on? Your team sees this.</span>
+<input value="{{myTask}}" onChange="{{onMyTask}}" maxlength="160" placeholder="Continue my plan" style="height: 52px; box-sizing: border-box; padding: 0 18px; border-radius: 16px; border: 1px solid #d5dadd; background: #ffffff; font-family: inherit; font-size: 16px; color: #192027">
+</label>
+</sc-if>
+
+<p style="margin: 0; padding-top: 16px; border-top: 1px solid #e1e5e6; display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.45; color: #555e68">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#314d62" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><path d="M5 5h14v10H9l-4 4z"></path></svg>
+<span>Today on the board: {{boardMsg}}</span>
+</p>
+</section>
+
+<div class="t-doors">
+<button onClick="{{openPartner}}" style="flex: 1; min-height: 112px; box-sizing: border-box; padding: 20px; border-radius: 24px; border: 1px solid #ffffff; background: rgba(255,255,255,.82); box-shadow: 0 10px 30px rgba(20,28,38,.06); color: #192027; text-align: left; display: flex; align-items: center; gap: 16px; transition: transform .15s">
+<span style="width: 48px; height: 48px; flex: none; border-radius: 24px; background: #192027; color: #ffffff; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2.5 19c0-2.8 2.4-4.5 5.5-4.5 1.6 0 3 .4 4 1.2 1-.8 2.4-1.2 4-1.2 3.1 0 5.5 1.7 5.5 4.5"></path></svg>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 17px; font-weight: 700">Find a study partner</span>
+<span style="font-size: 14px; line-height: 1.4; color: #555e68">{{partnerLine}}</span>
+<sc-if value="{{hasInvites}}" hint-placeholder-val="{{false}}"><span style="align-self: flex-start; margin-top: 4px; height: 26px; padding: 0 10px; border-radius: 13px; background: #314d62; color: #ffffff; font-size: 13px; font-weight: 600; display: flex; align-items: center">{{inviteBadge}}</span></sc-if>
+</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b747d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+<button onClick="{{openInvite}}" style="flex: 1; min-height: 112px; box-sizing: border-box; padding: 20px; border-radius: 24px; border: 1px solid #ffffff; background: rgba(255,255,255,.82); box-shadow: 0 10px 30px rgba(20,28,38,.06); color: #192027; text-align: left; display: flex; align-items: center; gap: 16px; transition: transform .15s">
+<span style="width: 48px; height: 48px; flex: none; border-radius: 24px; background: #e2ebf2; color: #314d62; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M19 8v6M16 11h6"></path></svg>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 17px; font-weight: 700">Add a member</span>
+<span style="font-size: 14px; line-height: 1.4; color: #555e68">{{addLine}}</span>
+</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b747d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</div>
+</div>
+
+<section aria-label="This week and your progress" class="t-board" style="margin-top: 12px">
+<div class="t-head" style="grid-area: head; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px">
+<h2 id="week-title" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em">This week</h2>
+<div style="font-size: 15px; color: #555e68; font-variant-numeric: tabular-nums">{{weekSummary}}</div>
+</div>
+
+<div class="t-list" style="grid-area: list; box-sizing: border-box; padding: 6px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 24px; box-shadow: 0 10px 30px rgba(20,28,38,.06);">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<button onClick="{{r.pick}}" aria-label="{{r.aria}}" class="t-row" style="width: 100%; box-sizing: border-box; padding: 12px 14px 12px 10px; border: 0; border-radius: 18px; background: transparent; color: #192027; text-align: left; display: flex; align-items: center; gap: 12px">
+<span style="width: 18px; flex: none; text-align: right; font-size: 14px; font-weight: 600; color: #555e68; font-variant-numeric: tabular-nums">{{r.rank}}</span>
+<span style="position: relative; width: 40px; height: 40px; flex: none; border-radius: 20px; background: {{r.tint}}; color: {{r.fg}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{r.init}}<span aria-hidden="true" style="position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 7px; border: {{r.dotBd}}; background: {{r.dot}}"></span></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+<span style="font-size: 13px; color: #555e68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.status}}</span>
+<span aria-hidden="true" style="height: 4px; border-radius: 2px; background: #dfe3e3; margin-top: 5px"><span style="display: block; height: 4px; border-radius: 2px; background: #314d62; width: {{r.pct}}; transition: width .5s cubic-bezier(.3,.9,.3,1)"></span></span>
+</span>
+<span style="flex: none; min-width: 56px; text-align: right; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums">{{r.time}}</span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b747d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</sc-for>
+</div>
+
+<div class="t-tiles" style="grid-area: list">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<button onClick="{{r.pick}}" aria-label="{{r.aria}}" style="min-height: 140px; box-sizing: border-box; padding: 16px; border-radius: 20px; border: 1px solid #ffffff; background: rgba(255,255,255,.82); box-shadow: 0 6px 18px rgba(20,28,38,.05); color: #192027; text-align: left; display: flex; flex-direction: column; gap: 8px; transition: transform .15s">
+<span style="display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%">
+<span style="position: relative; width: 44px; height: 44px; flex: none; border-radius: 22px; background: {{r.tint}}; color: {{r.fg}}; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{r.init}}<span aria-hidden="true" style="position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 7px; border: {{r.dotBd}}; background: {{r.dot}}"></span></span>
+<span style="font-size: 14px; font-weight: 600; color: #555e68; font-variant-numeric: tabular-nums">{{r.rankWord}}</span>
+</span>
+<span style="font-size: 16px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; width: 100%">{{r.name}}</span>
+<span style="font-size: 13px; line-height: 1.35; color: #555e68; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.status}}</span>
+<span style="margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums">{{r.time}}</span>
+<span aria-hidden="true" style="height: 4px; border-radius: 2px; background: #dfe3e3"><span style="display: block; height: 4px; border-radius: 2px; background: #314d62; width: {{r.pct}}"></span></span>
+</span>
+</button>
+</sc-for>
+</div>
+
+<section aria-labelledby="prog-title" style="grid-area: graph; box-sizing: border-box; padding: 22px 24px 20px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 24px; box-shadow: 0 10px 30px rgba(20,28,38,.06); display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<div style="display: flex; align-items: flex-start; gap: 12px">
+<div style="flex: 1; min-width: 0">
+<h2 id="prog-title" style="margin: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em">{{gTitle}}</h2>
+<p style="margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: #555e68">{{gSub}}</p>
+</div>
+<sc-if value="{{gCanTable}}" hint-placeholder-val="{{true}}">
+<button onClick="{{toggleTable}}" aria-pressed="{{gTablePressed}}" style="flex: none; height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid #d5dadd; background: #ffffff; color: #192027; font-size: 14px; font-weight: 600">{{gTableLabel}}</button>
+</sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px">
+<div role="tablist" aria-label="What the graph shows" style="display: flex; gap: 2px; padding: 4px; background: #e4e8ea; border-radius: 24px">
+<sc-for list="{{gTabs}}" as="t" hint-placeholder-count="3">
+<button role="tab" aria-selected="{{t.sel}}" onClick="{{t.pick}}" style="height: 40px; padding: 0 16px; border: 0; border-radius: 20px; background: {{t.bg}}; color: {{t.fg}}; box-shadow: {{t.sh}}; font-size: 14px; font-weight: 600; transition: background .2s, color .2s">{{t.label}}</button>
+</sc-for>
+</div>
+<div role="group" aria-label="Compare with" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px">
+<span style="font-size: 13px; color: #555e68; margin-right: 2px">Compare with</span>
+<sc-for list="{{cmpOpts}}" as="c" hint-placeholder-count="2">
+<button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" disabled="{{c.dis}}" title="{{c.hint}}" style="height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; opacity: {{c.op}}; font-size: 14px; font-weight: 600; transition: background .2s, color .2s">{{c.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; min-height: 22px">
+<div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: #39434c">
+<sc-for list="{{legend}}" as="k" hint-placeholder-count="2">
+<span style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: {{k.w}}; height: {{k.h}}; border-radius: {{k.r}}; background: {{k.c}}"></span>{{k.label}}</span>
+</sc-for>
+</div>
+<div aria-live="polite" style="font-size: 14px; font-weight: 600; color: #192027; font-variant-numeric: tabular-nums">{{readout}}</div>
+</div>
+
+<sc-if value="{{showHours}}" hint-placeholder-val="{{true}}">
+<div style="position: relative; height: 196px; margin-left: 40px">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 168px">
+<sc-for list="{{hTicks}}" as="t" hint-placeholder-count="4">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: {{t.b}}; height: 1px; background: #e6e9ea"></div>
+<span aria-hidden="true" style="position: absolute; left: -40px; width: 32px; bottom: {{t.b}}; transform: translateY(50%); text-align: right; font-size: 12px; color: #555e68; font-variant-numeric: tabular-nums">{{t.label}}</span>
+</sc-for>
+<div style="position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{hCols}}" as="c" hint-placeholder-count="7">
+<button onClick="{{c.pick}}" onPointerEnter="{{c.pick}}" onFocus="{{c.pick}}" aria-label="{{c.aria}}" disabled="{{c.future}}" style="height: 100%; padding: 0; border: 0; border-radius: 12px 12px 0 0; background: {{c.bg}}; display: flex; align-items: flex-end; justify-content: center; gap: 2px; transform: none">
+<span style="width: 14px; height: {{c.meH}}; border-radius: 4px 4px 0 0; background: #2f6ea3; transition: height .4s cubic-bezier(.2,.8,.2,1)"></span>
+<span style="width: 14px; height: {{c.cmpH}}; border-radius: 4px 4px 0 0; background: #8a95a0; transition: height .4s cubic-bezier(.2,.8,.2,1)"></span>
+</button>
+</sc-for>
+</div>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 22px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{hCols}}" as="c" hint-placeholder-count="7">
+<span style="text-align: center; font-size: 12px; font-weight: {{c.lw}}; color: {{c.lc}}">{{c.day}}</span>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showScores}}" hint-placeholder-val="{{false}}">
+<div style="position: relative; height: 196px; margin-left: 40px; margin-right: 10px">
+<div style="position: absolute; left: 0; right: 0; top: 6px; height: 162px">
+<sc-for list="{{sTicks}}" as="t" hint-placeholder-count="5">
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{t.t}}; height: 1px; background: #e6e9ea"></div>
+<span aria-hidden="true" style="position: absolute; left: -40px; width: 32px; top: {{t.t}}; transform: translateY(-50%); text-align: right; font-size: 12px; color: #555e68; font-variant-numeric: tabular-nums">{{t.label}}</span>
+</sc-for>
+<div aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{sx}}; width: 1px; background: #b8c0c6"></div>
+<svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible">
+<path d="{{cmpPath}}" fill="none" stroke="#8a95a0" stroke-width="2" stroke-opacity="{{cmpLineOp}}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"></path>
+<path d="{{mePath}}" fill="none" stroke="#2f6ea3" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"></path>
+</svg>
+<sc-for list="{{sDots}}" as="d" hint-placeholder-count="2">
+<span aria-hidden="true" style="position: absolute; left: {{d.x}}; top: {{d.y}}; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 5px; background: {{d.c}}; box-shadow: 0 0 0 2px #ffffff"></span>
+</sc-for>
+<sc-for list="{{sHits}}" as="h" hint-placeholder-count="6">
+<button onClick="{{h.pick}}" onPointerEnter="{{h.pick}}" onFocus="{{h.pick}}" aria-label="{{h.aria}}" style="position: absolute; top: 0; bottom: 0; left: {{h.left}}; width: {{h.w}}; padding: 0; border: 0; background: transparent; transform: none"></button>
+</sc-for>
+</div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 22px">
+<sc-for list="{{sLabels}}" as="l" hint-placeholder-count="6">
+<span style="position: absolute; left: {{l.x}}; transform: {{l.tx}}; white-space: nowrap; font-size: 12px; font-weight: {{l.lw}}; color: {{l.lc}}">{{l.label}}</span>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showStreak}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 28px">
+<div>
+<div style="font-size: 48px; line-height: 1; font-weight: 600; letter-spacing: -.02em">{{streakMe}}</div>
+<div style="font-size: 14px; color: #555e68; margin-top: 6px">days in a row for you · your best is {{bestMe}}</div>
+</div>
+<div style="font-size: 15px; line-height: 1.45; color: #39434c; padding-bottom: 2px">{{streakCmp}}</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{strip}}" as="s" hint-placeholder-count="2">
+<div role="img" aria-label="{{s.aria}}" style="display: grid; grid-template-columns: 52px repeat(14, minmax(0, 1fr)); gap: 3px; align-items: center">
+<span style="font-size: 13px; color: #555e68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.who}}</span>
+<sc-for list="{{s.cells}}" as="c" hint-placeholder-count="14"><span style="height: 18px; border-radius: 4px; background: {{c}}"></span></sc-for>
+</div>
+</sc-for>
+<div aria-hidden="true" style="display: flex; justify-content: space-between; margin-left: 55px; font-size: 12px; color: #555e68"><span>Sat 5 Dec</span><span>Today</span></div>
+</div>
+<div style="display: flex; flex-direction: column; border-top: 1px solid #e6e9ea">
+<sc-for list="{{achv}}" as="a" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: {{a.line}}">
+<span aria-hidden="true" style="width: 26px; height: 26px; flex: none; box-sizing: border-box; border-radius: 13px; border: 1.8px solid {{a.bd}}; background: {{a.bg}}; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{a.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; font-weight: 600">{{a.name}}</span>
+<span style="font-size: 13px; color: #555e68">{{a.sub}}</span>
+<sc-if value="{{a.locked}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="height: 4px; border-radius: 2px; background: #dfe3e3; margin-top: 3px; max-width: 240px"><span style="display: block; height: 4px; border-radius: 2px; background: #314d62; width: {{a.pct}}"></span></span></sc-if>
+</span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{showTable}}" hint-placeholder-val="{{false}}">
+<div role="table" aria-label="{{gTitle}}" style="display: flex; flex-direction: column; font-size: 14px; font-variant-numeric: tabular-nums">
+<div role="row" style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 120px; gap: 8px; padding: 8px 4px; border-bottom: 1px solid #e6e9ea; color: #555e68; font-weight: 600"><span role="columnheader">{{tHead0}}</span><span role="columnheader" style="text-align: right">You</span><span role="columnheader" style="text-align: right">{{tHead2}}</span></div>
+<sc-for list="{{tRows}}" as="r" hint-placeholder-count="6">
+<div role="row" style="display: grid; grid-template-columns: minmax(0, 1fr) 90px 120px; gap: 8px; padding: 8px 4px; border-bottom: 1px solid #eef0f1"><span role="rowheader" style="font-weight: 500">{{r.a}}</span><span role="cell" style="text-align: right; font-weight: 600">{{r.b}}</span><span role="cell" style="text-align: right; color: #39434c">{{r.c}}</span></div>
+</sc-for>
+</div>
+</sc-if>
+<p style="margin: 0; font-size: 13px; color: #6b747d">{{gNote}}</p>
+</section>
+
+<p style="grid-area: foot; margin: 0; font-size: 14px; line-height: 1.5; color: #555e68">{{weekFoot}}</p>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{isStart}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 28px; animation: s1in .4s cubic-bezier(.3,.9,.3,1)">
+<section class="t-hero" aria-labelledby="start-title" style="box-sizing: border-box; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 24px; box-shadow: 0 14px 40px rgba(20,28,38,.07); display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 620px">
+<h1 id="start-title" class="s1-h1" style="margin: 0; line-height: 1.12; font-weight: 700; letter-spacing: -.02em; text-wrap: balance">Study with someone</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: #555e68">Pair up with up to two people, from a team or from anywhere. You each keep your own plan, and nothing starts until they say yes.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<span style="height: 32px; padding: 0 14px; border-radius: 16px; background: #eef1f2; display: flex; align-items: center; font-size: 14px; font-weight: 500">Up to 2 partners</span>
+<span style="height: 32px; padding: 0 14px; border-radius: 16px; background: #eef1f2; display: flex; align-items: center; font-size: 14px; font-weight: 500">Shared goals and sessions</span>
+<span style="height: 32px; padding: 0 14px; border-radius: 16px; background: #eef1f2; display: flex; align-items: center; font-size: 14px; font-weight: 500">Your plan stays yours</span>
+</div>
+<button class="s1-cta" onClick="{{openPartner}}" style="width: 100%; max-width: 520px; border: 0; border-radius: 20px; background: #192027; color: #ffffff; font-weight: 600; transition: transform .15s">Find a study partner</button>
+</section>
+
+<section aria-labelledby="team-or" style="display: flex; flex-direction: column; gap: 16px">
+<div>
+<h2 id="team-or" style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.01em">Or study with a team</h2>
+<p style="margin: 6px 0 0; font-size: 15px; line-height: 1.5; color: #555e68">A team gives you one shared clock for focus rooms, a weekly board of who studied, and people to study beside.</p>
+</div>
+<div class="t-two">
+<div style="box-sizing: border-box; padding: 24px; border-radius: 24px; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.9); display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">Join a team</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #555e68">Got an invite link? Just open it and the code fills in. Or type the code a teammate sent you.</p>
+<label style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #555e68">Team code</span>
+<input value="{{startCode}}" onChange="{{onStartCode}}" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="KX4T92" aria-invalid="{{codeInvalid}}" style="height: 52px; box-sizing: border-box; padding: 0 18px; border-radius: 16px; border: 1px solid #d5dadd; background: #ffffff; font-family: inherit; font-size: 18px; font-weight: 600; letter-spacing: .14em; color: #192027">
+</label>
+<button onClick="{{joinTeam}}" style="height: 56px; border-radius: 16px; border: 1.5px solid #192027; background: transparent; color: #192027; font-size: 16px; font-weight: 600; transition: transform .15s">Join team</button>
+<sc-if value="{{hasCodeErr}}" hint-placeholder-val="{{false}}"><p role="alert" style="margin: 0; font-size: 14px; color: #a3342c">{{codeErr}}</p></sc-if>
+</div>
+<div style="box-sizing: border-box; padding: 24px; border-radius: 24px; background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.9); display: flex; flex-direction: column; gap: 14px; min-width: 0">
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">Start a team</h3>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #555e68">Name it and you get a link and a short code to invite people.</p>
+<label style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #555e68">Team name</span>
+<input value="{{startName}}" onChange="{{onStartName}}" maxlength="60" placeholder="Night owls study circle" style="height: 52px; box-sizing: border-box; padding: 0 18px; border-radius: 16px; border: 1px solid #d5dadd; background: #ffffff; font-family: inherit; font-size: 16px; color: #192027">
+</label>
+<button onClick="{{createTeam}}" style="height: 56px; border-radius: 16px; border: 1.5px solid #192027; background: transparent; color: #192027; font-size: 16px; font-weight: 600; transition: transform .15s">Create team</button>
+<sc-if value="{{hasNameErr}}" hint-placeholder-val="{{false}}"><p role="alert" style="margin: 0; font-size: 14px; color: #a3342c">{{nameErr}}</p></sc-if>
+</div>
+</div>
+<p style="margin: 0; font-size: 14px; color: #555e68; display: flex; flex-wrap: wrap; align-items: center; gap: 4px">Have a plan file from a teammate?<button onClick="{{importPlan}}" style="height: 44px; padding: 0 6px; border: 0; background: none; color: #314d62; font-size: 14px; font-weight: 600">Import it</button></p>
+</section>
+</div>
+</sc-if>
+
+</div>
+</div>
+
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+<button aria-label="Close the room options" tabindex="-1" onClick="{{closeMenu}}" style="position: absolute; inset: 0; z-index: 20; padding: 0; border: 0; background: transparent; transform: none"></button>
+</sc-if>
+
+<button aria-label="Close" tabindex="-1" onClick="{{closeSheet}}" style="position: absolute; inset: 0; z-index: 50; padding: 0; border: 0; background: rgba(20,24,29,.32); opacity: {{scrimOp}}; pointer-events: {{scrimPe}}; transition: opacity .35s; transform: none"></button>
+
+<div class="s1-sheet" role="dialog" aria-modal="true" aria-label="{{shTitle}}" aria-hidden="{{sheetHidden}}" style="position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; z-index: 60; box-sizing: border-box; background: #f7f8f8; box-shadow: 0 -10px 50px rgba(20,28,38,.22); display: flex; flex-direction: column; overflow: hidden; transform: {{sheetY}}; visibility: {{sheetVis}}; transition: {{sheetTr}}">
+<div onPointerDown="{{grabDown}}" onPointerMove="{{grabMove}}" onPointerUp="{{grabUp}}" onPointerCancel="{{grabUp}}" style="flex: none; padding: 10px 20px 16px 28px; touch-action: none; cursor: grab">
+<div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: #c9cfd2; margin: 0 auto 12px"></div>
+<div style="display: flex; align-items: flex-start; gap: 12px">
+<div style="flex: 1; min-width: 0">
+<h2 style="margin: 0; font-size: 26px; line-height: 1.18; font-weight: 700; letter-spacing: -.02em; text-wrap: balance">{{shTitle}}</h2>
+<sc-if value="{{hasShLine}}" hint-placeholder-val="{{true}}"><p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #555e68">{{shLine}}</p></sc-if>
+</div>
+<button onClick="{{closeSheet}}" aria-label="Close" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #e4e8ea; color: #192027; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+</button>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 28px">
+
+<sc-if value="{{shPartner}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<div style="box-sizing: border-box; padding: 6px 8px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea">
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px 8px">
+<span style="flex: 1; font-size: 15px; font-weight: 700">Your partners</span>
+<span aria-hidden="true" style="display: flex; gap: 6px"><sc-for list="{{slots}}" as="sl" hint-placeholder-count="2"><span style="width: 12px; height: 12px; box-sizing: border-box; border-radius: 6px; border: 1.8px solid #314d62; background: {{sl.bg}}"></span></sc-for></span>
+<span style="font-size: 14px; color: #555e68; font-variant-numeric: tabular-nums">{{slotText}}</span>
+</div>
+<sc-if value="{{noPartners}}" hint-placeholder-val="{{false}}"><p style="margin: 0; padding: 6px 10px 14px; font-size: 14px; color: #555e68">No study partners yet. Pick one of the three ways below.</p></sc-if>
+<sc-for list="{{partnerRows}}" as="pr" hint-placeholder-count="2">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 10px; border-top: 1px solid #eceff0">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 20px; background: {{pr.tint}}; color: #192027; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{pr.init}}</span>
+<span style="flex: 1 1 160px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 600">{{pr.name}}</span>
+<span style="font-size: 13px; color: {{pr.stateFg}}">{{pr.state}}</span>
+</span>
+<span style="display: flex; gap: 8px; flex: none">
+<sc-for list="{{pr.btns}}" as="b" hint-placeholder-count="2">
+<button onClick="{{b.pick}}" disabled="{{b.dis}}" aria-label="{{b.aria}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid {{b.bd}}; background: {{b.bg}}; color: {{b.fg}}; opacity: {{b.op}}; font-size: 14px; font-weight: 600; transition: transform .15s">{{b.label}}</button>
+</sc-for>
+</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0 0 2px 4px; font-size: 17px; font-weight: 700">Add a partner</h3>
+<sc-if value="{{fullNote}}" hint-placeholder-val="{{false}}"><p style="margin: 0 0 4px 4px; font-size: 14px; line-height: 1.5; color: #555e68">Both partner slots are in use. An invitation keeps a slot until it is accepted or cancelled.</p></sc-if>
+<sc-for list="{{ways}}" as="w" hint-placeholder-count="3">
+<div style="box-sizing: border-box; border-radius: 22px; background: #ffffff; border: 1px solid {{w.bd}}; overflow: hidden; transition: border-color .2s">
+<button onClick="{{w.toggle}}" aria-expanded="{{w.expanded}}" class="t-row" style="width: 100%; min-height: 76px; box-sizing: border-box; padding: 14px 18px; border: 0; background: none; color: #192027; text-align: left; display: flex; align-items: center; gap: 14px">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 20px; background: #e2ebf2; color: #314d62; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{w.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 600">{{w.title}}</span>
+<span style="font-size: 13px; line-height: 1.4; color: #555e68">{{w.sub}}</span>
+</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b747d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none; transform: {{w.rot}}; transition: transform .25s"><path d="M6 9l6 6 6-6"></path></svg>
+</button>
+
+<sc-if value="{{w.showTeam}}" hint-placeholder-val="{{false}}">
+<div style="padding: 0 18px 16px; display: flex; flex-direction: column">
+<sc-if value="{{noMates}}" hint-placeholder-val="{{false}}"><p style="margin: 0; padding: 4px 0; font-size: 14px; line-height: 1.5; color: #555e68">{{noMatesText}}</p></sc-if>
+<sc-for list="{{mates}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid #eceff0">
+<span style="width: 36px; height: 36px; flex: none; border-radius: 18px; background: {{m.tint}}; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{m.init}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{m.name}}</span><span style="font-size: 13px; color: #555e68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.status}}</span></span>
+<button onClick="{{m.invite}}" disabled="{{fullDis}}" aria-label="Invite {{m.name}} as study partner" style="flex: none; height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #192027; color: #ffffff; opacity: {{fullOp}}; font-size: 14px; font-weight: 600; transition: transform .15s">Invite</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{w.showMatch}}" hint-placeholder-val="{{false}}">
+<div style="padding: 0 18px 18px; display: flex; flex-direction: column; gap: 16px">
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #555e68">Your name, exam, topic and study hours are shown only to students who also opt in. Every invitation needs their yes.</p>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 600; color: #555e68">Exam</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{exams}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 15px; font-weight: 500; transition: background .2s, color .2s">{{c.label}}</button></sc-for></div>
+</div>
+<label style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #555e68">What you are studying now</span>
+<input value="{{topic}}" onChange="{{onTopic}}" maxlength="80" placeholder="Endocrine" style="height: 52px; box-sizing: border-box; padding: 0 18px; border-radius: 16px; border: 1px solid #d5dadd; background: #ffffff; font-family: inherit; font-size: 16px; color: #192027">
+</label>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 600; color: #555e68">Usual study hours</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{hours}}" as="c" hint-placeholder-count="5"><button onClick="{{c.pick}}" aria-pressed="{{c.pressed}}" style="height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid {{c.bd}}; background: {{c.bg}}; color: {{c.fg}}; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; transition: background .2s, color .2s">{{c.label}}</button></sc-for></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<button onClick="{{saveMatch}}" disabled="{{noTopic}}" style="height: 52px; padding: 0 22px; border-radius: 16px; border: 0; background: #192027; color: #ffffff; opacity: {{topicOp}}; font-size: 15px; font-weight: 600; transition: transform .15s">{{matchCta}}</button>
+<sc-if value="{{matchOn}}" hint-placeholder-val="{{false}}"><button onClick="{{leaveMatch}}" style="height: 52px; padding: 0 12px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Leave matching</button></sc-if>
+</div>
+<sc-if value="{{matchOn}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; border-top: 1px solid #eceff0; padding-top: 12px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 4px">
+<span style="font-size: 15px; font-weight: 700">Suggested partners</span>
+<button onClick="{{refreshMatch}}" style="height: 44px; padding: 0 8px; border: 0; background: none; color: #314d62; font-size: 14px; font-weight: 600">Refresh</button>
+</div>
+<sc-if value="{{noSuggest}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-size: 14px; line-height: 1.5; color: #555e68">{{noSuggestText}}</p></sc-if>
+<sc-for list="{{suggest}}" as="m" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: {{m.line}}">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{m.name}}</span><span style="font-size: 14px; color: #192027">{{m.focus}}</span><span style="font-size: 13px; color: #555e68">{{m.meta}}</span></span>
+<button onClick="{{m.invite}}" disabled="{{fullDis}}" aria-label="Invite {{m.name}}" style="flex: none; height: 44px; padding: 0 18px; border-radius: 22px; border: 0; background: #192027; color: #ffffff; opacity: {{fullOp}}; font-size: 14px; font-weight: 600; transition: transform .15s">Invite</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{w.showLink}}" hint-placeholder-val="{{false}}">
+<div style="padding: 0 18px 18px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #555e68">They sign in and accept without joining your team. A link works once and expires after 7 days; a new link replaces your unused one.</p>
+<sc-if value="{{noLink}}" hint-placeholder-val="{{true}}">
+<button onClick="{{makeLink}}" disabled="{{fullDis}}" style="align-self: flex-start; height: 52px; padding: 0 22px; border-radius: 16px; border: 0; background: #192027; color: #ffffff; opacity: {{fullOp}}; font-size: 15px; font-weight: 600; transition: transform .15s">Create study partner link</button>
+</sc-if>
+<sc-if value="{{hasLink}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<input readonly value="{{link}}" aria-label="Study partner invitation link" dir="ltr" style="flex: 1 1 220px; min-width: 0; height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 1px solid #d5dadd; background: #f3f4f3; font-family: inherit; font-size: 14px; color: #39434c">
+<button onClick="{{copyPartnerLink}}" style="flex: none; height: 52px; padding: 0 22px; border-radius: 16px; border: 0; background: #192027; color: #ffffff; font-size: 15px; font-weight: 600; transition: transform .15s">Copy link</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{shInvite}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="box-sizing: border-box; padding: 22px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; font-weight: 600; color: #555e68">Team code</span>
+<span style="font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: .14em; font-variant-numeric: tabular-nums">{{teamCode}}</span>
+</div>
+<button onClick="{{copyCode}}" style="height: 52px; padding: 0 22px; border-radius: 16px; border: 1px solid #c9cfd2; background: #ffffff; color: #192027; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: transform .15s"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9h10v10H9zM5 15V5h10"></path></svg>Copy code</button>
+</div>
+<button onClick="{{copyInvite}}" style="height: 60px; border-radius: 18px; border: 0; background: #192027; color: #ffffff; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; transition: transform .15s"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>Copy invite link</button>
+<input readonly value="{{inviteLink}}" aria-label="Invite link" dir="ltr" style="height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 1px solid #e1e5e6; background: #f3f4f3; font-family: inherit; font-size: 14px; color: #39434c">
+<button onClick="{{shareInvite}}" style="height: 52px; border-radius: 16px; border: 1px solid #c9cfd2; background: #ffffff; color: #192027; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform .15s"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M8 8l4-4 4 4M5 13v6h14v-6"></path></svg>Share with another app</button>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #555e68">The link works whether they are signed in or not. It brings them to this page with the code filled in.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{shPerson}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; gap: 16px">
+<span style="position: relative; width: 64px; height: 64px; flex: none; border-radius: 32px; background: {{pd.tint}}; color: {{pd.fg}}; font-size: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{pd.init}}<span aria-hidden="true" style="position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; box-sizing: border-box; border-radius: 9px; border: {{pd.dotBd}}; background: {{pd.dot}}"></span></span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{pd.chips}}" as="c" hint-placeholder-count="1"><span style="height: 26px; padding: 0 10px; border-radius: 13px; background: #e2ebf2; color: #314d62; font-size: 13px; font-weight: 600; display: flex; align-items: center">{{c}}</span></sc-for></div>
+<div style="font-size: 15px; color: #555e68">{{pd.status}}</div>
+</div>
+</div>
+<sc-if value="{{pd.hasTask}}" hint-placeholder-val="{{true}}">
+<div style="padding: 16px 18px; border-radius: 18px; background: #ffffff; border: 1px solid #e6e9ea; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 600; color: #555e68">{{pd.workLabel}}</div>
+<div style="font-size: 17px; font-weight: 600; line-height: 1.35">{{pd.task}}</div>
+<div style="font-size: 14px; color: #555e68">{{pd.workSub}}</div>
+</div>
+</sc-if>
+<sc-if value="{{pd.hasNote}}" hint-placeholder-val="{{false}}">
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #39434c">{{pd.note}}</p>
+</sc-if>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{pd.actions}}" as="a" hint-placeholder-count="4">
+<button onClick="{{a.pick}}" disabled="{{a.dis}}" style="margin-top: {{a.mt}}; min-height: {{a.h}}; box-sizing: border-box; padding: 8px 18px; border-radius: 16px; border: 1px solid {{a.bd}}; background: {{a.bg}}; color: {{a.fg}}; opacity: {{a.op}}; text-align: left; display: flex; flex-direction: column; justify-content: center; gap: 2px; transition: transform .15s">
+<span style="font-size: 16px; font-weight: 600">{{a.label}}</span>
+<sc-if value="{{a.hasSub}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: {{a.subFg}}">{{a.sub}}</span></sc-if>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{shSettings}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0 0 0 4px; font-size: 15px; font-weight: 700; color: #39434c">How you study</h3>
+<div style="box-sizing: border-box; padding: 4px 8px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea">
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="2">
+<button onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" class="t-row" style="width: 100%; min-height: 60px; box-sizing: border-box; padding: 8px 10px; border: 0; border-top: {{m.line}}; background: none; color: #192027; text-align: left; display: flex; align-items: center; gap: 12px">
+<span style="width: 26px; height: 26px; flex: none; box-sizing: border-box; border-radius: 13px; border: 1.8px solid {{m.ckBd}}; background: {{m.ckBg}}; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: background .2s, border-color .2s"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{m.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+<span style="font-size: 16px; font-weight: 600">{{m.label}}</span>
+</button>
+</sc-for>
+</div>
+<p style="margin: 0 4px; font-size: 13px; line-height: 1.5; color: #555e68">Your choice updates Home, Current focus and Calendar. Later team edits never replace your own plan.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0 0 0 4px; font-size: 15px; font-weight: 700; color: #39434c">Team plan</h3>
+<div style="box-sizing: border-box; padding: 4px 8px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea">
+<p style="margin: 0; padding: 14px 10px; font-size: 14px; line-height: 1.5; color: #555e68">Each member follows their own plan. The room and the weekly board still work for everyone.</p>
+<sc-for list="{{planRows}}" as="p" hint-placeholder-count="5">
+<button onClick="{{p.pick}}" class="t-row" style="width: 100%; min-height: 56px; box-sizing: border-box; padding: 8px 10px; border: 0; border-top: 1px solid #eceff0; background: none; color: #192027; text-align: left; display: flex; align-items: center; gap: 12px">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{p.label}}</span><sc-if value="{{p.hasSub}}" hint-placeholder-val="{{false}}"><span style="font-size: 13px; color: #555e68">{{p.sub}}</span></sc-if></span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6b747d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0 0 0 4px; font-size: 15px; font-weight: 700; color: #39434c">Connection</h3>
+<div style="box-sizing: border-box; padding: 14px 18px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 10px; height: 10px; flex: none; border-radius: 5px; background: #4d7c5f"></span>
+<span style="flex: 1; font-size: 15px; font-weight: 500">{{syncText}}</span>
+<button onClick="{{refreshSync}}" style="height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid #d5dadd; background: #ffffff; color: #192027; font-size: 14px; font-weight: 600">Refresh</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding-top: 14px; border-top: 1px solid #eceff0">
+<label style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #555e68">Join another team</span>
+<input value="{{setCode}}" onChange="{{onSetCode}}" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Team code" style="height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 14px; border: 1px solid #d5dadd; background: #ffffff; font-family: inherit; font-size: 16px; font-weight: 600; letter-spacing: .12em; color: #192027">
+</label>
+<button onClick="{{joinAnother}}" disabled="{{noSetCode}}" style="height: 48px; padding: 0 20px; border-radius: 14px; border: 1.5px solid #192027; background: transparent; color: #192027; opacity: {{setCodeOp}}; font-size: 15px; font-weight: 600">Join</button>
+</div>
+<sc-if value="{{hasSetErr}}" hint-placeholder-val="{{false}}"><p role="alert" style="margin: 0; font-size: 14px; color: #a3342c">{{setErr}}</p></sc-if>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 10px; padding-top: 4px">
+<button onClick="{{askLeave}}" style="height: 52px; padding: 0 22px; border-radius: 16px; border: 1px solid #e6c9c6; background: #ffffff; color: #a3342c; font-size: 15px; font-weight: 600">Leave team</button>
+<sc-if value="{{iOwn}}" hint-placeholder-val="{{true}}"><button onClick="{{askDelete}}" style="height: 52px; padding: 0 22px; border-radius: 16px; border: 0; background: #a3342c; color: #ffffff; font-size: 15px; font-weight: 600">Delete team</button></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{shRoom}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<label style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; font-weight: 600; color: #555e68">Room name</span>
+<input value="{{draftName}}" onChange="{{onDraftName}}" maxlength="60" style="height: 52px; box-sizing: border-box; padding: 0 18px; border-radius: 16px; border: 1px solid #d5dadd; background: #ffffff; font-family: inherit; font-size: 16px; color: #192027">
+</label>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 600; color: #555e68">Length</div>
+<div role="radiogroup" aria-label="Room length" style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{draftLens}}" as="l" hint-placeholder-count="10"><button role="radio" aria-checked="{{l.on}}" onClick="{{l.pick}}" style="height: 44px; min-width: 64px; padding: 0 14px; border-radius: 22px; border: 1px solid {{l.bd}}; background: {{l.bg}}; color: {{l.fg}}; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums">{{l.label}}</button></sc-for></div>
+</div>
+<div style="display: flex; gap: 10px; justify-content: flex-end">
+<button onClick="{{closeSheet}}" style="height: 52px; padding: 0 20px; border: 0; border-radius: 16px; background: none; color: #314d62; font-size: 15px; font-weight: 600">Cancel</button>
+<button onClick="{{saveRoom}}" disabled="{{noDraftName}}" style="height: 52px; padding: 0 26px; border: 0; border-radius: 16px; background: #192027; color: #ffffff; opacity: {{draftOp}}; font-size: 15px; font-weight: 600">Save</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{shReplace}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="padding: 16px 18px; border-radius: 18px; background: #ffffff; border: 1px solid #e6e9ea; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 13px; font-weight: 600; color: #555e68">{{repKind}}</div>
+<div style="font-size: 18px; font-weight: 700; line-height: 1.3">{{repWhat}}</div>
+</div>
+<p style="margin: 0; font-size: 14px; line-height: 1.5; color: #555e68">This replaces your active plan and current task on Home and Current focus. Your finished work and resource choices stay. Their private calendar is not copied.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end">
+<button onClick="{{closeSheet}}" style="height: 56px; padding: 0 22px; border-radius: 16px; border: 1px solid #c9cfd2; background: #ffffff; color: #192027; font-size: 16px; font-weight: 600">Keep my plan</button>
+<button onClick="{{doReplace}}" disabled="{{cdOn}}" style="height: 56px; padding: 0 24px; border: 0; border-radius: 16px; background: #192027; color: #ffffff; opacity: {{cdOp}}; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; transition: opacity .2s">{{repCta}}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{shConfirm}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; padding-top: 4px">
+<button onClick="{{closeSheet}}" style="height: 56px; padding: 0 22px; border-radius: 16px; border: 1px solid #c9cfd2; background: #ffffff; color: #192027; font-size: 16px; font-weight: 600">Cancel</button>
+<button onClick="{{doConfirm}}" style="height: 56px; padding: 0 24px; border: 0; border-radius: 16px; background: {{cfBg}}; color: #ffffff; font-size: 16px; font-weight: 600">{{cfLabel}}</button>
+</div>
+</sc-if>
+
+</div>
+</div>
+
+<div role="status" aria-live="polite" style="position: absolute; left: 50%; bottom: 28px; z-index: 70; width: max-content; max-width: calc(100% - 48px); box-sizing: border-box; padding: 14px 22px; border-radius: 26px; background: #14181d; color: #eef1f4; font-size: 15px; font-weight: 500; text-align: center; box-shadow: 0 14px 34px rgba(20,28,38,.25); pointer-events: none; opacity: {{toastOp}}; transform: translateX(-50%) {{toastY}}; transition: opacity .25s, transform .35s cubic-bezier(.3,1.3,.5,1)">{{toastText}}</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startView":{"editor":"enum","options":["team","start"],"default":"team"},"startSheet":{"editor":"enum","options":["none","partner","invite","person","settings"],"default":"none"},"startPerson":{"editor":"enum","options":["sara","omar","me","lina","yousef","rania"],"default":"sara"},"startWay":{"editor":"enum","options":["team","match","link"],"default":"team"},"startGraph":{"editor":"enum","options":["hours","streak","scores"],"default":"hours"},"startCompare":{"editor":"enum","options":["team","sara"],"default":"team"},"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const view = props.startView === 'start' ? 'start' : 'team';
+const sheet = props.startSheet && props.startSheet !== 'none' ? props.startSheet : null;
+this.state = { open: false, left: 1500, running: false, toast: '', toastOn: false,
+view: view, fresh: false, teamName: 'Night owls study circle', code: 'KX4T92', owner: 'me', removed: [],
+sel: 'sara', sheet: sheet, sheetPerson: props.startPerson || 'sara', drag: false, dy: 0,
+room: 'running', joined: false, control: 'sara', host: 'sara', rleft: 1122, dur: 25, len: 25, roomName: 'Night owls room', myTask: 'Thyroid gland & disorders', menu: false,
+partners: [{ id: 'sara', name: 'Sara Haddad', status: 'accepted' }, { id: 'lina', name: 'Lina Saleh', status: 'incoming' }],
+way: props.startWay || (view === 'start' ? 'match' : 'team'), matchOn: false, exam: 'step1', topic: 'Endocrine', hours: 'flexible', link: '',
+mode: 'independent', confirm: null, rep: null, cd: 0, startName: '', startCode: '', codeErr: '', nameErr: '', setCode: '', setErr: '', synced: 'Synced to your account',
+draftName: '', draftMin: 25, graph: props.startGraph || 'hours', cmp: props.startCompare || 'team', gTable: false, hSel: 4, sSel: 5 };
+this.timer = null; this.tt = null; this.ct = null;
+this.rt = setInterval(() => this.tick(), 1000);
+}
+componentWillUnmount() { this.stopTimer(); clearInterval(this.rt); clearInterval(this.ct); clearTimeout(this.tt); }
+stopTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+toggleTimer() {
+if (this.state.running) { this.stopTimer(); this.setState({ running: false }); return; }
+if (this.state.left <= 0) this.setState({ left: 1500 });
+this.stopTimer();
+this.timer = setInterval(() => {
+const next = this.state.left - 1;
+if (next <= 0) { this.stopTimer(); this.setState({ left: 0, running: false }); }
+else this.setState({ left: next });
+}, 1000);
+this.setState({ running: true });
+}
+tick() {
+const st = this.state;
+if (st.view !== 'team' || st.room !== 'running') return;
+if (st.rleft <= 1) this.setState({ rleft: 0, room: 'done' });
+else this.setState({ rleft: st.rleft - 1 });
+}
+say(msg) {
+clearTimeout(this.tt);
+this.setState({ toast: msg, toastOn: true });
+this.tt = setTimeout(() => this.setState({ toastOn: false }), 2800);
+}
+narrow() { try { return window.matchMedia('(max-width: 1099px)').matches; } catch (e) { return false; } }
+openSheet(kind, extra) { this.setState(Object.assign({ sheet: kind, drag: false, dy: 0, menu: false }, extra || {})); }
+closeSheet() { clearInterval(this.ct); this.setState({ sheet: null, drag: false, dy: 0 }); }
+// Sheet drag: 1:1 tracking, rubber band upward, momentum projection decides close vs snap back (same as Library draft C).
+grabDown(e) { if (e.target.closest && e.target.closest('button')) return; e.currentTarget.setPointerCapture(e.pointerId); this.g = { y0: e.clientY, h: [{ y: e.clientY, t: e.timeStamp }] }; this.setState({ drag: true, dy: 0 }); }
+grabMove(e) {
+if (!this.g) return;
+let d = e.clientY - this.g.y0;
+if (d < 0) d = -(-d * 800 * .55) / (800 + .55 * -d);
+this.g.h.push({ y: e.clientY, t: e.timeStamp }); if (this.g.h.length > 5) this.g.h.shift();
+this.setState({ dy: d });
+}
+grabUp() {
+if (!this.g) return;
+const h = this.g.h, a = h[0], b = h[h.length - 1], v = b.t > a.t ? (b.y - a.y) / (b.t - a.t) * 1000 : 0;
+this.g = null;
+const projected = this.state.dy + v / 1000 * .998 / (1 - .998);
+if (projected > 220) this.closeSheet(); else this.setState({ drag: false, dy: 0 });
+}
+setPartner(id, name, status) {
+const rest = this.state.partners.filter(p => p.id !== id);
+this.setState({ partners: status ? rest.concat([{ id: id, name: name, status: status }]) : rest });
+}
+invite(id, name) {
+const st = this.state;
+const used = st.partners.filter(p => p.status !== 'incoming').length;
+if (used >= 2) { this.say('Both partner slots are in use.'); return; }
+this.setPartner(id, name, 'outgoing');
+this.say('Invitation sent. ' + name.split(' ')[0] + ' can accept it in their inbox.');
+}
+startReplace(id, kind) {
+clearInterval(this.ct);
+this.openSheet('replace', { rep: { id: id, kind: kind }, cd: 3 });
+this.ct = setInterval(() => { const n = this.state.cd - 1; if (n <= 0) { clearInterval(this.ct); this.setState({ cd: 0 }); } else this.setState({ cd: n }); }, 1000);
+}
+validCode(c) { return /^[A-Z0-9]{6,8}$/.test(c); }
+runConfirm() {
+const cf = this.state.confirm; if (!cf) return;
+const who = this.people().find(p => p.id === cf.id);
+const fn = who ? who.name.split(' ')[0] : '';
+if (cf.kind === 'leave' || cf.kind === 'delete') { this.setState({ sheet: null, view: 'start', fresh: false, way: 'match', confirm: null }); this.say(cf.kind === 'leave' ? 'You left the team.' : 'The team is deleted. Everyone keeps their own progress.'); return; }
+if (cf.kind === 'remove') { this.setState({ removed: this.state.removed.concat([cf.id]), sel: 'me', sheet: null, confirm: null }); this.say(fn + ' left the team.'); return; }
+if (cf.kind === 'owner') { this.setState({ owner: cf.id, sheet: null, confirm: null }); this.say(fn + ' now owns the team. You stay a member.'); return; }
+if (cf.kind === 'unpartner') { this.setState({ partners: this.state.partners.filter(p => p.id !== cf.id), sheet: cf.back || null, confirm: null }); this.say('Study partner removed.'); return; }
+if (cf.kind === 'closeRoom') { this.setState({ room: 'none', joined: false, sheet: null, confirm: null }); this.say('Room closed. Time already studied is kept.'); return; }
+}
+people() {
+const st = this.state;
+const inRoom = st.room !== 'none' && !st.fresh;
+const all = [
+{ id: 'sara', name: 'Sara Haddad', init: 'SH', tint: '#dbe5ec', status: inRoom ? 'room' : 'here', task: 'Murmurs, heart sounds & EKG basics', topic: 'Cardiovascular', min: 190 },
+{ id: 'omar', name: 'Omar Khalil', init: 'OK', tint: '#e6e0d6', status: inRoom ? 'room' : 'studying', task: 'Pressure, volume & cardiac curves', topic: 'Cardiovascular', min: 165 },
+{ id: 'me', name: 'You', init: 'You', tint: '#192027', fg: '#ffffff', status: st.joined ? 'room' : 'here', task: st.myTask.trim(), topic: 'Endocrine', min: 140, own: true },
+{ id: 'lina', name: 'Lina Saleh', init: 'LS', tint: '#dfe6dc', status: 'studying', task: 'Adrenal glands & disorders', topic: 'Endocrine', min: 95 },
+{ id: 'yousef', name: 'Yousef Nasser', init: 'YN', tint: '#e7dde3', status: 'away', seen: 'Seen 3 h ago', task: 'The endocrine pancreas & diabetes', topic: 'Endocrine', min: 40 },
+{ id: 'rania', name: 'Rania Odeh', init: 'RO', tint: '#e0e2ec', status: 'away', seen: 'Seen yesterday', task: '', topic: '', min: 0 }
+];
+return all.filter(p => st.fresh ? p.id === 'me' : st.removed.indexOf(p.id) < 0);
+}
+renderVals() {
+const st = this.state;
+const first = n => n.split(' ')[0];
+const ft = m => m <= 0 ? 'No time yet' : (m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60 ? (m % 60) + 'm' : '') : m + 'm').trim();
+const two = n => (n < 10 ? '0' : '') + n;
+const isTeam = st.view === 'team';
+const iOwn = st.owner === 'me';
+
+// shell (copied from the approved sample; only the active item is Team)
+const sectionData = [
+['STUDY', [
+['Home', 'M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z'],
+['Calendar', 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4'],
+['Flashcards', 'M8 4h10a1 1 0 0 1 1 1v11M5 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z'],
+['Questions', 'M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z']
+]],
+['BOOKS', [
+['FA Book', 'M12 6.5C10.5 5.3 8.3 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.3 0 5.5.8 7 2 1.5-1.2 3.7-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.3 0-5.5.8-7 2zM12 6.5v14'],
+['Bookshelf', 'M4 20h16M6 20V5h3v15M9 20V7h3v13M14.5 7.6l2.9-.8 3.1 12.4-2.9.8z']
+]],
+['PEOPLE', [
+['Team', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.6 3 5.2']
+]]
+];
+const active = 6;
+const HEAD = 28, ITEM = 48, GAP = 4, SEC_GAP = 10;
+let y = 0, idx = 0, activeY = 0;
+const sections = sectionData.map((sec, si) => {
+if (si > 0) y += SEC_GAP;
+y += HEAD + GAP;
+const items = sec[1].map((n, ii) => {
+const i = idx++;
+const offset = y;
+y += ITEM + (ii < sec[1].length - 1 ? GAP : 0);
+if (i === active) activeY = offset;
+return { label: n[0], d: n[1], current: i === active ? 'page' : 'false', color: i === active ? '#10151b' : '#c3cad2',
+pick: () => { if (i === active) { if (this.narrow()) this.setState({ open: false }); } else this.say(n[0] + ' is not part of this sample'); } };
+});
+return { title: sec[0], items: items, gapTop: si > 0 ? SEC_GAP + 'px' : '0px', lineOpacity: (!st.open && si > 0) ? 1 : 0 };
+});
+const mm = Math.floor(st.left / 60), ss = st.left % 60;
+
+// people and the weekly board
+const people = this.people();
+const top = Math.max(1, ...people.map(p => p.min));
+const ranked = people.slice().sort((a, b) => b.min - a.min);
+const pState = id => (st.partners.find(p => p.id === id) || {}).status || '';
+const statusOf = p => p.status === 'room' ? 'In ' + st.roomName : p.status === 'studying' ? 'Studying' : p.status === 'here' ? 'Here now' : p.seen;
+const lineOf = p => p.status === 'away' ? statusOf(p) + (p.topic ? ' · last studied ' + p.topic : '') : statusOf(p) + (p.task ? ' · ' + p.task : '');
+const dotOf = s => s === 'room' ? '#314d62' : s === 'studying' ? '#4d7c5f' : s === 'here' ? '#8fb0c4' : '#e4e8ea';
+const ord = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+let r = 0;
+const rows = ranked.map(p => {
+if (p.min > 0) r++;
+return { id: p.id, name: p.own ? 'You' : p.name, init: p.init, tint: p.tint, fg: p.fg || '#192027', dot: dotOf(p.status), dotBd: p.status === 'away' ? '2px solid #ffffff' : '2px solid #ffffff',
+status: lineOf(p), time: ft(p.min), pct: Math.max(p.min ? 3 : 0, Math.round(p.min / top * 100)) + '%', rank: p.min > 0 ? r : '', rankWord: p.min > 0 ? ord(r) : '',
+aria: (p.own ? 'You' : p.name) + ', ' + ft(p.min) + ' this week. Open',
+pick: () => this.openSheet('person', { sheetPerson: p.id }) };
+});
+const weekMin = people.reduce((a, p) => a + p.min, 0);
+const quiet = people.filter(p => p.min === 0).length;
+
+// one person, for the side pane (wide) or the sheet (tall)
+const pid = st.sheetPerson;
+const pp = people.find(p => p.id === pid) || people[0];
+const ps = pState(pp.id);
+const usedSlots = st.partners.filter(p => p.status !== 'incoming').length;
+const full = usedSlots >= 2;
+const btn = (kind, label, sub, pick, dis, mt) => {
+const k = { dark: ['#192027', '#192027', '#ffffff', '#c3cad2'], outline: ['#ffffff', '#d5dadd', '#192027', '#555e68'], quiet: ['transparent', 'transparent', '#314d62', '#555e68'], danger: ['transparent', '#e6c9c6', '#a3342c', '#a3342c'] }[kind];
+return { label: label, sub: sub || '', hasSub: !!sub, pick: pick, dis: !!dis, op: dis ? 0.45 : 1, bg: k[0], bd: k[1], fg: k[2], subFg: k[3], mt: mt ? '10px' : '0px', h: kind === 'quiet' ? '48px' : '60px' };
+};
+const pdActions = [];
+const pf = first(pp.name);
+if (pp.own) {
+pdActions.push(btn('outline', 'Open my own timer', 'Study alone on the Home timer', () => this.say('Opens your own timer on Home')));
+pdActions.push(btn('outline', 'Change how you study', st.mode === 'shared' ? 'Now: following the team schedule' : 'Now: following my own study plan', () => this.openSheet('settings')));
+} else {
+if (ps === 'incoming') {
+pdActions.push(btn('dark', 'Accept ' + pf + ' as study partner', full ? 'Both partner slots are in use' : 'You each keep your own plan', () => { this.setPartner(pp.id, pp.name, 'accepted'); this.say('Study partner added.'); }, full));
+pdActions.push(btn('quiet', 'Decline', '', () => { this.setPartner(pp.id, pp.name, null); this.say('Invitation declined.'); }));
+} else if (ps === 'accepted') {
+pdActions.push(btn('dark', 'Open our shared space', 'Goals, sessions and notes for you two', () => this.say('Opens your shared space with ' + pf)));
+} else if (ps === 'outgoing') {
+pdActions.push(btn('quiet', 'Cancel invitation', '', () => { this.setPartner(pp.id, pp.name, null); this.say('Invitation cancelled.'); }));
+} else {
+pdActions.push(btn('dark', 'Invite as study partner', full ? 'Both partner slots are in use' : 'Arrives in their inbox. They choose.', () => this.invite(pp.id, pp.name), full));
+}
+pdActions.push(btn('outline', 'Study the same task', pp.task ? pp.task : 'Nothing shared yet', () => this.startReplace(pp.id, 'task'), !pp.task, true));
+pdActions.push(btn('outline', 'Study the same topic', pp.task ? pp.topic : 'Nothing shared yet', () => this.startReplace(pp.id, 'topic'), !pp.task));
+if (ps === 'accepted') pdActions.push(btn('quiet', 'Stop being study partners', '', () => this.openSheet('confirm', { confirm: { kind: 'unpartner', id: pp.id } })));
+if (iOwn) {
+pdActions.push(btn('quiet', 'Make ' + pf + ' the owner', 'You stay in the team as a member', () => this.openSheet('confirm', { confirm: { kind: 'owner', id: pp.id } }), false, true));
+pdActions.push(btn('danger', 'Remove from team', '', () => this.openSheet('confirm', { confirm: { kind: 'remove', id: pp.id } })));
+}
+}
+const chips = [];
+if (pp.own) chips.push('You');
+if (st.owner === pp.id) chips.push('Owner');
+if (ps === 'accepted') chips.push('Study partner');
+const rankN = ranked.filter(p => p.min > 0).findIndex(p => p.id === pp.id) + 1;
+const pd = { name: pp.own ? 'You' : pp.name, init: pp.init, tint: pp.tint, fg: pp.fg || '#192027', dot: dotOf(pp.status), dotBd: '2.5px solid #ffffff',
+chips: chips, status: statusOf(pp), hasTask: !!pp.task, task: pp.task,
+workLabel: pp.status === 'away' ? 'Last working on' : 'Working on',
+workSub: pp.topic + ' · ' + ft(pp.min) + ' this week' + (rankN ? ', ' + ord(rankN) + ' on the board' : ''),
+note: ps === 'accepted' ? 'Your study partner. You each keep your own plan.' : ps === 'incoming' ? pf + ' wants to be your study partner.' : ps === 'outgoing' ? 'Invitation sent. Waiting for ' + pf + '.' : (pp.own ? 'This is how your team sees you.' : ''),
+hasNote: !!ps || !!pp.own, actions: pdActions };
+
+// the room
+const others = (st.fresh ? [] : people.filter(p => p.status === 'room' && !p.own));
+const seatsP = (st.joined ? [people.find(p => p.own)] : []).concat(others).filter(Boolean);
+const noRoom = st.room === 'none';
+const ctrlMe = st.control === 'me';
+const controller = ctrlMe ? 'You' : 'Sara';
+const names = others.map(p => first(p.name));
+const joinN = a => a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const presence = noRoom ? 'No one is in the room yet.' : seatsP.length === 0 ? 'No one is in the room yet.' : st.joined ? (names.length ? 'You, ' + joinN(names) + ' are here.' : 'You are in the room.') : (names.length === 1 ? names[0] + ' is here.' : joinN(names) + ' are here.');
+const guidance = noRoom ? 'Start a room and everyone in the team can study along on one clock.'
+: st.room === 'done' ? 'This session is over. Start again to run another one together.'
+: !st.joined ? (seatsP.length ? 'Join to study along. The clock is the same for everyone.' : 'Join to study in this room.')
+: ctrlMe ? (st.room === 'running' ? 'You keep the time. Pausing pauses it for everyone.' : st.room === 'paused' ? 'Paused for everyone. Resume when the team is ready.' : 'You keep the time. Start when everyone is ready.')
+: controller + ' keeps the time.';
+const sMap = { none: ['No room open', '#eef1f2', '#555e68'], running: ['Running', '#192027', '#ffffff'], paused: ['Paused', '#e2ebf2', '#314d62'], ready: ['Ready', '#e2ebf2', '#314d62'], done: ['Finished', '#eef1f2', '#555e68'] }[st.room];
+let primaryLabel = '', primary = null, pPlay = false, pPause = false;
+if (noRoom) { primaryLabel = 'Start a room'; primary = () => this.setState({ room: 'running', joined: true, control: 'me', host: 'me', rleft: st.len * 60, dur: st.len, roomName: (st.fresh ? first(st.teamName) : 'Night owls') + ' room' }); }
+else if (st.room === 'done') { primaryLabel = 'Start again'; primary = () => this.setState({ room: 'running', joined: true, rleft: st.dur * 60 }); }
+else if (!st.joined) { primaryLabel = 'Join room'; primary = () => { this.setState({ joined: true }); this.say('You joined ' + st.roomName + '.'); }; }
+else if (ctrlMe) { pPause = st.room === 'running'; pPlay = !pPause; primaryLabel = st.room === 'running' ? 'Pause for everyone' : st.room === 'paused' ? 'Resume for everyone' : 'Start for everyone'; primary = () => this.setState({ room: st.room === 'running' ? 'paused' : 'running' }); }
+const host = st.host === 'me';
+const menuItems = [];
+const mi = (label, hint, pick, dis, danger) => ({ label: label, hint: hint || '', hasHint: !!hint, pick: () => { this.setState({ menu: false }); pick(); }, dis: !!dis, op: dis ? 0.5 : 1, fg: danger ? '#a3342c' : '#192027' });
+if (!noRoom && host) menuItems.push(mi('Room settings', st.room === 'running' ? 'Pause the room first' : 'Name and length', () => this.openSheet('room', { draftName: st.roomName, draftMin: st.dur }), st.room === 'running'));
+if (!noRoom && ctrlMe && st.room !== 'ready') menuItems.push(mi('Reset the clock', 'Back to ' + st.dur + ':00 for everyone', () => this.setState({ room: 'ready', rleft: st.dur * 60 })));
+if (!noRoom && st.joined && !ctrlMe) menuItems.push(mi('Take over the clock', 'Only when Sara has gone quiet', () => {}, true));
+menuItems.push(mi('Open my own timer', 'Study alone on the Home timer', () => this.say('Opens your own timer on Home')));
+if (!noRoom && host) menuItems.push(mi('Close room', '', () => this.openSheet('confirm', { confirm: { kind: 'closeRoom' } }), false, true));
+const shownLeft = noRoom ? st.len * 60 : st.rleft;
+const chipOn = on => ({ pressed: on ? 'true' : 'false', on: on ? 'true' : 'false', bg: on ? '#192027' : 'rgba(255,255,255,.75)', fg: on ? '#ffffff' : '#192027', bd: on ? '#192027' : '#d5dadd' });
+const lengths = [15, 25, 50].map(n => Object.assign({ label: n + ' min', pick: () => this.setState({ len: n }) }, chipOn(st.len === n)));
+const msgs = ['Small steps today. Stronger knowledge tomorrow.', 'One focused session brings you closer.', 'Your future patients are worth this effort.', 'Progress grows one question at a time.', 'Show up for yourself. We are here with you.', 'A little focus, a little courage, every day.', 'You do not have to know it all today.', 'Keep learning. Your hard work is adding up.', 'Together, we make the difficult days easier.', 'Take a breath. Begin with the next small step.', 'Consistency turns effort into confidence.', 'Today is another chance to move forward.'];
+const day = Math.floor(Date.now() / 86400000);
+
+// study partners
+const incoming = st.partners.filter(p => p.status === 'incoming');
+const accepted = st.partners.filter(p => p.status === 'accepted');
+const tints = { sara: '#dbe5ec', lina: '#dfe6dc', omar: '#e6e0d6', yousef: '#e7dde3', rania: '#e0e2ec' };
+const pb = (kind, label, aria, pick, dis) => ({ label: label, aria: aria, pick: pick, dis: !!dis, op: dis ? 0.45 : 1,
+bg: kind === 'dark' ? '#192027' : kind === 'outline' ? '#ffffff' : 'transparent', bd: kind === 'dark' ? '#192027' : kind === 'outline' ? '#d5dadd' : 'transparent', fg: kind === 'dark' ? '#ffffff' : kind === 'outline' ? '#192027' : '#314d62' });
+const order = { incoming: 0, accepted: 1, outgoing: 2 };
+const partnerRows = st.partners.slice().sort((a, b) => order[a.status] - order[b.status]).map(p => {
+const fnm = first(p.name);
+const btns = p.status === 'incoming' ? [pb('dark', 'Accept', 'Accept invitation from ' + p.name, () => { this.setPartner(p.id, p.name, 'accepted'); this.say('Study partner added.'); }, full), pb('quiet', 'Decline', 'Decline invitation from ' + p.name, () => { this.setPartner(p.id, p.name, null); this.say('Invitation declined.'); })]
+: p.status === 'accepted' ? [pb('outline', 'Shared space', 'Open shared space with ' + p.name, () => this.say('Opens your shared space with ' + fnm + ': goals, sessions and notes')), pb('quiet', 'Remove', 'Remove study partner ' + p.name, () => this.openSheet('confirm', { confirm: { kind: 'unpartner', id: p.id, back: 'partner', name: p.name } }))]
+: [pb('quiet', 'Cancel', 'Cancel invitation to ' + p.name, () => { this.setPartner(p.id, p.name, null); this.say('Invitation cancelled.'); })];
+return { name: p.name, init: p.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(), tint: tints[p.id] || '#e2ebf2',
+state: p.status === 'accepted' ? 'Study partner' : p.status === 'incoming' ? 'Wants to study with you' : 'Invitation sent, waiting for them', stateFg: p.status === 'incoming' ? '#314d62' : '#555e68', btns: btns };
+});
+const linked = id => st.partners.some(p => p.id === id);
+const mates = isTeam ? people.filter(p => !p.own && !linked(p.id)).map(p => ({ name: p.name, init: p.init, tint: p.tint, status: lineOf(p), invite: () => this.invite(p.id, p.name) })) : [];
+const wayDefs = [];
+if (isTeam) wayDefs.push(['team', 'Someone in your team', 'Pick a teammate. It arrives in their inbox.', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.6 3 5.2']);
+wayDefs.push(['match', 'A student on the same exam', 'Opt in and get matched by exam, topic and hours.', 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20']);
+wayDefs.push(['link', 'A friend outside the team', 'Send a one-time link by WhatsApp or anywhere.', 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1']);
+const ways = wayDefs.map(w => { const on = st.way === w[0]; return { title: w[1], sub: w[2], icon: w[3], expanded: on ? 'true' : 'false', rot: on ? 'rotate(180deg)' : 'none', bd: on ? '#c9d3da' : '#e6e9ea',
+showTeam: on && w[0] === 'team', showMatch: on && w[0] === 'match', showLink: on && w[0] === 'link', toggle: () => this.setState({ way: on ? '' : w[0] }) }; });
+const hourDefs = [['flexible', 'Flexible hours'], ['00-06', '00–06 UTC'], ['06-12', '06–12 UTC'], ['12-18', '12–18 UTC'], ['18-00', '18–00 UTC']];
+const hourName = Object.fromEntries(hourDefs.map(h => [h[0], h[0] === 'flexible' ? 'Flexible hours' : h[1].replace('–', ':00–').replace(' UTC', ':00 UTC')]));
+const pool = [{ id: 'hana', name: 'Hana M.', focus: 'Cardiovascular, murmurs and EKG', exam: 'step1', hours: '18-00' }, { id: 'tariq', name: 'Tariq S.', focus: 'Endocrine', exam: 'step1', hours: 'flexible' }, { id: 'maya', name: 'Maya K.', focus: 'Renal acid–base', exam: 'step1', hours: '12-18' }, { id: 'zaid', name: 'Zaid R.', focus: 'Pharmacology review', exam: 'step2', hours: '06-12' }];
+const suggestRaw = pool.filter(m => m.exam === st.exam && !linked(m.id));
+const suggest = suggestRaw.map((m, i) => ({ name: m.name, focus: m.focus, meta: (m.exam === 'step1' ? 'Step 1' : 'Step 2 CK') + ' · ' + hourName[m.hours], line: i === 0 ? '0' : '1px solid #eceff0', invite: () => this.invite(m.id, m.name) }));
+const partnerLine = accepted.length ? accepted.length + ' of 2 partners. A teammate, a matched student or a friend.' : 'Up to 2 partners: a teammate, a matched student or a friend.';
+
+// sheets
+const cf = st.confirm || {};
+const cfWho = people.find(p => p.id === cf.id);
+const cfName = cf.name || (cfWho ? cfWho.name : '');
+const cfText = {
+leave: ['Leave ' + st.teamName + '?', iOwn ? 'Ownership passes to the member who joined first. If you are the only member, the team is closed.' : 'You leave its rooms and board at once. You can join again with the code.', 'Leave team', true],
+delete: ['Delete ' + st.teamName + '?', 'Everyone is removed and its rooms close. Each person keeps their own study progress. This cannot be undone.', 'Delete team', true],
+remove: ['Remove ' + cfName + '?', 'They leave the team and its rooms at once. Their own study progress is kept. They can join again with the code.', 'Remove', true],
+owner: ['Make ' + cfName + ' the owner?', 'They will be able to remove members and delete the team. You stay in the team as a member.', 'Make owner', false],
+unpartner: ['Stop studying with ' + first(cfName || ' ') + '?', 'You stop being study partners. Your plans and progress are not changed, and you can invite each other again.', 'Remove partner', true],
+closeRoom: ['Close this room?', 'Everyone in it leaves and its clock stops. Time already studied is kept.', 'Close room', true]
+}[cf.kind] || ['', '', '', false];
+const rep = st.rep || {};
+const repWho = people.find(p => p.id === rep.id);
+const sheetTitle = { partner: 'Find a study partner', invite: 'Add a member', person: pd.name, settings: 'Team settings', room: 'Room settings', replace: 'Replace your current plan?', confirm: cfText[0] }[st.sheet] || '';
+const sheetLine = { partner: 'Study beside up to two people. You each keep your own plan, and they choose whether to say yes.', invite: 'Anyone with the link or the code joins ' + st.teamName + ' straight away.', person: '', settings: st.teamName, room: 'Changing the length resets the clock for everyone.',
+replace: repWho ? 'You will study ' + first(repWho.name) + '\u2019s current ' + rep.kind + ' at your own pace, with your own resources.' : '', confirm: cfText[1] }[st.sheet] || '';
+const modes = [['shared', 'Follow the team schedule'], ['independent', 'Follow my own study plan']].map((m, i) => { const on = st.mode === m[0]; return { label: m[1], pressed: on ? 'true' : 'false', line: i ? '1px solid #eceff0' : '0', ckBd: on ? '#314d62' : '#aeb6bd', ckBg: on ? '#314d62' : 'transparent', ckOp: on ? 1 : 0, pick: () => { if (!on) { this.setState({ mode: m[0] }); this.say('Saved. Home and Calendar now ' + (m[0] === 'shared' ? 'follow the team schedule.' : 'follow your own plan.')); } } }; });
+const planRows = [['Edit my study plan', '', 'Opens your study plan'], ['Edit team plan', 'One schedule for everyone, or each on their own', 'Opens the team plan editor'], ['Study groups', 'Sub-teams with their own topic order and rhythm', 'Opens study groups'], ['Export or import a plan file', 'Share the team plan as a file', 'Opens plan file export and import'], ['Telegram reminders and team group', '', 'Opens Telegram reminders']].map(p => ({ label: p[0], sub: p[1], hasSub: !!p[1], pick: () => this.say(p[2]) }));
+const draftLens = [10, 15, 20, 25, 30, 40, 45, 50, 60, 90].map(n => Object.assign({ label: n + '', pick: () => this.setState({ draftMin: n }) }, chipOn(st.draftMin === n)));
+const sheetTr = st.drag ? 'none' : st.sheet ? 'transform .5s cubic-bezier(.32,.72,0,1), visibility 0s' : 'transform .42s cubic-bezier(.32,.72,0,1), visibility 0s linear .42s';
+const setOk = this.validCode(st.setCode.trim());
+
+// progress graph (sample numbers; minutes per day agree with the weekly board totals)
+const ME = 'me', DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], DATES = ['14', '15', '16', '17', '18', '19', '20'];
+const H = { me: [30, 25, 15, 30, 40], team: [25, 20, 15, 20, 25], sara: [45, 35, 30, 40, 40], lina: [20, 25, 0, 30, 20] };
+const S = { me: [58, 61, 64, 63, 68, 72], team: [60, 61, 62, 64, 64, 66], sara: [62, 65, 67, 70, 71, 74], lina: [55, 57, 60, 62, 61, 65] };
+const WEEKS = ['9 Nov', '16 Nov', '23 Nov', '30 Nov', '7 Dec', '14 Dec'];
+const STRIP = { me: [1,1,0,1,1,1,1,1,0,1,1,1,1,1], sara: [1,0,1,1,1,0,0,1,1,1,1,1,1,1], lina: [1,1,0,0,1,1,0,1,0,1,1,0,1,1] };
+const STREAK = { me: [5, 9], sara: [7, 12], lina: [2, 5] };
+const partnersWithData = st.partners.filter(p => p.status === 'accepted' && H[p.id]);
+const teamOk = !st.fresh;
+let cmpKey = st.cmp;
+if (cmpKey === 'team' && !teamOk) cmpKey = partnersWithData.length ? partnersWithData[0].id : null;
+if (cmpKey !== 'team' && cmpKey && !partnersWithData.some(p => p.id === cmpKey)) cmpKey = teamOk ? 'team' : (partnersWithData.length ? partnersWithData[0].id : null);
+const cmpName = cmpKey === 'team' ? 'Team average' : cmpKey ? first((partnersWithData.find(p => p.id === cmpKey) || {}).name || '') : '';
+const cmpLow = cmpKey === 'team' ? 'team average' : cmpName;
+const cmpOpts = [{ key: 'team', label: 'Team average', ok: teamOk, hint: teamOk ? '' : 'Needs teammates' }]
+.concat(partnersWithData.length ? partnersWithData.map(p => ({ key: p.id, label: first(p.name) + ' (partner)', ok: true, hint: '' })) : [{ key: 'partner', label: 'My study partner', ok: false, hint: 'Add a study partner first' }])
+.map(o => { const on = o.key === cmpKey; return { label: o.label, hint: o.hint, pressed: on ? 'true' : 'false', dis: !o.ok, op: o.ok ? 1 : 0.45, bg: on ? '#192027' : '#ffffff', fg: on ? '#ffffff' : '#192027', bd: on ? '#192027' : '#d5dadd', pick: () => this.setState({ cmp: o.key }) }; });
+const g = ['hours', 'streak', 'scores'].indexOf(st.graph) >= 0 ? st.graph : 'hours';
+const gTabs = [['hours', 'Hours'], ['streak', 'Streak'], ['scores', 'Scores']].map(t => { const on = g === t[0]; return { label: t[1], sel: on ? 'true' : 'false', bg: on ? '#ffffff' : 'transparent', fg: on ? '#192027' : '#555e68', sh: on ? '0 2px 8px rgba(20,28,38,.1)' : 'none', pick: () => this.setState({ graph: t[0], gTable: false }) }; });
+const mins = m => m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'm' : '') : m + 'm';
+const sum = a => a.reduce((x, y) => x + y, 0);
+const hMe = H.me, hC = cmpKey ? H[cmpKey] : null;
+const hCols = DAYS.map((d, i) => { const fut = i > 4, on = !fut && st.hSel === i; return { day: d, future: fut, bg: on ? '#eef2f5' : 'transparent', lw: i === 4 ? 700 : 500, lc: fut ? '#8a939b' : '#39434c',
+meH: fut ? '0%' : (hMe[i] / 60 * 100) + '%', cmpH: fut || !hC ? '0%' : (hC[i] / 60 * 100) + '%',
+aria: fut ? d + ' ' + DATES[i] + ' Dec, still to come' : d + ' ' + DATES[i] + ' Dec: you ' + mins(hMe[i]) + (hC ? ', ' + cmpLow + ' ' + mins(hC[i]) : ''), pick: () => { if (!fut && this.state.hSel !== i) this.setState({ hSel: i }); } }; });
+const hTicks = [0, 20, 40, 60].map(v => ({ b: (v / 60 * 100) + '%', label: v ? v + 'm' : '0' }));
+const sy = v => (90 - v) / 40 * 100;
+const path = a => a.map((v, i) => (i ? 'L' : 'M') + (i * 20) + ',' + sy(v).toFixed(2)).join(' ');
+const sC = cmpKey ? S[cmpKey] : null;
+const sDots = [{ x: (st.sSel * 20) + '%', y: sy(S.me[st.sSel]) + '%', c: '#2f6ea3' }].concat(sC ? [{ x: (st.sSel * 20) + '%', y: sy(sC[st.sSel]) + '%', c: '#8a95a0' }] : []);
+const sHits = WEEKS.map((w, i) => ({ left: Math.max(0, i * 20 - 10) + '%', w: (i === 0 || i === 5 ? 10 : 20) + '%', aria: 'Week of ' + w + ': you ' + S.me[i] + '%' + (sC ? ', ' + cmpLow + ' ' + sC[i] + '%' : ''), pick: () => { if (this.state.sSel !== i) this.setState({ sSel: i }); } }));
+const sLabels = WEEKS.map((w, i) => ({ label: w, x: (i * 20) + '%', tx: i === 0 ? 'none' : i === 5 ? 'translateX(-100%)' : 'translateX(-50%)', lw: i === st.sSel ? 700 : 500, lc: i === st.sSel ? '#192027' : '#555e68' }));
+const sTicks = [90, 80, 70, 60, 50].map(v => ({ t: sy(v) + '%', label: v + '%' }));
+const lit = (k, on) => on ? (k === 'me' ? '#2f6ea3' : '#8a95a0') : '#e4e8ea';
+const strip = [{ who: 'You', k: 'me' }].concat(cmpKey && cmpKey !== 'team' ? [{ who: cmpName, k: cmpKey }] : []).map(r => ({ who: r.who, cells: STRIP[r.k].map(v => lit(r.k === 'me' ? 'me' : 'c', v)), aria: r.who + ' studied ' + sum(STRIP[r.k]) + ' of the last 14 days' }));
+const streakCmp = !cmpKey ? 'Add a teammate or a study partner to compare.' : cmpKey === 'team' ? 'Team streak: ' + (st.fresh ? 1 : 4) + ' days in a row (days everyone studied)' : cmpName + ': ' + STREAK[cmpKey][0] + ' days in a row, best ' + STREAK[cmpKey][1];
+const achv = [
+['5 days in a row', 'Earned today', 1], ['10 focus hours this month', 'Earned on 11 Dec', 1], ['First focus room with the team', 'Earned on 2 Dec', 1],
+['Finish a whole subject', 'Endocrine: 3 of 8 tasks done', 3 / 8], ['200 questions answered', '146 of 200', 146 / 200]
+].map((a, i) => ({ name: a[0], sub: a[1], locked: a[2] < 1, pct: Math.round(a[2] * 100) + '%', line: i ? '1px solid #eef0f1' : '0', bd: a[2] < 1 ? '#aeb6bd' : '#314d62', bg: a[2] < 1 ? 'transparent' : '#314d62', ckOp: a[2] < 1 ? 0 : 1 }));
+const legend = g === 'streak' ? [] : [{ label: 'You', c: '#2f6ea3', w: g === 'hours' ? '10px' : '16px', h: g === 'hours' ? '10px' : '2px', r: g === 'hours' ? '3px' : '1px' }]
+.concat(cmpKey ? [{ label: cmpName, c: '#8a95a0', w: g === 'hours' ? '10px' : '16px', h: g === 'hours' ? '10px' : '2px', r: g === 'hours' ? '3px' : '1px' }] : []);
+const readout = g === 'hours' ? DAYS[st.hSel] + ' ' + DATES[st.hSel] + ' Dec: you ' + mins(hMe[st.hSel]) + (hC ? ' · ' + cmpLow + ' ' + mins(hC[st.hSel]) : '')
+: g === 'scores' ? 'Week of ' + WEEKS[st.sSel] + ': you ' + S.me[st.sSel] + '%' + (sC ? ' · ' + cmpLow + ' ' + sC[st.sSel] + '%' : '') : '';
+const gTitle = { hours: 'Hours studied per day', streak: 'Streak and achievements', scores: 'Question scores' }[g];
+const gSub = g === 'hours' ? 'This week so far: you ' + mins(sum(hMe)) + (hC ? ', ' + cmpLow + ' ' + mins(sum(hC)) : '') + '. Tap a day.'
+: g === 'scores' ? 'Percent correct each week. You are up ' + (S.me[5] - S.me[0]) + ' points since ' + WEEKS[0] + '. Tap a week.'
+: 'A day counts when you study at least 10 minutes.';
+const tRows = g === 'hours' ? DAYS.slice(0, 5).map((d, i) => ({ a: d + ' ' + DATES[i] + ' Dec', b: mins(hMe[i]), c: hC ? mins(hC[i]) : '–' }))
+: S.me.map((v, i) => ({ a: 'Week of ' + WEEKS[i], b: v + '%', c: sC ? sC[i] + '%' : '–' }));
+
+return {
+slotClass: st.open ? 'wide' : '', railClass: st.open ? 'open' : 'closed', railW: st.open ? '232px' : '76px', railExpanded: st.open ? 'true' : 'false',
+labelOpacity: st.open ? 1 : 0, open: st.open, hiY: 'translateY(' + activeY + 'px)',
+toggleRail: () => this.setState({ open: !this.state.open }), closeRail: () => this.setState({ open: false }),
+pickSettings: () => this.say('Settings is not part of this sample'), sections: sections,
+timeText: two(mm) + ':' + two(ss), running: st.running, paused: !st.running, timerLabel: st.running ? 'Pause focus timer' : 'Start focus timer', toggleTimer: () => this.toggleTimer(),
+
+isTeam: isTeam, isStart: !isTeam,
+teamName: st.teamName,
+teamLine: (st.fresh ? 'Just you so far' : people.length + ' members') + (iOwn ? ' · You own this team' : '') + ' · Code ' + st.code,
+openSettings: () => this.openSheet('settings', { setErr: '' }),
+roomTitle: noRoom ? 'Focus room' : st.roomName, statusText: sMap[0], statusBg: sMap[1], statusFg: sMap[2],
+toggleMenu: () => this.setState({ menu: !st.menu }), closeMenu: () => this.setState({ menu: false }), menuOpen: st.menu, menuExpanded: st.menu ? 'true' : 'false', menuItems: menuItems,
+clock: two(Math.floor(shownLeft / 60)) + ':' + two(shownLeft % 60), clockOf: noRoom ? 'minutes' : 'of ' + st.dur + ' min',
+clockAria: noRoom ? st.len + ' minute room' : two(Math.floor(shownLeft / 60)) + ':' + two(shownLeft % 60) + ' left of ' + st.dur + ' minutes',
+hasSeats: seatsP.length > 0, seats: seatsP.slice(0, 5).map((p, i) => ({ init: p.init, tint: p.tint, fg: p.fg || '#192027', ml: i ? '-8px' : '0' })),
+presence: presence, guidance: guidance, noRoom: noRoom, lengths: lengths,
+hasPrimary: !!primary, primary: primary, primaryLabel: primaryLabel, primaryPlay: pPlay, primaryPause: pPause,
+joined: st.joined && !noRoom, leaveRoom: () => { this.setState({ joined: false }); this.say('You left the room. The clock keeps running for the others.'); },
+myTask: st.myTask, onMyTask: e => this.setState({ myTask: e.target.value }),
+boardMsg: msgs[((day % 12) + 12) % 12],
+openPartner: () => this.openSheet('partner', { way: isTeam ? (st.way || 'team') : (st.way === 'team' ? 'match' : st.way || 'match') }),
+openInvite: () => this.openSheet('invite'),
+partnerLine: partnerLine, hasInvites: incoming.length > 0, inviteBadge: incoming.length === 1 ? first(incoming[0].name) + ' invited you' : incoming.length + ' invitations',
+addLine: st.fresh ? 'You are the only member so far. Send the link or code ' + st.code : 'Send the invite link or the code ' + st.code,
+weekSummary: ft(weekMin) + ' together · ' + (st.fresh ? '1 day in a row' : '4 days in a row'),
+rows: rows, pd: pd,
+gTitle: gTitle, gSub: gSub, gTabs: gTabs, cmpOpts: cmpOpts, legend: legend, readout: readout,
+gCanTable: g !== 'streak', gTablePressed: st.gTable ? 'true' : 'false', gTableLabel: st.gTable ? 'Chart' : 'Table', toggleTable: () => this.setState({ gTable: !this.state.gTable }),
+showHours: g === 'hours' && !st.gTable, showScores: g === 'scores' && !st.gTable, showStreak: g === 'streak', showTable: g !== 'streak' && st.gTable,
+hCols: hCols, hTicks: hTicks, sTicks: sTicks, mePath: path(S.me), cmpPath: sC ? path(sC) : 'M0,0', cmpLineOp: sC ? 1 : 0, sDots: sDots, sHits: sHits, sLabels: sLabels, sx: (st.sSel * 20) + '%',
+streakMe: STREAK.me[0], bestMe: STREAK.me[1], streakCmp: streakCmp, strip: strip, achv: achv,
+tHead0: g === 'hours' ? 'Day' : 'Week', tHead2: cmpName || 'Compared with', tRows: tRows,
+gNote: 'Sample numbers for this draft. Question scores and achievements are new data the team does not share today.',
+weekFoot: st.fresh ? 'Teammates appear here when they join. Time from the timer and from rooms counts.' : (quiet ? (quiet === 1 ? '1 member has' : quiet + ' members have') + ' no focus time yet this week. ' : '') + 'Time from the timer and from rooms counts.',
+
+startCode: st.startCode, onStartCode: e => this.setState({ startCode: e.target.value.toUpperCase(), codeErr: '' }), codeInvalid: st.codeErr ? 'true' : 'false',
+hasCodeErr: !!st.codeErr, codeErr: st.codeErr,
+joinTeam: () => { const c = st.startCode.trim(); if (!this.validCode(c)) { this.setState({ codeErr: 'A team code has 6 to 8 letters and numbers, like KX4T92.' }); return; } this.setState({ view: 'team', fresh: false, teamName: 'Night owls study circle', code: c, owner: 'sara', host: 'sara', removed: [], room: 'running', joined: false, control: 'sara', sel: 'sara', way: 'team' }); this.say('You joined Night owls study circle.'); },
+startName: st.startName, onStartName: e => this.setState({ startName: e.target.value, nameErr: '' }), hasNameErr: !!st.nameErr, nameErr: st.nameErr,
+createTeam: () => { const n = st.startName.trim(); if (!n) { this.setState({ nameErr: 'Give your team a name.' }); return; } this.setState({ view: 'team', fresh: true, teamName: n, code: 'R7M2QD', owner: 'me', host: 'me', room: 'none', joined: false, control: 'me', sel: 'me', way: 'team' }); this.say('Team created. Add a member to study together.'); },
+importPlan: () => this.say('Opens the file picker for a plan file'),
+
+scrimOp: st.sheet ? 1 : 0, scrimPe: st.sheet ? 'auto' : 'none', sheetHidden: st.sheet ? 'false' : 'true', sheetVis: st.sheet ? 'visible' : 'hidden', sheetTr: sheetTr,
+sheetY: st.sheet ? 'translateY(' + st.dy + 'px)' : 'translateY(calc(100% + 40px))',
+closeSheet: () => this.closeSheet(), grabDown: e => this.grabDown(e), grabMove: e => this.grabMove(e), grabUp: e => this.grabUp(e),
+shTitle: sheetTitle, shLine: sheetLine, hasShLine: !!sheetLine,
+shPartner: st.sheet === 'partner', shInvite: st.sheet === 'invite', shPerson: st.sheet === 'person', shSettings: st.sheet === 'settings', shRoom: st.sheet === 'room', shReplace: st.sheet === 'replace', shConfirm: st.sheet === 'confirm',
+
+slots: [0, 1].map(i => ({ bg: i < accepted.length ? '#314d62' : 'transparent' })), slotText: accepted.length + ' of 2', noPartners: st.partners.length === 0, partnerRows: partnerRows,
+fullNote: full, fullDis: full, fullOp: full ? 0.45 : 1, ways: ways,
+mates: mates, noMates: mates.length === 0, noMatesText: st.fresh ? 'Teammates appear here when they join. Use Add a member first, or try the other two ways.' : 'Everyone in this team already has an invitation or partnership with you.',
+exams: [['step1', 'Step 1'], ['step2', 'Step 2 CK']].map(x => Object.assign({ label: x[1], pick: () => this.setState({ exam: x[0] }) }, chipOn(st.exam === x[0]))),
+topic: st.topic, onTopic: e => this.setState({ topic: e.target.value }), noTopic: !st.topic.trim(), topicOp: st.topic.trim() ? 1 : 0.45,
+hours: hourDefs.map(h => Object.assign({ label: h[1], pick: () => this.setState({ hours: h[0] }) }, chipOn(st.hours === h[0]))),
+matchOn: st.matchOn, matchCta: st.matchOn ? 'Save matching profile' : 'Join matching',
+saveMatch: () => { if (!st.topic.trim()) return; this.setState({ matchOn: true }); this.say(st.matchOn ? 'Matching profile saved.' : 'Your matching profile is visible.'); },
+leaveMatch: () => { this.setState({ matchOn: false }); this.say('Your matching profile is hidden.'); },
+refreshMatch: () => this.say('Matches are up to date.'),
+suggest: full ? [] : suggest, noSuggest: full || suggest.length === 0, noSuggestText: full ? 'Both partner slots are in use. Pending invitations count toward the two.' : 'No matches for your exam yet. Check back as more students opt in.',
+noLink: !st.link, hasLink: !!st.link, link: st.link,
+makeLink: () => { this.setState({ link: 'https://ahmadatyat.github.io/usmle-study-site/inbox#partner-invite=4f9c2a7e81d0b5c3' }); this.say('Link created. It works once, for 7 days.'); },
+copyPartnerLink: () => this.say('Invitation link copied.'),
+
+teamCode: st.code, inviteLink: 'https://ahmadatyat.github.io/usmle-study-site/team?join=' + st.code,
+copyCode: () => this.say('Code copied.'), copyInvite: () => this.say('Invite link copied.'), shareInvite: () => this.say('Opens your phone\u2019s share sheet'),
+
+modes: modes, planRows: planRows, syncText: st.synced, refreshSync: () => { this.setState({ synced: 'Synced just now' }); this.say('Your team is up to date.'); },
+setCode: st.setCode, onSetCode: e => this.setState({ setCode: e.target.value.toUpperCase(), setErr: '' }), noSetCode: !st.setCode.trim(), setCodeOp: st.setCode.trim() ? 1 : 0.45,
+hasSetErr: !!st.setErr, setErr: st.setErr,
+joinAnother: () => { if (!setOk) { this.setState({ setErr: 'A team code has 6 to 8 letters and numbers, like KX4T92.' }); return; } this.setState({ sheet: null, setCode: '' }); this.say('You joined the team with code ' + st.setCode.trim() + ' and stay a member of this one.'); },
+iOwn: iOwn,
+askLeave: () => this.openSheet('confirm', { confirm: { kind: 'leave' } }), askDelete: () => this.openSheet('confirm', { confirm: { kind: 'delete' } }),
+
+draftName: st.draftName, onDraftName: e => this.setState({ draftName: e.target.value }), draftLens: draftLens, noDraftName: !st.draftName.trim(), draftOp: st.draftName.trim() ? 1 : 0.45,
+saveRoom: () => { if (!st.draftName.trim()) return; this.setState({ roomName: st.draftName.trim(), dur: st.draftMin, rleft: st.draftMin * 60, room: 'ready', sheet: null }); this.say('Room saved. The clock is reset for everyone.'); },
+
+repKind: rep.kind === 'topic' ? 'Their topic' : 'Their exact task', repWhat: repWho ? (rep.kind === 'topic' ? repWho.topic : repWho.task) : '',
+cdOn: st.cd > 0, cdOp: st.cd > 0 ? 0.5 : 1, repCta: st.cd > 0 ? 'Confirm in ' + st.cd + 's' : 'Replace plan and study',
+doReplace: () => { if (st.cd > 0) return; this.closeSheet(); this.say('Plan saved. Opens Current focus.'); },
+
+cfLabel: cfText[2], cfBg: cfText[3] ? '#a3342c' : '#192027', doConfirm: () => this.runConfirm(),
+
+toastText: st.toast, toastOp: st.toastOn ? 1 : 0, toastY: st.toastOn ? 'translateY(0)' : 'translateY(16px)'
+};
+}
+}
+</script>
+</body>
+</html>

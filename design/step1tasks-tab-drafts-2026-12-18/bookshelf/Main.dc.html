@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>step1tasks Bookshelf</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#314d62}a:hover{color:#192027}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;color:inherit}
+button:active{transform:scale(.97)}
+button:focus-visible,input:focus-visible{outline:2px solid #314d62;outline-offset:2px}
+input::placeholder{color:#6b747d}
+@keyframes s1in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.s1-root{padding:16px;gap:16px}.s1-slot{width:76px}.s1-slot.wide{width:232px}.s1-rail{bottom:0;padding:14px}.s1-scrim{display:none}
+.s1-main{padding:20px 28px 0}.s1-pt{font-size:28px}.s1-scroll{margin-top:20px}.s1-scroll::-webkit-scrollbar,.bk-y::-webkit-scrollbar{display:none}
+.s1-sheet{top:40px;width:min(640px,calc(100% - 48px));border-radius:28px 28px 0 0}
+.cv{position:relative;flex:none;display:block;border-radius:2px 5px 5px 2px;overflow:hidden;box-shadow:0 14px 22px -10px rgba(10,14,20,.55),0 2px 5px rgba(10,14,20,.22)}
+.cv::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.3),rgba(0,0,0,.05) 7%,rgba(255,255,255,.1) 9%,transparent 13%),linear-gradient(110deg,rgba(255,255,255,.14),transparent 42%)}
+.cv-in{position:absolute;inset:0;box-sizing:border-box;padding:15% 11% 13% 17%;display:flex;flex-direction:column;justify-content:space-between;color:#e9ddbf}
+.cv-in::after{content:"";position:absolute;inset:6% 6% 6% 11%;border:1px solid rgba(233,221,191,.32);border-radius:2px}
+.bk-well{position:relative;display:flex;align-items:flex-end;justify-content:center;box-sizing:border-box;background:radial-gradient(120% 95% at 50% 0%,#ffffff 0%,#eff1f1 55%,#e2e6e7 100%);box-shadow:inset 0 -1px 0 rgba(20,28,38,.07)}
+.bk-well::after{content:"";position:absolute;left:14%;right:14%;bottom:14px;height:10px;border-radius:50%;background:rgba(20,28,38,.2);filter:blur(6px)}
+.bk-row{width:100%;display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid transparent;border-radius:18px;background:none;text-align:left;transition:background .2s,border-color .2s}
+.bk-row.on{background:rgba(255,255,255,.9);border-color:#ffffff;box-shadow:0 6px 18px rgba(20,28,38,.07);transform:none}
+.cl2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.bk-tall{display:none}.bk-books{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px}.bk-bundles{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.bk-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 28px;padding:28px 32px}
+@media (min-width:1100px){.s1-scroll{overflow:hidden!important;padding-bottom:16px!important}}
+@media (max-width:1099px){.s1-slot.wide{width:76px}.s1-scrim{display:block}.bk-wide{display:none!important}.bk-tall{display:flex}}
+@media (max-width:640px){.s1-root{padding:12px;gap:0}.s1-slot,.s1-slot.wide{width:0}
+.s1-rail{bottom:auto;height:56px;padding:4px}.s1-rail.closed{width:56px!important;border-radius:28px!important}.s1-rail.open{height:calc(100vh - 24px);padding:14px}
+.s1-main{padding:0}.s1-top{padding-left:68px}.s1-pt{font-size:22px}.s1-fw{display:none}.s1-scroll{margin-top:16px}
+.s1-sheet{top:24px;width:100%;border-radius:24px 24px 0 0}.bk-hero{grid-template-columns:minmax(0,1fr);padding:22px}.bk-herocv{order:-1;justify-content:center;grid-row:auto!important}.bk-books{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="s1-root" style="height: 100vh; box-sizing: border-box; position: relative; display: flex; background: #f3f4f3; color: #192027; overflow: hidden; font-family: Inter, system-ui, sans-serif">
+
+<div class="s1-slot {{slotClass}}" style="flex: none; position: relative; z-index: 30; transition: width .3s cubic-bezier(.3,.9,.3,1)">
+<div class="s1-rail {{railClass}}" style="position: absolute; top: 0; left: 0; width: {{railW}}; box-sizing: border-box; background: #14181d; border-radius: 38px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 40px rgba(20,28,38,.18); transition: width .3s cubic-bezier(.3,.9,.3,1), height .3s cubic-bezier(.3,.9,.3,1), padding .3s">
+<button onClick="{{toggleRail}}" aria-label="Open or close the menu" aria-expanded="{{railExpanded}}" style="height: 48px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #eef1f4; margin-bottom: 22px; transition: transform .15s">
+<span style="width: 48px; height: 48px; flex: none; border-radius: 16px; background: #eef1f4; color: #14181d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px">s1</span>
+<span style="white-space: nowrap; font-weight: 600; font-size: 16px; opacity: {{labelOpacity}}; transition: opacity .2s">step1tasks</span>
+</button>
+<nav aria-label="Main menu" style="position: relative; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 48px; border-radius: 24px; background: #c6d9e7; transform: {{hiY}}; transition: transform .36s cubic-bezier(.3,1.35,.5,1)"></div>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div role="group" aria-label="{{sec.title}}" style="display: flex; flex-direction: column; gap: 4px; margin-top: {{sec.gapTop}}">
+<div style="position: relative; height: 28px; flex: none">
+<span style="position: absolute; left: 12px; top: 8px; white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; color: #8f99a3; opacity: {{labelOpacity}}; transition: opacity .2s">{{sec.title}}</span>
+<span aria-hidden="true" style="position: absolute; left: 10px; top: 14px; width: 28px; height: 1px; background: #3a434d; opacity: {{sec.lineOpacity}}; transition: opacity .2s"></span>
+</div>
+<sc-for list="{{sec.items}}" as="item" hint-placeholder-count="3">
+<button onClick="{{item.pick}}" aria-label="{{item.label}}" aria-current="{{item.current}}" style="position: relative; height: 48px; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: {{item.color}}; transition: color .2s, transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{item.d}}"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">{{item.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</nav>
+<button onClick="{{pickSettings}}" aria-label="Settings" style="margin-top: auto; height: 48px; flex: none; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #c3cad2; transition: transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" style="flex: none"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">Settings</span>
+</button>
+</div>
+</div>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+<button class="s1-scrim" onClick="{{closeRail}}" aria-label="Close the menu" style="position: absolute; inset: 0; z-index: 25; padding: 0; border: 0; background: rgba(20,24,29,.18); transform: none"></button>
+</sc-if>
+
+<div class="s1-main" style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div class="s1-top" style="display: flex; align-items: center; gap: 20px; height: 56px; flex: none">
+<div class="s1-pt" style="flex: 1; min-width: 0; font-weight: 700; letter-spacing: -.02em; white-space: nowrap">Bookshelf</div>
+<div role="timer" aria-label="Focus timer" style="flex: none; height: 56px; box-sizing: border-box; padding: 0 6px 0 20px; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 28px; box-shadow: 0 6px 18px rgba(20,28,38,.06)">
+<span class="s1-fw" style="font-size: 13px; font-weight: 600; color: #555e68">Focus</span>
+<span style="font-size: 22px; font-weight: 600; color: #192027; font-variant-numeric: tabular-nums; min-width: 64px">{{timeText}}</span>
+<button onClick="{{toggleTimer}}" aria-label="{{timerLabel}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #192027; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<sc-if value="{{running}}" hint-placeholder-val="{{false}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6v12M15 6v12"></path></svg>
+</sc-if>
+<sc-if value="{{paused}}" hint-placeholder-val="{{true}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z"></path></svg>
+</sc-if>
+</button>
+</div>
+</div>
+
+<div class="s1-scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 24px 64px; margin-left: -24px; margin-right: -24px">
+
+<div class="bk-wide" style="height: 100%; display: flex; flex-direction: column; gap: 16px; animation: s1in .4s cubic-bezier(.3,.9,.3,1)">
+<label style="position: relative; display: block; flex: none">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search books and bundles</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555e68" stroke-width="1.8" stroke-linecap="round" style="position: absolute; left: 18px; top: 16px"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20"></path></svg>
+<input type="search" value="{{query}}" onChange="{{onSearch}}" placeholder="Search books and bundles, e.g. Pathoma" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 18px 0 48px; border-radius: 26px; border: 1px solid #d5dadd; background: rgba(255,255,255,.82); font-family: inherit; font-size: 16px; color: #192027">
+</label>
+<sc-if value="{{hasNotice}}" hint-placeholder-val="{{false}}">
+<div role="status" style="flex: none; padding: 14px 18px; border-radius: 18px; background: #e2ebf2; font-size: 14px; line-height: 1.5; color: #192027">{{notice}}</div>
+</sc-if>
+<div style="flex: 1; min-height: 0; display: flex; gap: 20px">
+<div class="bk-y" style="width: 330px; flex: none; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 4px; padding: 2px 2px 24px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<div style="padding: 14px 14px 6px; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: #555e68">{{g.title}}</div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="3">
+<button class="bk-row {{r.on}}" onClick="{{r.pick}}" aria-current="{{r.current}}">
+<span style="width: 58px; height: 56px; flex: none; display: flex; align-items: flex-end; justify-content: center">
+<sc-for list="{{r.covers}}" as="c" hint-placeholder-count="1">
+<span class="cv" style="width: {{c.w}}; height: {{c.h}}; background: {{c.bg}}; margin-left: {{c.ml}}; z-index: {{c.z}}"><sc-if value="{{c.art}}" hint-placeholder-val="{{false}}"><img src="/_blob/b571341620cf2c9415c3a41a77aec6de" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if></span>
+</sc-for>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span class="cl2" style="font-size: 15px; font-weight: 600; line-height: 1.3">{{r.title}}</span>
+<span style="font-size: 13px; color: #555e68">{{r.line}}</span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 5px">
+<span style="font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums">{{r.price}}</span>
+<span style="height: 22px; padding: 0 8px; border-radius: 11px; background: {{r.pillBg}}; color: {{r.pillFg}}; display: flex; align-items: center; font-size: 12px; font-weight: 600; white-space: nowrap">{{r.pill}}</span>
+</span>
+</button>
+</sc-for>
+</sc-for>
+<sc-if value="{{noMatch}}" hint-placeholder-val="{{false}}">
+<div style="margin-top: 8px; padding: 22px; border-radius: 20px; border: 1px dashed #c9cfd2; font-size: 15px; color: #555e68; text-align: center">No books match your search.</div>
+</sc-if>
+</div>
+
+<div class="bk-y" style="flex: 1; min-width: 0; overflow-y: auto; scrollbar-width: none; background: #fdfdfd; border-radius: 24px; box-shadow: 0 14px 40px rgba(20,28,38,.07)">
+<div class="bk-well" style="height: 270px; padding-bottom: 26px; border-radius: 24px 24px 0 0">
+<sc-for list="{{d.coversL}}" as="c" hint-placeholder-count="1">
+<span class="cv" style="width: {{c.w}}; height: {{c.h}}; background: {{c.bg}}; margin-left: {{c.ml}}; z-index: {{c.z}}">
+<sc-if value="{{c.art}}" hint-placeholder-val="{{false}}"><img src="/_blob/b571341620cf2c9415c3a41a77aec6de" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if>
+<sc-if value="{{c.txt}}" hint-placeholder-val="{{true}}"><span class="cv-in" translate="no"><span style="font-size: {{c.ss}}; letter-spacing: .05em; text-transform: uppercase; opacity: .82">{{c.subj}}</span><span style="font-size: {{c.fs}}; font-weight: 700; line-height: 1.15">{{c.title}}</span></span></sc-if>
+</span>
+</sc-for>
+</div>
+<div style="padding: 24px 28px 32px; display: flex; flex-direction: column; gap: 18px; animation: s1in .35s cubic-bezier(.3,.9,.3,1)">
+<div>
+<div style="font-size: 14px; font-weight: 600; color: #314d62">{{d.kicker}}</div>
+<h2 style="margin: 4px 0 0; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; text-wrap: balance">{{d.title}}</h2>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<div style="flex: 1 1 160px; min-width: 0">
+<div style="font-size: 30px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums">{{d.price}}</div>
+<sc-if value="{{d.hasSave}}" hint-placeholder-val="{{true}}"><div style="margin-top: 2px; font-size: 14px; color: #555e68; font-variant-numeric: tabular-nums"><strong style="color: #314d62; font-weight: 600">{{d.save}}</strong> · {{d.separate}}</div></sc-if>
+</div>
+<sc-if value="{{d.orderable}}" hint-placeholder-val="{{true}}">
+<button onClick="{{d.order}}" style="height: 56px; padding: 0 34px; border: 0; border-radius: 18px; background: #192027; color: #ffffff; font-size: 17px; font-weight: 600; transition: transform .15s">{{orderLabel}}</button>
+</sc-if>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: {{d.statusFg}}"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: {{d.dot}}"></span>{{d.status}}</div>
+<sc-if value="{{d.hasParts}}" hint-placeholder-val="{{true}}">
+<div>
+<h3 style="margin: 6px 0 6px; font-size: 14px; font-weight: 600; color: #555e68">In this bundle</h3>
+<sc-for list="{{d.parts}}" as="p" hint-placeholder-count="3">
+<button onClick="{{p.pick}}" style="width: 100%; display: flex; align-items: center; gap: 14px; padding: 10px 4px; border: 0; border-top: 1px solid #e9ecee; background: none; text-align: left">
+<span class="cv" style="width: {{p.cv.w}}; height: {{p.cv.h}}; background: {{p.cv.bg}}"><sc-if value="{{p.cv.art}}" hint-placeholder-val="{{false}}"><img src="/_blob/b571341620cf2c9415c3a41a77aec6de" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">{{p.title}}</span><span style="display: block; font-size: 13px; color: #555e68; margin-top: 2px">{{p.subj}}</span></span>
+<span style="font-size: 15px; color: #555e68; font-variant-numeric: tabular-nums">{{p.price}}</span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a929a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{d.hasAlso}}" hint-placeholder-val="{{false}}">
+<div>
+<h3 style="margin: 6px 0 6px; font-size: 14px; font-weight: 600; color: #555e68">Also in</h3>
+<sc-for list="{{d.also}}" as="p" hint-placeholder-count="1">
+<button onClick="{{p.pick}}" style="width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 4px; border: 0; border-top: 1px solid #e9ecee; background: none; text-align: left">
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">{{p.title}}</span><span style="display: block; font-size: 13px; color: #314d62; font-weight: 600; margin-top: 2px">{{p.save}}</span></span>
+<span style="font-size: 15px; color: #555e68; font-variant-numeric: tabular-nums">{{p.price}}</span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a929a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+</div>
+
+<div class="bk-tall" style="flex-direction: column; gap: 28px; animation: s1in .4s cubic-bezier(.3,.9,.3,1)">
+<section class="bk-hero" aria-label="Best value" style="box-sizing: border-box; background: #14181d; color: #eef1f4; border-radius: 24px; box-shadow: 0 18px 40px rgba(20,28,38,.18)">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 14px; font-weight: 600; color: #c6d9e7">Best value · {{hero.subj}}</div>
+<h1 style="margin: 0; font-size: 26px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; text-wrap: balance">{{hero.title}}</h1>
+<div style="font-size: 15px; color: #c3cad2; font-variant-numeric: tabular-nums">{{hero.line}}</div>
+</div>
+<div class="bk-herocv" style="grid-row: span 2; display: flex; align-items: flex-end; padding-bottom: 6px">
+<sc-for list="{{hero.covers}}" as="c" hint-placeholder-count="3">
+<span class="cv" style="width: {{c.w}}; height: {{c.h}}; background: {{c.bg}}; margin-left: {{c.ml}}; z-index: {{c.z}}">
+<sc-if value="{{c.art}}" hint-placeholder-val="{{false}}"><img src="/_blob/b571341620cf2c9415c3a41a77aec6de" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if>
+<sc-if value="{{c.txt}}" hint-placeholder-val="{{true}}"><span class="cv-in" translate="no"><span style="font-size: {{c.ss}}; letter-spacing: .05em; text-transform: uppercase; opacity: .82">{{c.subj}}</span><span style="font-size: {{c.fs}}; font-weight: 700; line-height: 1.15">{{c.title}}</span></span></sc-if>
+</span>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center">
+<button onClick="{{hero.order}}" style="flex: 1 1 200px; height: 60px; padding: 0 24px; border: 0; border-radius: 18px; background: #eef1f4; color: #14181d; font-size: 17px; font-weight: 600; transition: transform .15s">{{heroCta}}</button>
+<button onClick="{{hero.open}}" style="flex: 0 1 auto; height: 60px; padding: 0 20px; border: 1px solid #3a434d; border-radius: 18px; background: none; color: #eef1f4; font-size: 16px; font-weight: 600">What's inside</button>
+</div>
+</section>
+
+<label style="position: relative; display: block">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search books and bundles</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555e68" stroke-width="1.8" stroke-linecap="round" style="position: absolute; left: 18px; top: 16px"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20"></path></svg>
+<input type="search" value="{{query}}" onChange="{{onSearch}}" placeholder="Search books and bundles" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 18px 0 48px; border-radius: 26px; border: 1px solid #d5dadd; background: rgba(255,255,255,.82); font-family: inherit; font-size: 16px; color: #192027">
+</label>
+<sc-if value="{{hasNotice}}" hint-placeholder-val="{{false}}">
+<div role="status" style="padding: 14px 18px; border-radius: 18px; background: #e2ebf2; font-size: 14px; line-height: 1.5; color: #192027">{{notice}}</div>
+</sc-if>
+
+<sc-if value="{{hasBundles}}" hint-placeholder-val="{{true}}">
+<section aria-labelledby="bk-b" style="display: flex; flex-direction: column; gap: 12px">
+<h2 id="bk-b" style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em">Bundles</h2>
+<div class="bk-bundles">
+<sc-for list="{{tilesB}}" as="t" hint-placeholder-count="2">
+<button onClick="{{t.pick}}" style="padding: 0; border: 1px solid #ffffff; border-radius: 22px; background: rgba(255,255,255,.82); box-shadow: 0 6px 18px rgba(20,28,38,.05); overflow: hidden; text-align: left; display: flex; flex-direction: column; transition: transform .15s">
+<span class="bk-well" style="width: 100%; height: 190px; padding-bottom: 22px">
+<sc-for list="{{t.covers}}" as="c" hint-placeholder-count="3">
+<span class="cv" style="width: {{c.w}}; height: {{c.h}}; background: {{c.bg}}; margin-left: {{c.ml}}; z-index: {{c.z}}">
+<sc-if value="{{c.art}}" hint-placeholder-val="{{false}}"><img src="/_blob/b571341620cf2c9415c3a41a77aec6de" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if>
+<sc-if value="{{c.txt}}" hint-placeholder-val="{{true}}"><span class="cv-in" translate="no"><span style="font-size: {{c.ss}}; letter-spacing: .05em; text-transform: uppercase; opacity: .82">{{c.subj}}</span><span style="font-size: {{c.fs}}; font-weight: 700; line-height: 1.15">{{c.title}}</span></span></sc-if>
+</span>
+</sc-for>
+</span>
+<span style="padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 4px">
+<span class="cl2" style="font-size: 16px; font-weight: 600; line-height: 1.3">{{t.title}}</span>
+<span style="font-size: 14px; color: #555e68; font-variant-numeric: tabular-nums"><strong style="color: #192027; font-weight: 600">{{t.price}}</strong> · {{t.line}}</span>
+</span>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{hasBooks}}" hint-placeholder-val="{{true}}">
+<section aria-labelledby="bk-k" style="display: flex; flex-direction: column; gap: 12px">
+<h2 id="bk-k" style="margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em">Books</h2>
+<div class="bk-books">
+<sc-for list="{{tilesK}}" as="t" hint-placeholder-count="5">
+<button onClick="{{t.pick}}" style="padding: 0; border: 1px solid #ffffff; border-radius: 22px; background: rgba(255,255,255,.82); box-shadow: 0 6px 18px rgba(20,28,38,.05); overflow: hidden; text-align: left; display: flex; flex-direction: column; transition: transform .15s">
+<span class="bk-well" style="width: 100%; height: 196px; padding-bottom: 22px">
+<sc-for list="{{t.covers}}" as="c" hint-placeholder-count="1">
+<span class="cv" style="width: {{c.w}}; height: {{c.h}}; background: {{c.bg}}; opacity: {{t.fade}}">
+<sc-if value="{{c.art}}" hint-placeholder-val="{{false}}"><img src="/_blob/b571341620cf2c9415c3a41a77aec6de" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if>
+<sc-if value="{{c.txt}}" hint-placeholder-val="{{true}}"><span class="cv-in" translate="no"><span style="font-size: {{c.ss}}; letter-spacing: .05em; text-transform: uppercase; opacity: .82">{{c.subj}}</span><span style="font-size: {{c.fs}}; font-weight: 700; line-height: 1.15">{{c.title}}</span></span></sc-if>
+</span>
+</sc-for>
+</span>
+<span style="padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 15px; font-weight: 600; line-height: 1.3">{{t.title}}</span>
+<span style="font-size: 14px; color: {{t.lineFg}}; font-variant-numeric: tabular-nums">{{t.line}}</span>
+</span>
+</button>
+</sc-for>
+</div>
+</section>
+</sc-if>
+<sc-if value="{{noMatch}}" hint-placeholder-val="{{false}}">
+<div style="padding: 28px; border-radius: 20px; border: 1px dashed #c9cfd2; font-size: 15px; color: #555e68; text-align: center">No books match your search.</div>
+</sc-if>
+</div>
+
+</div>
+</div>
+
+<button aria-label="Close" tabindex="-1" onClick="{{closeSheet}}" style="position: absolute; inset: 0; z-index: 50; padding: 0; border: 0; background: rgba(20,24,29,.32); opacity: {{scrimOp}}; pointer-events: {{scrimPe}}; transition: opacity .35s; transform: none"></button>
+
+<div class="s1-sheet" role="dialog" aria-modal="true" aria-label="{{sheetHead}}" aria-hidden="{{sheetHidden}}" style="position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; z-index: 60; box-sizing: border-box; background: #f7f8f8; box-shadow: 0 -10px 50px rgba(20,28,38,.22); display: flex; flex-direction: column; overflow: hidden; transform: {{sheetY}}; visibility: {{sheetVis}}; transition: {{sheetTr}}">
+<div onPointerDown="{{grabDown}}" onPointerMove="{{grabMove}}" onPointerUp="{{grabUp}}" onPointerCancel="{{grabUp}}" style="flex: none; padding: 10px 16px 10px; touch-action: none; cursor: grab">
+<div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: #c9cfd2; margin: 0 auto 8px"></div>
+<div style="display: flex; align-items: center; gap: 12px">
+<sc-if value="{{canBack}}" hint-placeholder-val="{{false}}">
+<button onClick="{{backSheet}}" aria-label="Back" disabled="{{busy}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #e4e8ea; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+</sc-if>
+<sc-if value="{{noBack}}" hint-placeholder-val="{{true}}"><span style="width: 44px; flex: none"></span></sc-if>
+<div style="flex: 1; min-width: 0; text-align: center; font-size: 17px; font-weight: 600">{{sheetHead}}</div>
+<button onClick="{{closeSheet}}" aria-label="Close" disabled="{{busy}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #e4e8ea; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+</div>
+
+<sc-if value="{{isItem}}" hint-placeholder-val="{{false}}">
+<div class="bk-y" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 20px 20px">
+<div class="bk-well" style="height: 250px; padding-bottom: 26px; border-radius: 22px">
+<sc-for list="{{d.coversS}}" as="c" hint-placeholder-count="1">
+<span class="cv" style="width: {{c.w}}; height: {{c.h}}; background: {{c.bg}}; margin-left: {{c.ml}}; z-index: {{c.z}}">
+<sc-if value="{{c.art}}" hint-placeholder-val="{{false}}"><img src="/_blob/b571341620cf2c9415c3a41a77aec6de" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if>
+<sc-if value="{{c.txt}}" hint-placeholder-val="{{true}}"><span class="cv-in" translate="no"><span style="font-size: {{c.ss}}; letter-spacing: .05em; text-transform: uppercase; opacity: .82">{{c.subj}}</span><span style="font-size: {{c.fs}}; font-weight: 700; line-height: 1.15">{{c.title}}</span></span></sc-if>
+</span>
+</sc-for>
+</div>
+<div style="padding: 20px 8px 0; display: flex; flex-direction: column; gap: 14px">
+<div>
+<div style="font-size: 14px; font-weight: 600; color: #314d62">{{d.kicker}}</div>
+<h2 style="margin: 4px 0 0; font-size: 24px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em; text-wrap: balance">{{d.title}}</h2>
+</div>
+<div>
+<div style="font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums">{{d.price}}</div>
+<sc-if value="{{d.hasSave}}" hint-placeholder-val="{{true}}"><div style="margin-top: 2px; font-size: 14px; color: #555e68; font-variant-numeric: tabular-nums"><strong style="color: #314d62; font-weight: 600">{{d.save}}</strong> · {{d.separate}}</div></sc-if>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: {{d.statusFg}}"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 4px; background: {{d.dot}}"></span>{{d.status}}</div>
+<sc-if value="{{d.hasParts}}" hint-placeholder-val="{{true}}">
+<div>
+<h3 style="margin: 6px 0 6px; font-size: 14px; font-weight: 600; color: #555e68">In this bundle</h3>
+<sc-for list="{{d.parts}}" as="p" hint-placeholder-count="3">
+<button onClick="{{p.pick}}" style="width: 100%; display: flex; align-items: center; gap: 14px; padding: 10px 4px; border: 0; border-top: 1px solid #e3e7e9; background: none; text-align: left">
+<span class="cv" style="width: {{p.cv.w}}; height: {{p.cv.h}}; background: {{p.cv.bg}}"><sc-if value="{{p.cv.art}}" hint-placeholder-val="{{false}}"><img src="/_blob/b571341620cf2c9415c3a41a77aec6de" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">{{p.title}}</span><span style="display: block; font-size: 13px; color: #555e68; margin-top: 2px">{{p.subj}}</span></span>
+<span style="font-size: 15px; color: #555e68; font-variant-numeric: tabular-nums">{{p.price}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{d.hasAlso}}" hint-placeholder-val="{{false}}">
+<div>
+<h3 style="margin: 6px 0 6px; font-size: 14px; font-weight: 600; color: #555e68">Also in</h3>
+<sc-for list="{{d.also}}" as="p" hint-placeholder-count="1">
+<button onClick="{{p.pick}}" style="width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 4px; border: 0; border-top: 1px solid #e3e7e9; background: none; text-align: left">
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">{{p.title}}</span><span style="display: block; font-size: 13px; color: #314d62; font-weight: 600; margin-top: 2px">{{p.save}}</span></span>
+<span style="font-size: 15px; color: #555e68; font-variant-numeric: tabular-nums">{{p.price}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</div>
+<div style="flex: none; padding: 14px 20px 24px; border-top: 1px solid #e6e9ea; background: rgba(247,248,248,.92)">
+<sc-if value="{{d.orderable}}" hint-placeholder-val="{{true}}">
+<button onClick="{{d.order}}" style="width: 100%; height: 60px; border: 0; border-radius: 18px; background: #192027; color: #ffffff; font-size: 17px; font-weight: 600; transition: transform .15s">{{orderLabel}} · {{d.price}}</button>
+</sc-if>
+<sc-if value="{{d.closed}}" hint-placeholder-val="{{false}}">
+<div style="height: 60px; border-radius: 18px; background: #e4e8ea; color: #555e68; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">{{d.status}}</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isCheckout}}" hint-placeholder-val="{{false}}">
+<div class="bk-y" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 20px; background: #ffffff; border: 1px solid #e6e9ea">
+<span style="width: 58px; height: 56px; flex: none; display: flex; align-items: flex-end; justify-content: center">
+<sc-for list="{{d.coversT}}" as="c" hint-placeholder-count="1">
+<span class="cv" style="width: {{c.w}}; height: {{c.h}}; background: {{c.bg}}; margin-left: {{c.ml}}; z-index: {{c.z}}"><sc-if value="{{c.art}}" hint-placeholder-val="{{false}}"><img src="/_blob/b571341620cf2c9415c3a41a77aec6de" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></sc-if></span>
+</sc-for>
+</span>
+<span class="cl2" style="flex: 1; min-width: 0; font-size: 15px; font-weight: 600; line-height: 1.3">{{d.title}}</span>
+<span style="font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums">{{d.price}}</span>
+</div>
+<div style="padding: 16px 18px; border-radius: 18px; background: #e8eef2">
+<div style="font-size: 14px; font-weight: 700">How to pay</div>
+<p style="margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #39434c">Sample text: send {{d.price}} by CliQ or bank transfer, then add a photo of the receipt below. The real words come from the shop's settings.</p>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; font-weight: 600; color: #39434c">Full name</span>
+<input value="{{name}}" onChange="{{onName}}" autocomplete="name" placeholder="As on your ID" style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 1px solid #d5dadd; background: #ffffff; font-family: inherit; font-size: 16px; color: #192027"></label>
+<label style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 14px; font-weight: 600; color: #39434c">Phone / WhatsApp number</span>
+<input type="tel" value="{{phone}}" onChange="{{onPhone}}" autocomplete="tel" dir="ltr" placeholder="+962…" style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 16px; border: 1px solid #d5dadd; background: #ffffff; font-family: inherit; font-size: 16px; color: #192027"></label>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; font-weight: 600; color: #39434c">Payment receipt</span>
+<button onClick="{{toggleReceipt}}" style="min-height: 68px; padding: 10px 16px; border-radius: 16px; border: 1.5px {{rcpt.style}} {{rcpt.bd}}; background: {{rcpt.bg}}; display: flex; align-items: center; gap: 14px; text-align: left">
+<span style="width: 40px; height: 40px; flex: none; border-radius: 20px; background: {{rcpt.iconBg}}; color: {{rcpt.iconFg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{rcpt.icon}}"></path></svg></span>
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; font-weight: 600">{{rcpt.title}}</span><span style="display: block; font-size: 13px; color: #555e68; margin-top: 2px">{{rcpt.sub}}</span></span>
+</button>
+</div>
+<label style="display: flex; gap: 12px; align-items: flex-start; padding: 4px 2px; font-size: 14px; line-height: 1.45; color: #39434c; cursor: pointer">
+<input type="checkbox" checked="{{agree}}" onChange="{{toggleAgree}}" style="width: 22px; height: 22px; margin: 0; flex: none; accent-color: #192027">
+<span>I agree to share my name, phone number and receipt with step1tasks to process this order.</span></label>
+<p style="margin: 0; font-size: 13px; line-height: 1.5; color: #555e68">Share only payment evidence. Receipts stay private to your account and the shop owner. Payment is checked by hand.</p>
+</div>
+<div style="flex: none; padding: 14px 20px 24px; border-top: 1px solid #e6e9ea; background: rgba(247,248,248,.92); display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{hasErr}}" hint-placeholder-val="{{false}}"><div role="alert" style="padding: 12px 16px; border-radius: 14px; background: #f6e3e1; color: #7a2a22; font-size: 14px; line-height: 1.45">{{err}}</div></sc-if>
+<button onClick="{{submit}}" disabled="{{busy}}" aria-busy="{{busy}}" style="width: 100%; height: 60px; border: 0; border-radius: 18px; background: #192027; color: #ffffff; font-size: 17px; font-weight: 600; opacity: {{busyOp}}; transition: transform .15s">{{submitLabel}}</button>
+</div>
+</sc-if>
+
+<sc-if value="{{isDone}}" hint-placeholder-val="{{false}}">
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 24px 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; animation: s1in .4s cubic-bezier(.3,.9,.3,1)">
+<svg aria-hidden="true" width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#314d62" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8 12.5l2.6 2.5L16 9.5"></path></svg>
+<h2 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em">Order received</h2>
+<div style="height: 36px; padding: 0 16px; border-radius: 18px; background: #e2ebf2; display: flex; align-items: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums">Reference {{ref}}</div>
+<p style="margin: 0; max-width: 380px; font-size: 15px; line-height: 1.5; color: #555e68">Payment is pending manual verification; this is not a payment confirmation. We will contact you on WhatsApp.</p>
+</div>
+<div style="flex: none; padding: 14px 20px 24px; border-top: 1px solid #e6e9ea">
+<button onClick="{{finish}}" style="width: 100%; height: 60px; border: 0; border-radius: 18px; background: #192027; color: #ffffff; font-size: 17px; font-weight: 600">Done</button>
+</div>
+</sc-if>
+</div>
+
+<div role="status" aria-live="polite" style="position: absolute; left: 50%; bottom: 28px; z-index: 70; width: max-content; max-width: calc(100% - 48px); box-sizing: border-box; padding: 14px 22px; border-radius: 26px; background: #14181d; color: #eef1f4; font-size: 15px; font-weight: 500; text-align: center; box-shadow: 0 14px 34px rgba(20,28,38,.25); pointer-events: none; opacity: {{toastOp}}; transform: translateX(-50%) {{toastY}}; transition: opacity .25s, transform .35s cubic-bezier(.3,1.3,.5,1)">{{toastText}}</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startView":{"editor":"enum","options":["shelf","item","checkout"],"default":"shelf"},"startItem":{"editor":"enum","options":["bundle-step1","bundle-clinical","first-aid-2026","pathoma","macleod-examination","macleod-diagnosis","step-ophthalmology"],"default":"bundle-step1"},"signedIn":{"editor":"boolean","default":true},"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const v = props.startView;
+this.state = { open: false, left: 1500, running: false, sel: props.startItem || 'bundle-step1',
+sheet: v === 'item' ? 'item' : v === 'checkout' ? 'checkout' : null, from: v === 'item' ? 'item' : null,
+query: '', name: '', phone: '', receipt: false, agree: false, err: '', busy: false, ref: '', notice: '',
+drag: false, dy: 0, toast: '', toastOn: false };
+// Sample catalogue: real titles, bundles and subjects from the repo; prices and Diagnosis being unavailable are made up.
+this.books = [
+{ id: 'first-aid-2026', title: 'First Aid 2026', subj: 'USMLE Step 1', price: 18, active: true, art: true, cloth: '#1d2a3a' },
+{ id: 'pathoma', title: 'Pathoma', subj: 'Pathology', price: 9, active: true, cloth: '#5a2c34' },
+{ id: 'macleod-examination', title: 'Macleod\u2019s Clinical Examination', subj: 'Clinical medicine', price: 14, active: true, cloth: '#22384c' },
+{ id: 'macleod-diagnosis', title: 'Macleod\u2019s Clinical Diagnosis', subj: 'Clinical diagnosis', price: 12, active: false, cloth: '#2d463d' },
+{ id: 'step-ophthalmology', title: 'Step Up to Medicine', subj: 'Internal medicine', price: 15, active: true, cloth: '#34343f' }
+];
+this.bundles = [
+{ id: 'bundle-step1', title: 'First Aid + Pathoma + Macleod\u2019s Clinical Examination', subj: 'USMLE Step 1', parts: ['first-aid-2026', 'pathoma', 'macleod-examination'], price: 36, active: true },
+{ id: 'bundle-clinical', title: 'Macleod\u2019s Clinical Examination + Step Up to Medicine', subj: 'Clinical medicine', parts: ['macleod-examination', 'step-ophthalmology'], price: 26, active: true }
+];
+this.timer = null; this.tt = null; this.bt = null;
+}
+componentWillUnmount() { this.stopTimer(); clearTimeout(this.tt); clearTimeout(this.bt); }
+stopTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+toggleTimer() {
+if (this.state.running) { this.stopTimer(); this.setState({ running: false }); return; }
+if (this.state.left <= 0) this.setState({ left: 1500 });
+this.stopTimer();
+this.timer = setInterval(() => {
+const next = this.state.left - 1;
+if (next <= 0) { this.stopTimer(); this.setState({ left: 0, running: false }); }
+else this.setState({ left: next });
+}, 1000);
+this.setState({ running: true });
+}
+say(msg) {
+clearTimeout(this.tt);
+this.setState({ toast: msg, toastOn: true });
+this.tt = setTimeout(() => this.setState({ toastOn: false }), 2600);
+}
+narrow() { try { return window.matchMedia('(max-width: 1099px)').matches; } catch (e) { return false; } }
+find(id) { return this.books.find(b => b.id === id) || this.bundles.find(b => b.id === id); }
+openItem(id) { this.setState({ sel: id, sheet: this.narrow() ? 'item' : null, from: this.narrow() ? 'item' : null, dy: 0 }); }
+order(id, from) {
+if (this.props.signedIn === false) { this.say('Opens sign-in, then brings you back here'); return; }
+this.setState({ sel: id, sheet: 'checkout', from: from, err: '', dy: 0 });
+}
+submit() {
+const s = this.state;
+if (s.busy) return;
+const phone = (s.phone || '').replace(/[\s()-]/g, '');
+let err = '';
+if ((s.name || '').trim().length < 2 || !/^\+?[0-9]{8,15}$/.test(phone)) err = 'Enter your name and a valid phone number, including country code.';
+else if (!s.receipt) err = 'Add your payment receipt: a photo or PDF, up to 5 MB.';
+else if (!s.agree) err = 'Tick the box to agree to share your details for this order.';
+if (err) { this.setState({ err: err }); return; }
+this.setState({ busy: true, err: '' });
+this.bt = setTimeout(() => this.setState({ busy: false, sheet: 'done', ref: 'BK-24F7' }), 1100);
+}
+// Sheet drag (Draft C): 1:1 tracking, rubber band upward, momentum projection (d = 0.998) decides close vs snap back.
+grabDown(e) { if (this.state.busy || (e.target.closest && e.target.closest('button'))) return; e.currentTarget.setPointerCapture(e.pointerId); this.g = { y0: e.clientY, h: [{ y: e.clientY, t: e.timeStamp }] }; this.setState({ drag: true, dy: 0 }); }
+grabMove(e) {
+if (!this.g) return;
+let d = e.clientY - this.g.y0;
+if (d < 0) d = -(-d * 800 * .55) / (800 + .55 * -d);
+this.g.h.push({ y: e.clientY, t: e.timeStamp }); if (this.g.h.length > 5) this.g.h.shift();
+this.setState({ dy: d });
+}
+grabUp() {
+if (!this.g) return;
+const h = this.g.h, a = h[0], b = h[h.length - 1], v = b.t > a.t ? (b.y - a.y) / (b.t - a.t) * 1000 : 0;
+this.g = null;
+const projected = this.state.dy + v / 1000 * .998 / (1 - .998);
+this.setState(projected > 220 ? { sheet: null, drag: false, dy: 0, err: '' } : { drag: false, dy: 0 });
+}
+renderVals() {
+const st = this.state;
+const jd = n => n + ' JD';
+const isBundle = it => !!it.parts;
+const sepOf = it => it.parts.reduce((a, id) => a + this.find(id).price, 0);
+const cov = (id, w, i, overlap) => {
+const b = this.find(id);
+return { w: w + 'px', h: Math.round(w * 1.4) + 'px', bg: b.cloth, art: !!b.art, txt: !b.art && w >= 70,
+fs: Math.max(9, Math.round(w * .118)) + 'px', ss: Math.max(7, Math.round(w * .07)) + 'px',
+subj: b.subj, title: b.title, ml: i ? -Math.round(w * overlap) + 'px' : '0px', z: 10 - i };
+};
+const covers = (it, w, overlap) => isBundle(it) ? it.parts.map((id, i) => cov(id, w, i, overlap)) : [cov(it.id, w, 0, 0)];
+const status = it => !it.active ? 'Not available right now' : it.price == null ? 'Price not set yet' : 'Available to order';
+const ok = it => it.active && it.price != null;
+const q = (st.query || '').trim().toLowerCase();
+const match = it => !q || (it.title + ' ' + it.subj).toLowerCase().indexOf(q) >= 0;
+const bundles = this.bundles.filter(match), books = this.books.filter(match);
+const lineOf = it => isBundle(it) ? it.parts.length + ' books · save ' + jd(sepOf(it) - it.price) : it.subj;
+
+// Wide index
+const row = it => ({ title: it.title, line: lineOf(it), price: jd(it.price), on: st.sel === it.id ? 'on' : '', current: st.sel === it.id ? 'true' : 'false',
+covers: isBundle(it) ? covers(it, 32, .62) : covers(it, 40, 0),
+pill: ok(it) ? 'Available' : 'Not available', pillBg: ok(it) ? '#e2ebf2' : '#eceeef', pillFg: ok(it) ? '#314d62' : '#555e68',
+pick: () => this.setState({ sel: it.id }) });
+const groups = [];
+if (bundles.length) groups.push({ title: 'BUNDLES', rows: bundles.map(row) });
+if (books.length) groups.push({ title: 'BOOKS', rows: books.map(row) });
+
+// The open item (wide pane and tall sheet share it)
+const it = this.find(st.sel);
+const fromSheet = this.narrow() ? 'item' : null;
+const d = {
+kicker: (isBundle(it) ? 'Bundle · ' : 'Book · ') + it.subj, title: it.title, price: jd(it.price),
+hasSave: isBundle(it), save: isBundle(it) ? 'Save ' + jd(sepOf(it) - it.price) : '', separate: isBundle(it) ? jd(sepOf(it)) + ' separately' : '',
+status: status(it), statusFg: ok(it) ? '#314d62' : '#555e68', dot: ok(it) ? '#314d62' : '#a3abb3',
+orderable: ok(it), closed: !ok(it), order: () => this.order(it.id, fromSheet),
+coversL: isBundle(it) ? covers(it, 128, .3) : covers(it, 160, 0),
+coversS: isBundle(it) ? covers(it, 118, .3) : covers(it, 150, 0),
+coversT: isBundle(it) ? covers(it, 32, .62) : covers(it, 40, 0),
+hasParts: isBundle(it), parts: isBundle(it) ? it.parts.map(id => { const p = this.find(id); return { title: p.title, subj: p.subj, price: jd(p.price), cv: cov(id, 34, 0, 0), pick: () => this.setState({ sel: id }) }; }) : [],
+also: isBundle(it) ? [] : this.bundles.filter(b => b.parts.indexOf(it.id) >= 0).map(b => ({ title: b.title, price: jd(b.price), save: 'Save ' + jd(sepOf(b) - b.price), pick: () => this.setState({ sel: b.id }) }))
+};
+d.hasAlso = d.also.length > 0;
+
+// Tall tiles
+const hb = this.bundles.slice().sort((a, b) => (sepOf(b) - b.price) - (sepOf(a) - a.price))[0];
+const hero = { subj: hb.subj, title: hb.title, line: hb.parts.length + ' books · ' + jd(hb.price) + ' · save ' + jd(sepOf(hb) - hb.price), covers: covers(hb, 80, .3),
+order: () => this.order(hb.id, null), open: () => this.openItem(hb.id) };
+const tilesB = bundles.map(b => ({ title: b.title, price: jd(b.price), line: lineOf(b), covers: covers(b, 92, .3), pick: () => this.openItem(b.id) }));
+const tilesK = books.map(b => ({ title: b.title, line: ok(b) ? jd(b.price) : 'Not available', lineFg: ok(b) ? '#192027' : '#555e68', fade: ok(b) ? 1 : .55, covers: covers(b, 110, 0), pick: () => this.openItem(b.id) }));
+
+// Shell (copied from the approved sample; Bookshelf is the current page)
+const sectionData = [
+['STUDY', [
+['Home', 'M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z'],
+['Calendar', 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4'],
+['Flashcards', 'M8 4h10a1 1 0 0 1 1 1v11M5 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z'],
+['Questions', 'M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z']
+]],
+['BOOKS', [
+['FA Book', 'M12 6.5C10.5 5.3 8.3 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.3 0 5.5.8 7 2 1.5-1.2 3.7-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.3 0-5.5.8-7 2zM12 6.5v14'],
+['Bookshelf', 'M4 20h16M6 20V5h3v15M9 20V7h3v13M14.5 7.6l2.9-.8 3.1 12.4-2.9.8z']
+]],
+['PEOPLE', [
+['Team', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.6 3 5.2']
+]]
+];
+const active = 5;
+const HEAD = 28, ITEM = 48, GAP = 4, SEC_GAP = 10;
+let y = 0, idx = 0, activeY = 0;
+const sections = sectionData.map((sec, si) => {
+if (si > 0) y += SEC_GAP;
+y += HEAD + GAP;
+const items = sec[1].map((n, ii) => {
+const i = idx++;
+const offset = y;
+y += ITEM + (ii < sec[1].length - 1 ? GAP : 0);
+if (i === active) activeY = offset;
+return { label: n[0], d: n[1], current: i === active ? 'page' : 'false', color: i === active ? '#10151b' : '#c3cad2',
+pick: () => { if (i === active) { if (this.narrow()) this.setState({ open: false }); } else this.say(n[0] + ' is not part of this draft'); } };
+});
+return { title: sec[0], items: items, gapTop: si > 0 ? SEC_GAP + 'px' : '0px', lineOpacity: (!st.open && si > 0) ? 1 : 0 };
+});
+const mm = Math.floor(st.left / 60), ss = st.left % 60;
+const sheetTr = st.drag ? 'none' : st.sheet ? 'transform .5s cubic-bezier(.32,.72,0,1), visibility 0s' : 'transform .42s cubic-bezier(.32,.72,0,1), visibility 0s linear .42s';
+const signedIn = this.props.signedIn !== false;
+return {
+slotClass: st.open ? 'wide' : '', railClass: st.open ? 'open' : 'closed', railW: st.open ? '232px' : '76px', railExpanded: st.open ? 'true' : 'false',
+labelOpacity: st.open ? 1 : 0, open: st.open, hiY: 'translateY(' + activeY + 'px)',
+toggleRail: () => this.setState({ open: !this.state.open }), closeRail: () => this.setState({ open: false }),
+pickSettings: () => this.say('Settings is not part of this draft'), sections: sections,
+timeText: (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss, running: st.running, paused: !st.running,
+timerLabel: st.running ? 'Pause focus timer' : 'Start focus timer', toggleTimer: () => this.toggleTimer(),
+query: st.query, onSearch: e => this.setState({ query: e.target.value }),
+groups: groups, noMatch: !bundles.length && !books.length, hasBundles: bundles.length > 0, hasBooks: books.length > 0,
+d: d, hero: hero, tilesB: tilesB, tilesK: tilesK,
+orderLabel: signedIn ? 'Order' : 'Sign in to order', heroCta: signedIn ? 'Order this bundle' : 'Sign in to order',
+hasNotice: !!st.notice, notice: st.notice,
+scrimOp: st.sheet ? 1 : 0, scrimPe: st.sheet ? 'auto' : 'none', sheetHidden: st.sheet ? 'false' : 'true', sheetVis: st.sheet ? 'visible' : 'hidden', sheetTr: sheetTr,
+sheetY: st.sheet ? 'translateY(' + st.dy + 'px)' : 'translateY(calc(100% + 40px))',
+sheetHead: st.sheet === 'checkout' ? 'Order' : st.sheet === 'done' ? 'Order sent' : 'Details',
+isItem: st.sheet === 'item', isCheckout: st.sheet === 'checkout', isDone: st.sheet === 'done',
+canBack: st.sheet === 'checkout' && st.from === 'item', noBack: !(st.sheet === 'checkout' && st.from === 'item'),
+backSheet: () => this.setState({ sheet: 'item', err: '' }),
+closeSheet: () => { if (!this.state.busy) this.setState({ sheet: null, drag: false, dy: 0, err: '' }); },
+grabDown: e => this.grabDown(e), grabMove: e => this.grabMove(e), grabUp: e => this.grabUp(e),
+name: st.name, phone: st.phone, onName: e => this.setState({ name: e.target.value }), onPhone: e => this.setState({ phone: e.target.value }),
+toggleReceipt: () => this.setState({ receipt: !this.state.receipt }),
+rcpt: st.receipt
+? { style: 'solid', bd: '#314d62', bg: '#ffffff', iconBg: '#314d62', iconFg: '#ffffff', icon: 'M6 12.5l4 4L18 8', title: 'receipt.jpg added', sub: 'Tap to change it' }
+: { style: 'dashed', bd: '#b9c0c5', bg: 'rgba(255,255,255,.6)', iconBg: '#e4e8ea', iconFg: '#192027', icon: 'M12 5v14M5 12h14', title: 'Add payment receipt', sub: 'Photo or PDF, up to 5 MB' },
+agree: st.agree, toggleAgree: () => this.setState({ agree: !this.state.agree }),
+hasErr: !!st.err, err: st.err, busy: st.busy, busyOp: st.busy ? .6 : 1,
+submitLabel: st.busy ? 'Submitting\u2026' : 'Submit order · ' + jd(it.price), submit: () => this.submit(),
+ref: st.ref,
+finish: () => this.setState({ sheet: null, receipt: false, agree: false, notice: 'Order received. Reference: ' + this.state.ref + '. Payment is pending manual verification; this is not a payment confirmation.' }),
+toastText: st.toast, toastOp: st.toastOn ? 1 : 0, toastY: st.toastOn ? 'translateY(0)' : 'translateY(16px)'
+};
+}
+}
+</script>
+</body>
+</html>

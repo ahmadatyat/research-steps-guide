@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FA Book, two layouts</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#314d62}a:hover{color:#192027}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible{outline:2px solid #314d62;outline-offset:2px}
+input::placeholder{color:#6b747d}
+input[type=search]::-webkit-search-cancel-button{display:none}
+@keyframes s1in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.s1-root{padding:16px;gap:16px}.s1-slot{width:76px}.s1-slot.wide{width:232px}.s1-rail{bottom:0;padding:14px}.s1-scrim{display:none}
+.s1-main{padding:20px 28px 0}.s1-pt{font-size:28px}.s1-scroll{margin-top:20px}.s1-scroll::-webkit-scrollbar{display:none}
+.fb-view::-webkit-scrollbar{display:none}
+.fb-tuck{max-height:340px;opacity:1;overflow:visible;transition:max-height .35s cubic-bezier(.3,.9,.3,1),opacity .25s,margin .35s}
+.fb-off .fb-tuck{max-height:0;opacity:0;overflow:hidden;pointer-events:none;margin-bottom:0}
+.fb-body{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.fb-side{display:none}.fb-strip{display:none}
+.fb-lay-side .fb-body{grid-template-columns:320px minmax(0,1fr)}
+.fb-lay-side .fb-side{display:flex}
+.fb-lay-side .fb-dock{display:none!important}
+.fb-dock{transition:transform .45s cubic-bezier(.3,.9,.3,1),opacity .3s}
+.fb-off .fb-dock{transform:translate(-50%,140%)!important;opacity:0;pointer-events:none}
+.fb-pill{transform:translate(-50%,140%);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.3,.9,.3,1),opacity .3s}
+.fb-off .fb-pill{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.fb-count{transition:opacity .25s}.fb-off .fb-count{opacity:0}
+.fb-pop{position:absolute;top:178px;right:44px;width:384px;max-height:calc(100vh - 200px);border-radius:24px;transform-origin:top right}
+.fb-grab{display:none}
+.fb-scrim{background:transparent}
+.fb-sheet{width:100%;max-width:860px}
+.fb-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:1099px){.s1-slot.wide{width:76px}.s1-scrim{display:block}
+.fb-lay-side .fb-body{grid-template-columns:minmax(0,1fr)}
+.fb-side,.fb-lay-side .fb-side,.fb-dock{display:none!important}
+.fb-strip{display:block}
+.fb-pop{position:fixed;top:auto;bottom:0;left:0;right:0;margin:0 auto;width:min(680px,calc(100% - 48px));max-height:calc(100vh - 40px);border-radius:28px 28px 0 0}
+.fb-grab{display:block}
+.fb-scrim{background:rgba(20,24,29,.32)}
+.fb-scrim.fb-light{background:transparent}}
+@media (max-width:640px){.s1-root{padding:12px;gap:0}.s1-slot,.s1-slot.wide{width:0}
+.s1-rail{bottom:auto;height:56px;padding:4px}.s1-rail.closed{width:56px!important;border-radius:28px!important}.s1-rail.open{height:calc(100vh - 24px);padding:14px}
+.s1-main{padding:0}.s1-top{padding-left:68px}.s1-pt{font-size:22px}.s1-fw{display:none}.s1-scroll{margin-top:16px}
+.fb-gl{display:none}.fb-go{width:52px;padding:0!important;justify-content:center}
+.fb-pop{width:100%;border-radius:24px 24px 0 0}
+.fb-tiles{gap:8px}.fb-ck{display:none!important}.fb-sbtn{flex-basis:100%!important}
+.fb-stripc{padding:14px!important}.fb-desk{padding:10px!important}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="s1-root" style="height: 100vh; box-sizing: border-box; position: relative; display: flex; background: #f3f4f3; color: #192027; overflow: hidden; font-family: Inter, system-ui, sans-serif">
+
+<div class="s1-slot {{slotClass}}" style="flex: none; position: relative; z-index: 30; transition: width .3s cubic-bezier(.3,.9,.3,1)">
+<div class="s1-rail {{railClass}}" style="position: absolute; top: 0; left: 0; width: {{railW}}; box-sizing: border-box; background: #14181d; border-radius: 38px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 40px rgba(20,28,38,.18); transition: width .3s cubic-bezier(.3,.9,.3,1), height .3s cubic-bezier(.3,.9,.3,1), padding .3s">
+<button onClick="{{toggleRail}}" aria-label="Open or close the menu" aria-expanded="{{railExpanded}}" style="height: 48px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #eef1f4; margin-bottom: 22px; transition: transform .15s">
+<span style="width: 48px; height: 48px; flex: none; border-radius: 16px; background: #eef1f4; color: #14181d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px">s1</span>
+<span style="white-space: nowrap; font-weight: 600; font-size: 16px; opacity: {{labelOpacity}}; transition: opacity .2s">step1tasks</span>
+</button>
+<nav aria-label="Main menu" style="position: relative; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 48px; border-radius: 24px; background: #c6d9e7; transform: {{hiY}}; transition: transform .36s cubic-bezier(.3,1.35,.5,1)"></div>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div role="group" aria-label="{{sec.title}}" style="display: flex; flex-direction: column; gap: 4px; margin-top: {{sec.gapTop}}">
+<div style="position: relative; height: 28px; flex: none">
+<span style="position: absolute; left: 12px; top: 8px; white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; color: #8f99a3; opacity: {{labelOpacity}}; transition: opacity .2s">{{sec.title}}</span>
+<span aria-hidden="true" style="position: absolute; left: 10px; top: 14px; width: 28px; height: 1px; background: #3a434d; opacity: {{sec.lineOpacity}}; transition: opacity .2s"></span>
+</div>
+<sc-for list="{{sec.items}}" as="item" hint-placeholder-count="3">
+<button onClick="{{item.pick}}" aria-label="{{item.label}}" aria-current="{{item.current}}" style="position: relative; height: 48px; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: {{item.color}}; transition: color .2s, transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{item.d}}"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">{{item.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</nav>
+<button onClick="{{pickSettings}}" aria-label="Settings" style="margin-top: auto; height: 48px; flex: none; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #c3cad2; transition: transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" style="flex: none"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">Settings</span>
+</button>
+</div>
+</div>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+<button class="s1-scrim" onClick="{{closeRail}}" aria-label="Close the menu" style="position: absolute; inset: 0; z-index: 25; padding: 0; border: 0; background: rgba(20,24,29,.18); transform: none"></button>
+</sc-if>
+
+<div class="s1-main" style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div class="s1-top" style="display: flex; align-items: center; gap: 20px; height: 56px; flex: none">
+<div class="s1-pt" style="flex: 1; min-width: 0; font-weight: 700; letter-spacing: -.02em; white-space: nowrap">{{pageTitle}}</div>
+<div role="timer" aria-label="Focus timer" style="flex: none; height: 56px; box-sizing: border-box; padding: 0 6px 0 20px; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 28px; box-shadow: 0 6px 18px rgba(20,28,38,.06)">
+<span class="s1-fw" style="font-size: 13px; font-weight: 600; color: #555e68">Focus</span>
+<span style="font-size: 22px; font-weight: 600; color: #192027; font-variant-numeric: tabular-nums; min-width: 64px">{{timeText}}</span>
+<button onClick="{{toggleTimer}}" aria-label="{{timerLabel}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #192027; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<sc-if value="{{running}}" hint-placeholder-val="{{false}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6v12M15 6v12"></path></svg>
+</sc-if>
+<sc-if value="{{paused}}" hint-placeholder-val="{{true}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z"></path></svg>
+</sc-if>
+</button>
+</div>
+</div>
+
+<div class="s1-scroll fb-lay-{{layout}} {{offClass}}" style="flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 24px 16px; margin-left: -24px; margin-right: -24px; overflow: hidden">
+
+<div class="fb-tuck" style="flex: none; margin-bottom: 14px; position: relative; z-index: {{toolsZ}}">
+<div style="display: flex; gap: 10px; align-items: center">
+<label style="position: relative; flex: 1; min-width: 0; display: block">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Search topics and pages</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#555e68" stroke-width="1.8" stroke-linecap="round" style="position: absolute; left: 18px; top: 16px"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5 20 20"></path></svg>
+<input type="search" enterkeyhint="search" value="{{query}}" onChange="{{onSearch}}" onFocus="{{openSearch}}" onKeyDown="{{searchKey}}" maxlength="200" placeholder="{{searchPh}}" style="width: 100%; height: 52px; box-sizing: border-box; padding: 0 44px 0 46px; border-radius: 26px; border: 1px solid {{searchBd}}; background: rgba(255,255,255,.82); font-family: inherit; font-size: 16px; color: #192027; transition: border-color .2s">
+<sc-if value="{{hasQuery}}" hint-placeholder-val="{{false}}">
+<button onClick="{{clearSearch}}" aria-label="Clear search" style="position: absolute; right: 4px; top: 4px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 22px; background: none; color: #555e68; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+</button>
+</sc-if>
+</label>
+<button class="fb-go" onClick="{{openGoto}}" aria-label="Go to page" aria-expanded="{{gotoExpanded}}" style="flex: none; height: 52px; padding: 0 20px 0 16px; border-radius: 26px; border: 1px solid {{gotoBd}}; background: {{gotoBg}}; color: {{gotoFg}}; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: background .2s, color .2s, transform .15s">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5zM10 12h5M13 9.5l2.5 2.5-2.5 2.5"></path></svg>
+<span class="fb-gl">Go to page</span>
+</button>
+<button onClick="{{openAa}}" aria-label="Reading options: edition, text size, focus" aria-expanded="{{aaExpanded}}" style="flex: none; width: 52px; height: 52px; padding: 0; border-radius: 26px; border: 1px solid {{aaBd}}; background: {{aaBg}}; color: {{aaFg}}; font-size: 17px; font-weight: 600; transition: background .2s, color .2s, transform .15s">Aa</button>
+</div>
+
+<sc-if value="{{search}}" hint-placeholder-val="{{false}}">
+<div role="region" aria-label="Search results" style="position: absolute; left: 0; top: 62px; width: min(640px, 100%); box-sizing: border-box; max-height: 440px; overflow-y: auto; padding: 10px; border-radius: 24px; background: #ffffff; border: 1px solid #e3e7e9; box-shadow: 0 24px 60px rgba(20,28,38,.18); animation: s1in .25s cubic-bezier(.3,.9,.3,1)">
+<div role="status" style="padding: 8px 12px 6px; font-size: 13px; font-weight: 600; color: #555e68">{{resultStatus}}</div>
+<sc-if value="{{noQuery}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 12px 12px">
+<sc-for list="{{tries}}" as="t" hint-placeholder-count="3">
+<button onClick="{{t.pick}}" style="height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #d5dadd; background: #f7f8f8; color: #192027; font-size: 15px; font-weight: 500">{{t.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-for list="{{results}}" as="r" hint-placeholder-count="4">
+<button onClick="{{r.pick}}" style="width: 100%; min-height: 56px; padding: 8px 12px; border: 0; border-radius: 14px; background: {{r.bg}}; color: #192027; text-align: left; display: flex; align-items: center; gap: 14px">
+<span style="flex: 1; min-width: 0">
+<span style="display: block; font-size: 16px; font-weight: 600; line-height: 1.3">{{r.title}}</span>
+<span style="display: block; font-size: 13px; color: #555e68; margin-top: 2px">{{r.sys}}</span>
+</span>
+<span style="flex: none; font-size: 14px; font-weight: 600; color: #314d62; font-variant-numeric: tabular-nums">{{r.where}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<div class="fb-tuck fb-strip" style="flex: none; margin-bottom: 14px">
+<section class="fb-stripc" aria-label="Today's pages" style="box-sizing: border-box; padding: 18px 20px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 24px; box-shadow: 0 14px 40px rgba(20,28,38,.07)">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px">
+<div style="flex: 1 1 220px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #314d62"><span>Today's assignment</span><span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #e2ebf2; display: flex; align-items: center; font-size: 13px; font-variant-numeric: tabular-nums">{{readText}}</span></div>
+<div style="margin-top: 4px; font-size: 18px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Cardiac anatomy &amp; embryology</div>
+</div>
+<button class="fb-sbtn" onClick="{{continueToday}}" style="flex: 0 0 auto; height: 52px; padding: 0 24px; border: 0; border-radius: 16px; background: #192027; color: #ffffff; font-size: 16px; font-weight: 600; transition: transform .15s">{{ctaText}}</button>
+</div>
+<div class="fb-tiles" style="margin-top: 14px">
+<sc-for list="{{today}}" as="p" hint-placeholder-count="5">
+<button onClick="{{p.go}}" aria-label="{{p.aria}}" aria-current="{{p.current}}" style="position: relative; height: 60px; padding: 0; border-radius: 14px; border: {{p.tileBd}}; background: {{p.tileBg}}; color: #192027; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; transition: background .2s, border-color .2s, transform .15s">
+<span style="font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums">{{p.n}}</span>
+<span style="font-size: 12px; font-weight: 500; color: #555e68">{{p.tileState}}</span>
+<span class="fb-ck" aria-hidden="true" style="position: absolute; top: 6px; right: 6px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 8px; border: 1.6px solid {{p.ckBd}}; background: {{p.ckBg}}; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: background .2s, border-color .2s">
+<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{p.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+</span>
+</button>
+</sc-for>
+</div>
+</section>
+</div>
+
+<div class="fb-body" style="flex: 1; min-height: 0">
+
+<aside class="fb-side" aria-label="Today's pages" style="flex-direction: column; min-height: 0; box-sizing: border-box; padding: 22px 18px 18px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 24px; box-shadow: 0 14px 40px rgba(20,28,38,.07)">
+<div style="padding: 0 4px">
+<div style="display: flex; align-items: center; gap: 8px; height: 26px; font-size: 14px; font-weight: 600; color: #314d62"><span>Today's assignment</span>
+<sc-if value="{{allRead}}" hint-placeholder-val="{{false}}"><span style="height: 26px; padding: 0 10px; border-radius: 13px; background: #e2ebf2; display: flex; align-items: center; font-size: 13px">Done</span></sc-if>
+</div>
+<h2 style="margin: 8px 0 0; font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.02em">Cardiac anatomy &amp; embryology</h2>
+<div style="margin-top: 6px; font-size: 14px; color: #555e68">Cardiovascular · First Aid pages 284–288</div>
+<div style="display: flex; justify-content: space-between; margin-top: 16px; font-size: 13px; font-weight: 600; color: #555e68; font-variant-numeric: tabular-nums"><span>{{readText}}</span><span>{{leftText}}</span></div>
+<div aria-hidden="true" style="height: 6px; border-radius: 3px; background: #e1e5e6; margin-top: 8px; overflow: hidden"><div style="height: 6px; border-radius: 3px; background: #314d62; width: 100%; transform-origin: left; transform: scaleX({{share}}); transition: transform .5s cubic-bezier(.3,.9,.3,1)"></div></div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; margin: 14px 0 0; scrollbar-width: none">
+<sc-for list="{{today}}" as="p" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 4px; border-radius: 16px; background: {{p.rowBg}}; transition: background .2s">
+<button onClick="{{p.toggle}}" aria-label="{{p.checkAria}}" aria-pressed="{{p.checkPressed}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<span style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 1.8px solid {{p.ckBd}}; background: {{p.ckBg}}; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: background .2s, border-color .2s">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{p.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+</span>
+</button>
+<button onClick="{{p.go}}" aria-current="{{p.current}}" style="flex: 1; min-width: 0; min-height: 60px; padding: 8px 12px 8px 4px; border: 0; background: none; color: #192027; text-align: left; display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; min-width: 0">
+<span style="display: block; font-size: 16px; font-weight: 600">Page {{p.n}}</span>
+<span style="display: block; font-size: 13px; color: #555e68; margin-top: 2px">{{p.part}}</span>
+</span>
+<span style="flex: none; height: 26px; padding: 0 10px; border-radius: 13px; background: {{p.pillBg}}; color: {{p.pillFg}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">{{p.state}}</span>
+</button>
+</div>
+</sc-for>
+</div>
+<button onClick="{{continueToday}}" style="flex: none; height: 56px; margin-top: 14px; border: 0; border-radius: 18px; background: #192027; color: #ffffff; font-size: 17px; font-weight: 600; transition: transform .15s">{{ctaText}}</button>
+</aside>
+
+<div style="position: relative; min-width: 0; min-height: 0; border-radius: 24px; background: #e7eaea; overflow: hidden">
+<div class="fb-view" ref="{{setScroller}}" onScroll="{{onScroll}}" tabindex="0" aria-label="First Aid {{edition}} pages, continuous" style="position: relative; height: 100%; overflow: auto; scrollbar-width: none; overscroll-behavior: contain">
+<div class="fb-desk" style="box-sizing: border-box; min-width: {{deskMin}}; padding: 16px 24px 120px; display: flex; flex-direction: column; align-items: center">
+<sc-for list="{{pages}}" as="pg" hint-placeholder-count="3">
+<div data-p="{{pg.n}}" class="fb-sheet" style="max-width: {{sheetMax}}; padding-top: 8px; filter: {{pg.blur}}; opacity: {{pg.op}}; transition: filter .3s, opacity .3s">
+<div style="height: 30px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #555e68; font-variant-numeric: tabular-nums">
+<span>p. {{pg.n}}</span>
+<sc-if value="{{pg.isToday}}" hint-placeholder-val="{{false}}"><span style="height: 22px; padding: 0 8px; border-radius: 11px; background: #d6e3ec; color: #314d62; display: flex; align-items: center; font-size: 12px">Today</span></sc-if>
+</div>
+<sc-if value="{{pg.ok}}" hint-placeholder-val="{{true}}">
+<button onClick="{{tapPage}}" aria-label="{{pg.aria}}" style="display: block; width: 100%; aspect-ratio: 0.773; box-sizing: border-box; padding: 7% 7% 4%; border: 1px solid #e1e5e6; border-radius: 6px; background: #ffffff; box-shadow: 0 10px 30px rgba(20,28,38,.08); text-align: left; transform: none; cursor: default">
+<span style="display: flex; flex-direction: column; height: 100%; gap: 3.5%">
+<span style="display: flex; justify-content: space-between; gap: 12px; font-size: 11px; font-weight: 600; letter-spacing: .12em; color: #6b747d; text-transform: uppercase"><span>{{pg.sys}}</span><span>Placeholder page</span></span>
+<span style="display: block; width: 52%; height: 3.2%; min-height: 10px; border-radius: 4px; background: #cfd6da"></span>
+<span style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5%">
+<span style="display: flex; flex-direction: column; gap: 6%">
+<span style="flex: 3; background: repeating-linear-gradient(to bottom, #e5e9eb 0 6px, transparent 6px 15px)"></span>
+<span style="flex: 2; border-radius: 8px; background: #eef1f2; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 500; color: #6b747d">Figure</span>
+<span style="flex: 2; background: repeating-linear-gradient(to bottom, #e5e9eb 0 6px, transparent 6px 15px)"></span>
+</span>
+<span style="display: flex; flex-direction: column; gap: 6%">
+<span style="flex: 2; background: repeating-linear-gradient(to bottom, #e5e9eb 0 6px, transparent 6px 15px)"></span>
+<span style="flex: 2; border-radius: 8px; border: 1.5px solid #e5e9eb"></span>
+<span style="flex: 3; background: repeating-linear-gradient(to bottom, #e5e9eb 0 6px, transparent 6px 15px)"></span>
+</span>
+</span>
+<span style="text-align: center; font-size: 12px; font-weight: 500; color: #6b747d; font-variant-numeric: tabular-nums">{{pg.n}}</span>
+</span>
+</button>
+</sc-if>
+<sc-if value="{{pg.failed}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="width: 100%; aspect-ratio: 0.773; box-sizing: border-box; border: 1.5px dashed #c9cfd2; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; font-size: 16px; color: #555e68">
+<span>Page {{pg.n}} could not load.</span>
+<button onClick="{{pg.retry}}" style="height: 48px; padding: 0 22px; border-radius: 16px; border: 1.5px solid #192027; background: transparent; color: #192027; font-size: 15px; font-weight: 600">Retry page</button>
+</div>
+</sc-if>
+<sc-if value="{{pg.isToday}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; justify-content: center; padding: 10px 0 4px">
+<button onClick="{{pg.toggle}}" aria-pressed="{{pg.checkPressed}}" style="height: 44px; padding: 0 16px 0 9px; border-radius: 22px; border: 1px solid #d5dadd; background: rgba(255,255,255,.82); color: #192027; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 10px; transition: transform .15s">
+<span style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 1.8px solid {{pg.ckBd}}; background: {{pg.ckBg}}; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: background .2s, border-color .2s">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{pg.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+</span>
+<span>{{pg.tickText}}</span>
+</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+
+<div class="fb-count" aria-hidden="true" style="position: absolute; top: 12px; right: 12px; height: 34px; padding: 0 14px; border-radius: 17px; background: rgba(255,255,255,.78); backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%); border: 1px solid rgba(255,255,255,.9); display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #192027; font-variant-numeric: tabular-nums; pointer-events: none">p. {{cur}}<span style="font-weight: 500; color: #555e68">· {{docText}}</span></div>
+
+<div class="fb-dock" style="position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(760px, calc(100% - 36px)); box-sizing: border-box; padding: 14px 14px 14px 22px; border-radius: 26px; background: rgba(255,255,255,.8); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 18px 48px rgba(20,28,38,.16); display: flex; align-items: center; gap: 20px">
+<div style="flex: 1; min-width: 0">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #314d62"><span>Today's assignment</span><span style="color: #555e68; font-variant-numeric: tabular-nums">· {{readText}}</span></div>
+<div style="margin-top: 3px; font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Cardiac anatomy &amp; embryology <span style="font-weight: 500; color: #555e68">· p. 284–288</span></div>
+<div aria-hidden="true" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 10px">
+<sc-for list="{{today}}" as="p" hint-placeholder-count="5">
+<span style="height: 4px; border-radius: 2px; background: {{p.segBg}}; transition: background .3s"></span>
+</sc-for>
+</div>
+</div>
+<button onClick="{{continueToday}}" style="flex: none; height: 56px; padding: 0 26px; border: 0; border-radius: 18px; background: #192027; color: #ffffff; font-size: 17px; font-weight: 600; transition: transform .15s">{{ctaText}}</button>
+</div>
+
+<button class="fb-pill" onClick="{{showChrome}}" aria-label="Show search, go to page and today's pages" style="position: absolute; left: 50%; bottom: 18px; height: 48px; padding: 0 18px 0 20px; border-radius: 24px; border: 1px solid rgba(255,255,255,.95); background: rgba(255,255,255,.82); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); box-shadow: 0 12px 32px rgba(20,28,38,.16); color: #192027; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 10px; white-space: nowrap; font-variant-numeric: tabular-nums">
+<span>p. {{cur}}</span><span style="width: 1px; height: 18px; background: #d5dadd"></span><span style="font-weight: 500; color: #555e68">Today {{readShort}}</span>
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"></path></svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+
+<button class="fb-scrim {{scrimClass}}" aria-label="Close" tabindex="-1" onClick="{{closeAll}}" style="position: fixed; inset: 0; z-index: 50; padding: 0; border: 0; opacity: {{scrimOp}}; pointer-events: {{scrimPe}}; transition: opacity .3s; transform: none"></button>
+
+<div class="fb-pop" role="dialog" aria-modal="true" aria-label="{{panelTitle}}" aria-hidden="{{panelHidden}}" style="z-index: 60; box-sizing: border-box; background: #f7f8f8; box-shadow: 0 24px 60px rgba(20,28,38,.24); display: flex; flex-direction: column; overflow: hidden; transform: {{panelT}}; opacity: {{panelOp}}; visibility: {{panelVis}}; transition: {{panelTr}}">
+<div onPointerDown="{{grabDown}}" onPointerMove="{{grabMove}}" onPointerUp="{{grabUp}}" onPointerCancel="{{grabUp}}" style="flex: none; padding: 10px 16px 6px 22px; touch-action: none">
+<div class="fb-grab" aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: #c9cfd2; margin: 0 auto 10px"></div>
+<div style="display: flex; align-items: center; gap: 8px; min-height: 44px">
+<sc-if value="{{inContents}}" hint-placeholder-val="{{false}}">
+<button onClick="{{backToPad}}" aria-label="Back to page numbers" style="width: 44px; height: 44px; flex: none; margin-left: -12px; padding: 0; border: 0; border-radius: 22px; background: none; color: #192027; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+</button>
+</sc-if>
+<h2 style="flex: 1; margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em">{{panelTitle}}</h2>
+<button onClick="{{closeAll}}" aria-label="Close" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #e4e8ea; color: #192027; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+</button>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 6px 22px 24px">
+
+<sc-if value="{{inPad}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="3">
+<button onClick="{{q.pick}}" style="height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #d5dadd; background: #ffffff; color: #192027; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap"><span>{{q.label}}</span><span style="font-weight: 500; color: #555e68; font-variant-numeric: tabular-nums">{{q.sub}}</span></button>
+</sc-for>
+</div>
+<div style="margin-top: 16px; height: 72px; box-sizing: border-box; border-radius: 18px; background: #ffffff; border: 1.5px solid {{padBd}}; display: flex; align-items: center; justify-content: space-between; padding: 0 20px">
+<span style="font-size: 14px; font-weight: 600; color: #555e68">Printed page</span>
+<span aria-live="polite" style="font-size: 32px; font-weight: 700; letter-spacing: -.02em; color: {{padFg}}; font-variant-numeric: tabular-nums">{{padText}}</span>
+</div>
+<div role="alert" style="min-height: 22px; margin-top: 8px; font-size: 14px; color: #9b3b2f">{{err}}</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 6px">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+<button onClick="{{k.press}}" aria-label="{{k.aria}}" style="height: 56px; border-radius: 16px; border: {{k.bd}}; background: {{k.bg}}; color: {{k.fg}}; font-size: {{k.fs}}; font-weight: 600; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; transition: transform .1s">{{k.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{inContents}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{contents}}" as="c" hint-placeholder-count="8">
+<button onClick="{{c.pick}}" aria-current="{{c.current}}" style="min-height: 52px; padding: 0 14px; border: 0; border-radius: 14px; background: {{c.bg}}; color: #192027; text-align: left; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: {{c.fw}}">
+<span style="flex: 1; min-width: 0">{{c.name}}</span><span style="flex: none; font-size: 14px; color: #555e68; font-variant-numeric: tabular-nums">p. {{c.page}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{inAa}}" hint-placeholder-val="{{false}}">
+<div style="display: flex; flex-direction: column; gap: 22px">
+<div>
+<div style="font-size: 14px; font-weight: 600; color: #555e68; margin-bottom: 10px">Edition</div>
+<div style="position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; background: #e4e8ea; border-radius: 26px">
+<span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 22px; background: #ffffff; box-shadow: 0 2px 8px rgba(20,28,38,.1); transform: {{edX}}; transition: transform .32s cubic-bezier(.3,1.3,.5,1)"></span>
+<sc-for list="{{editions}}" as="m" hint-placeholder-count="2">
+<button onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="position: relative; height: 44px; border: 0; background: none; font-size: 15px; font-weight: 600; color: {{m.fg}}; transition: color .2s">First Aid {{m.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<button onClick="{{toggleZoom}}" role="switch" aria-checked="{{zoomOn}}" style="min-height: 64px; padding: 10px 16px; border-radius: 18px; border: 1px solid #e3e7e9; background: #ffffff; color: #192027; text-align: left; display: flex; align-items: center; gap: 14px">
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 600">Enlarge text</span><span style="display: block; font-size: 13px; color: #555e68; margin-top: 2px">Pages get wider; scroll sideways to read</span></span>
+<span aria-hidden="true" style="width: 50px; height: 30px; flex: none; border-radius: 15px; background: {{zoomTrack}}; position: relative; transition: background .2s"><span style="position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 4px rgba(20,28,38,.25); transform: {{zoomKnob}}; transition: transform .3s cubic-bezier(.3,1.3,.5,1)"></span></span>
+</button>
+<button onClick="{{toggleFocus}}" role="switch" aria-checked="{{focusOn}}" style="min-height: 64px; padding: 10px 16px; border-radius: 18px; border: 1px solid #e3e7e9; background: #ffffff; color: #192027; text-align: left; display: flex; align-items: center; gap: 14px">
+<span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; font-weight: 600">Focus on today's pages</span><span style="display: block; font-size: 13px; color: #555e68; margin-top: 2px">Blurs every page outside 284–288</span></span>
+<span aria-hidden="true" style="width: 50px; height: 30px; flex: none; border-radius: 15px; background: {{focusTrack}}; position: relative; transition: background .2s"><span style="position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 12px; background: #ffffff; box-shadow: 0 1px 4px rgba(20,28,38,.25); transform: {{focusKnob}}; transition: transform .3s cubic-bezier(.3,1.3,.5,1)"></span></span>
+</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+
+
+<div role="status" aria-live="polite" style="position: absolute; left: 50%; bottom: 28px; z-index: 70; width: max-content; max-width: calc(100% - 48px); box-sizing: border-box; padding: 14px 22px; border-radius: 26px; background: #14181d; color: #eef1f4; font-size: 15px; font-weight: 500; text-align: center; box-shadow: 0 14px 34px rgba(20,28,38,.25); pointer-events: none; opacity: {{toastOp}}; transform: translateX(-50%) {{toastY}}; transition: opacity .25s, transform .35s cubic-bezier(.3,1.3,.5,1)">{{toastText}}</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"layout":{"editor":"enum","options":["full","side"],"default":"full"},"start":{"editor":"enum","options":["read","reading","search","goto","aa"],"default":"read"},"$preview":{"width":1180,"height":820}}'>
+// Placeholder book: printed pages 1-790, document page = printed + 22. Only 284-288 (today's task) is real curriculum data.
+var MAXP = 790, OFFSET = 22, TODAY = [284, 285, 286, 287, 288];
+var PARTS = { 284: 'Cardiac anatomy', 285: 'Cardiac anatomy', 286: 'Cardiac embryology', 287: 'Cardiac embryology', 288: 'Cardiac embryology' };
+var CONTENTS = [['Biochemistry', 33], ['Immunology', 95], ['Microbiology', 123], ['Pathology', 205], ['Pharmacology', 229], ['Public health sciences', 261], ['Cardiovascular', 283], ['Endocrine', 331], ['Gastrointestinal', 365], ['Hematology and oncology', 413], ['Musculoskeletal and skin', 455], ['Neurology and special senses', 503], ['Psychiatry', 575], ['Renal', 599], ['Reproductive', 631], ['Respiratory', 683], ['Rapid review', 715]];
+var TOPICS = [['Cardiac anatomy', 284], ['Heart embryology', 286], ['Fetal circulation', 288], ['Cardiac output', 290], ['Pressure-volume loops', 293], ['Heart sounds', 295], ['Heart murmurs', 296], ['Cardiac action potentials', 297], ['ECG basics', 299], ['Congenital heart disease', 302], ['Hypertension', 305], ['Atherosclerosis', 307], ['Ischemic heart disease', 309], ['Cardiomyopathies', 312], ['Heart failure', 314], ['Infective endocarditis', 316], ['Antihypertensive drugs', 322], ['Antiarrhythmic drugs', 326], ['Thyroid hormones', 334], ['Diabetes mellitus', 352], ['Glomerular filtration', 602], ['Acid-base disorders', 612], ['Penicillins', 186], ['Gram-positive cocci', 134], ['Glycogen storage diseases', 86], ['Hypersensitivity types', 112], ['Anemias', 428], ['Asthma', 698], ['Stroke', 532], ['Depression', 584]];
+function sysOf(p) { var s = CONTENTS[0][0]; for (var i = 0; i < CONTENTS.length; i++) if (CONTENTS[i][1] <= p) s = CONTENTS[i][0]; return s; }
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+var start = props.start || 'read';
+this.state = { open: false, left: 1500, running: false, toast: '', toastOn: false,
+cur: 286, winStart: 284, winEnd: 292, read: { 284: true, 285: true },
+chrome: start !== 'reading', search: start === 'search', query: start === 'search' ? 'heart' : '',
+panel: start === 'goto' ? 'goto' : start === 'aa' ? 'aa' : '', gview: 'pad', digits: start === 'goto' ? '3' : '', err: '',
+edition: '2026', zoom: false, focus: false, failed: { 291: true }, drag: false, dy: 0 };
+this.timer = null; this.tt = null; this.pendingJump = 286; this.lastTop = 0; this.prependH = null;
+}
+componentDidMount() { this.applyJump(); }
+componentDidUpdate() {
+if (this.prependH != null && this.scroller) { this.scroller.scrollTop += this.scroller.scrollHeight - this.prependH; this.lastTop = this.scroller.scrollTop; this.prependH = null; }
+this.applyJump();
+}
+componentWillUnmount() { this.stopTimer(); clearTimeout(this.tt); }
+applyJump() {
+if (this.pendingJump == null || !this.scroller) return;
+var el = this.scroller.querySelector('[data-p="' + this.pendingJump + '"]');
+if (!el) return;
+this.scroller.scrollTop = el.offsetTop - 4; this.lastTop = this.scroller.scrollTop; this.pendingJump = null;
+}
+stopTimer() { if (this.timer) { clearInterval(this.timer); this.timer = null; } }
+toggleTimer() {
+if (this.state.running) { this.stopTimer(); this.setState({ running: false }); return; }
+if (this.state.left <= 0) this.setState({ left: 1500 });
+this.stopTimer();
+this.timer = setInterval(() => {
+var next = this.state.left - 1;
+if (next <= 0) { this.stopTimer(); this.setState({ left: 0, running: false }); }
+else this.setState({ left: next });
+}, 1000);
+this.setState({ running: true });
+}
+say(msg) { clearTimeout(this.tt); this.setState({ toast: msg, toastOn: true }); this.tt = setTimeout(() => this.setState({ toastOn: false }), 2600); }
+narrow() { try { return window.matchMedia('(max-width: 1099px)').matches; } catch (e) { return false; } }
+// Option 1 and every tall screen tuck the tools away while reading; Option 2 on a wide screen keeps its side list.
+hidable() { return this.props.layout !== 'side' || this.narrow(); }
+nextUnread() { for (var i = 0; i < TODAY.length; i++) if (!this.state.read[TODAY[i]]) return TODAY[i]; return TODAY[0]; }
+jump(p, reading) {
+p = Math.max(1, Math.min(MAXP, p));
+this.pendingJump = p; this.prependH = null;
+var s = { cur: p, winStart: Math.max(1, p - 1), winEnd: Math.min(MAXP, p + 6), search: false, query: '', panel: '', gview: 'pad', digits: '', err: '', drag: false, dy: 0 };
+if (reading && this.hidable()) s.chrome = false;
+this.setState(s);
+}
+setRead(p, on) { var r = Object.assign({}, this.state.read); if (on) r[p] = true; else delete r[p]; this.setState({ read: r }); }
+onScroll(e) {
+var el = e.currentTarget, st = this.state; this.scroller = el;
+var top = el.scrollTop, dy = top - this.lastTop; this.lastTop = top;
+var slots = el.querySelectorAll('[data-p]'), cur = st.cur, line = top + el.clientHeight * 0.35;
+for (var i = 0; i < slots.length; i++) { if (slots[i].offsetTop <= line) cur = +slots[i].getAttribute('data-p'); else break; }
+var s = {};
+if (cur !== st.cur) {
+s.cur = cur;
+// inferred: a page of today's assignment ticks itself once the student scrolls past it
+if (cur > st.cur) { var r = Object.assign({}, st.read), ch = false; TODAY.forEach(function (p) { if (p >= st.cur && p < cur && !r[p]) { r[p] = true; ch = true; } }); if (ch) s.read = r; }
+}
+if (this.hidable() && !st.panel && !st.search) {
+if (dy > 6 && top > 80 && st.chrome) s.chrome = false;
+else if (dy < -30 && !st.chrome) s.chrome = true;
+}
+if (top + el.clientHeight > el.scrollHeight - 1600 && st.winEnd < MAXP) s.winEnd = Math.min(MAXP, st.winEnd + 4);
+if (top < 500 && st.winStart > 1 && this.prependH == null && this.pendingJump == null) { s.winStart = Math.max(1, st.winStart - 3); this.prependH = el.scrollHeight; }
+if (Object.keys(s).length) this.setState(s);
+}
+grabDown(e) { if (!this.narrow() || (e.target.closest && e.target.closest('button'))) return; e.currentTarget.setPointerCapture(e.pointerId); this.g = { y0: e.clientY, h: [{ y: e.clientY, t: e.timeStamp }] }; this.setState({ drag: true, dy: 0 }); }
+grabMove(e) {
+if (!this.g) return;
+var d = e.clientY - this.g.y0;
+if (d < 0) d = -(-d * 800 * .55) / (800 + .55 * -d);
+this.g.h.push({ y: e.clientY, t: e.timeStamp }); if (this.g.h.length > 5) this.g.h.shift();
+this.setState({ dy: d });
+}
+grabUp() {
+if (!this.g) return;
+var h = this.g.h, a = h[0], b = h[h.length - 1], v = b.t > a.t ? (b.y - a.y) / (b.t - a.t) * 1000 : 0;
+this.g = null;
+var projected = this.state.dy + v / 1000 * .998 / (1 - .998);
+this.setState(projected > 160 ? { panel: '', drag: false, dy: 0, digits: '', err: '' } : { drag: false, dy: 0 });
+}
+results() {
+var q = (this.state.query || '').trim().toLowerCase();
+if (!q) return [];
+var m = /^(doc(?:ument)?|p(?:age)?\.?)?\s*(\d+)$/.exec(q);
+if (m) {
+var n = +m[2], doc = !!m[1] && m[1].indexOf('doc') === 0, printed = doc ? n - OFFSET : n;
+return printed >= 1 && printed <= MAXP ? [{ title: (doc ? 'Document page ' : 'Printed page ') + n, page: printed }] : [];
+}
+var words = q.split(/\s+/);
+return TOPICS.filter(function (t) { return words.every(function (w) { return t[0].toLowerCase().indexOf(w) >= 0; }); })
+.sort(function (a, b) { return a[1] - b[1]; }).map(function (t) { return { title: t[0], page: t[1] }; });
+}
+press(k) {
+var st = this.state;
+if (k === 'back') { this.setState({ digits: st.digits.slice(0, -1), err: '' }); return; }
+if (k === 'go') {
+if (!st.digits) { this.setState({ err: 'Tap a page number first.' }); return; }
+var n = +st.digits;
+if (n < 1 || n > MAXP) { this.setState({ err: 'First Aid ' + st.edition + ' has printed pages 1 to ' + MAXP + '.' }); return; }
+this.jump(n, true); return;
+}
+if (st.digits.length >= 4) return;
+this.setState({ digits: (st.digits + k).replace(/^0+/, ''), err: '' });
+}
+renderVals() {
+var st = this.state, self = this, narrow = this.narrow();
+var sectionData = [
+['STUDY', [
+['Home', 'M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z'],
+['Calendar', 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4'],
+['Flashcards', 'M8 4h10a1 1 0 0 1 1 1v11M5 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z'],
+['Questions', 'M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z']
+]],
+['BOOKS', [
+['FA Book', 'M12 6.5C10.5 5.3 8.3 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.3 0 5.5.8 7 2 1.5-1.2 3.7-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.3 0-5.5.8-7 2zM12 6.5v14'],
+['Bookshelf', 'M4 20h16M6 20V5h3v15M9 20V7h3v13M14.5 7.6l2.9-.8 3.1 12.4-2.9.8z']
+]],
+['PEOPLE', [
+['Team', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.6 3 5.2']
+]]
+];
+var active = 4;
+var HEAD = 28, ITEM = 48, GAP = 4, SEC_GAP = 10;
+var y = 0, idx = 0, activeY = 0;
+var sections = sectionData.map(function (sec, si) {
+if (si > 0) y += SEC_GAP;
+y += HEAD + GAP;
+var items = sec[1].map(function (n, ii) {
+var i = idx++, offset = y;
+y += ITEM + (ii < sec[1].length - 1 ? GAP : 0);
+if (i === active) activeY = offset;
+return { label: n[0], d: n[1], current: i === active ? 'page' : 'false', color: i === active ? '#10151b' : '#c3cad2',
+pick: function () { if (i === active) { if (self.narrow()) self.setState({ open: false }); return; } self.say(n[0] + ' is not part of this sample'); } };
+});
+return { title: sec[0], items: items, gapTop: si > 0 ? SEC_GAP + 'px' : '0px', lineOpacity: (!st.open && si > 0) ? 1 : 0 };
+});
+var mm = Math.floor(st.left / 60), ss = st.left % 60;
+
+var nRead = TODAY.filter(function (p) { return st.read[p]; }).length, allRead = nRead === TODAY.length;
+var inToday = TODAY.indexOf(st.cur) >= 0, next = this.nextUnread();
+var cta = allRead ? 'Read again from p. 284' : nRead === 0 ? "Read today's pages" : inToday && st.cur === next ? 'Keep reading p. ' + next : 'Continue at p. ' + next;
+if (!allRead && !inToday && nRead > 0) cta = 'Back to p. ' + next;
+var tick = function (on) { return { ckBd: on ? '#314d62' : '#9aa3ab', ckBg: on ? '#314d62' : 'transparent', ckOp: on ? 1 : 0, checkPressed: on ? 'true' : 'false' }; };
+var today = TODAY.map(function (p, i) {
+var on = !!st.read[p], here = st.cur === p;
+return Object.assign({ n: p, part: PARTS[p], current: here ? 'page' : 'false',
+aria: 'Page ' + p + (on ? ', read' : '') + (here ? ', open now' : ''),
+checkAria: (on ? 'Mark not read: page ' : 'Mark read: page ') + p,
+state: on ? 'Read' : here ? 'Open now' : p === next ? 'Up next' : 'Not read',
+pillBg: on ? '#e2ebf2' : here ? '#192027' : '#eef1f2', pillFg: on ? '#314d62' : here ? '#ffffff' : '#555e68',
+rowBg: here ? '#eef3f7' : 'transparent',
+tileBd: here ? '2px solid #192027' : '1px solid #e3e7e9', tileBg: on ? '#eef3f7' : '#ffffff',
+tileState: on ? 'Read' : here ? 'Open' : 'To read',
+segBg: on ? '#314d62' : here ? '#9fb7c9' : '#dde2e5',
+go: function () { self.jump(p, true); },
+toggle: function () { self.setRead(p, !on); } }, tick(on));
+});
+
+var pages = [];
+for (var p = st.winStart; p <= st.winEnd; p++) (function (p) {
+var isT = TODAY.indexOf(p) >= 0, on = !!st.read[p], failed = !!st.failed[p], blur = st.focus && !isT;
+pages.push(Object.assign({ n: p, isToday: isT, ok: !failed, failed: failed, sys: sysOf(p),
+aria: 'Placeholder for First Aid ' + st.edition + ' printed page ' + p,
+blur: blur ? 'blur(4px)' : 'none', op: blur ? 0.45 : 1,
+tickText: on ? 'Page ' + p + ' read' : 'Mark page ' + p + ' read',
+toggle: function () { self.setRead(p, !on); },
+retry: function () { var f = Object.assign({}, self.state.failed); delete f[p]; self.setState({ failed: f }); } }, tick(on)));
+})(p);
+
+var res = this.results(), q = (st.query || '').trim();
+var results = res.slice(0, 8).map(function (r, i) { return { title: r.title, sys: sysOf(r.page) + (TODAY.indexOf(r.page) >= 0 ? " · in today's pages" : ''), where: 'p. ' + r.page, bg: i === 0 ? '#f1f4f6' : 'transparent', pick: function () { self.jump(r.page, true); } }; });
+var tries = [['heart failure', 'heart failure'], ['page 300', '300'], ['doc 320', 'doc 320']].map(function (t) { return { label: t[0], pick: function () { self.setState({ query: t[1] }); } }; });
+
+var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0', 'go'].map(function (k) {
+var go = k === 'go', back = k === 'back';
+return { label: go ? 'Go' : back ? '⌫' : k, aria: go ? 'Go to this page' : back ? 'Delete last digit' : k,
+bg: go ? '#192027' : '#ffffff', fg: go ? '#ffffff' : '#192027', bd: go ? '0' : '1px solid #e3e7e9', fs: go ? '17px' : '22px',
+press: function () { self.press(k); } };
+});
+var quick = [["Today's pages", 'p. ' + next, function () { self.jump(next, true); }], ['Where you left off', 'p. 412', function () { self.jump(412, true); }], ['Contents', '', function () { self.setState({ gview: 'contents', err: '' }); }]]
+.map(function (x) { return { label: x[0], sub: x[1], pick: x[2] }; });
+var curSys = sysOf(st.cur);
+var contents = CONTENTS.map(function (c) { var here = c[0] === curSys; return { name: c[0], page: c[1], current: here ? 'location' : 'false', bg: here ? '#e2ebf2' : 'transparent', fw: here ? 600 : 500, pick: function () { self.jump(c[1], true); } }; });
+var editions = ['2025', '2026'].map(function (ed) { var on = st.edition === ed; return { label: ed, pressed: on ? 'true' : 'false', fg: on ? '#192027' : '#555e68', pick: function () { if (!on) { self.setState({ edition: ed }); self.say('Now reading First Aid ' + ed); } } }; });
+
+var panelOn = !!st.panel, sheet = narrow;
+var btn = function (on) { return { bd: on ? '#192027' : '#d5dadd', bg: on ? '#192027' : 'rgba(255,255,255,.82)', fg: on ? '#ffffff' : '#192027' }; };
+var gb = btn(st.panel === 'goto'), ab = btn(st.panel === 'aa');
+return {
+slotClass: st.open ? 'wide' : '', railClass: st.open ? 'open' : 'closed', railW: st.open ? '232px' : '76px',
+railExpanded: st.open ? 'true' : 'false', labelOpacity: st.open ? 1 : 0, open: st.open,
+hiY: 'translateY(' + activeY + 'px)',
+toggleRail: function () { self.setState({ open: !self.state.open }); }, closeRail: function () { self.setState({ open: false }); },
+pickSettings: function () { self.say('Settings is not part of this sample'); },
+sections: sections, pageTitle: 'FA Book',
+timeText: (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss,
+running: st.running, paused: !st.running, timerLabel: st.running ? 'Pause focus timer' : 'Start focus timer',
+toggleTimer: function () { self.toggleTimer(); },
+
+layout: this.props.layout === 'side' ? 'side' : 'full', offClass: st.chrome ? '' : 'fb-off',
+searchPh: (function () { try { return window.matchMedia('(max-width: 640px)').matches ? 'Search the book' : 'Search a topic or page number'; } catch (e) { return 'Search a topic or page number'; } })(), toolsZ: st.search ? 55 : 'auto', query: st.query, hasQuery: !!q, noQuery: !q, search: st.search, searchBd: st.search ? '#314d62' : '#d5dadd',
+onSearch: function (e) { self.setState({ query: e.target.value, search: true, panel: '' }); },
+openSearch: function () { self.setState({ search: true, panel: '', chrome: true }); },
+searchKey: function (e) { if (e.key === 'Enter') { e.preventDefault(); var r = self.results(); if (r[0]) self.jump(r[0].page, true); } else if (e.key === 'Escape') self.setState({ search: false }); },
+clearSearch: function () { self.setState({ query: '', search: true }); },
+resultStatus: !q ? 'Type a topic or a page number, or try:' : res.length ? res.length + (res.length === 1 ? ' match' : ' matches') + (res.length > 8 ? ', top 8 shown' : '') : 'Nothing matches "' + q + '". Try a topic or a page number.',
+results: results, tries: tries,
+openGoto: function () { self.setState({ panel: self.state.panel === 'goto' ? '' : 'goto', gview: 'pad', search: false, digits: '', err: '' }); },
+openAa: function () { self.setState({ panel: self.state.panel === 'aa' ? '' : 'aa', search: false }); },
+gotoExpanded: st.panel === 'goto' ? 'true' : 'false', aaExpanded: st.panel === 'aa' ? 'true' : 'false',
+gotoBd: gb.bd, gotoBg: gb.bg, gotoFg: gb.fg, aaBd: ab.bd, aaBg: ab.bg, aaFg: ab.fg,
+
+readText: nRead + ' of 5 read', readShort: nRead + ' of 5', leftText: allRead ? 'All read' : (5 - nRead) * 4 + ' min left', share: nRead / 5, allRead: allRead,
+ctaText: cta, continueToday: function () { self.jump(allRead ? 284 : next, true); },
+today: today, pages: pages, cur: st.cur, edition: st.edition, docText: (st.cur + OFFSET) + ' of ' + (MAXP + OFFSET),
+deskMin: st.zoom ? '135%' : '0', sheetMax: st.zoom ? '1200px' : '860px',
+setScroller: function (el) { self.scroller = el; }, onScroll: function (e) { self.onScroll(e); },
+tapPage: function () { if (self.hidable()) self.setState({ chrome: !self.state.chrome }); },
+showChrome: function () { self.setState({ chrome: true }); },
+
+scrimOp: panelOn || st.search ? 1 : 0, scrimPe: panelOn || st.search ? 'auto' : 'none', scrimClass: st.search ? 'fb-light' : '',
+closeAll: function () { self.setState({ panel: '', search: false, digits: '', err: '', drag: false, dy: 0 }); },
+panelTitle: st.panel === 'aa' ? 'Reading options' : st.gview === 'contents' ? 'Contents' : 'Go to page',
+panelHidden: panelOn ? 'false' : 'true', panelVis: panelOn ? 'visible' : 'hidden', panelOp: sheet || panelOn ? 1 : 0,
+panelT: sheet ? (panelOn ? 'translateY(' + st.dy + 'px)' : 'translateY(calc(100% + 40px))') : (panelOn ? 'none' : 'scale(.96) translateY(-6px)'),
+panelTr: st.drag ? 'none' : sheet ? (panelOn ? 'transform .5s cubic-bezier(.32,.72,0,1), visibility 0s' : 'transform .42s cubic-bezier(.32,.72,0,1), visibility 0s linear .42s')
+: (panelOn ? 'transform .3s cubic-bezier(.3,1.2,.5,1), opacity .2s, visibility 0s' : 'transform .2s, opacity .2s, visibility 0s linear .2s'),
+grabDown: function (e) { self.grabDown(e); }, grabMove: function (e) { self.grabMove(e); }, grabUp: function (e) { self.grabUp(e); },
+inPad: st.panel === 'goto' && st.gview === 'pad', inContents: st.panel === 'goto' && st.gview === 'contents', inAa: st.panel === 'aa',
+backToPad: function () { self.setState({ gview: 'pad' }); },
+quick: quick, keys: keys, contents: contents, err: st.err,
+padText: st.digits || String(st.cur), padFg: st.digits ? '#192027' : '#9aa3ab', padBd: st.err ? '#9b3b2f' : st.digits ? '#314d62' : '#e3e7e9',
+editions: editions, edX: st.edition === '2026' ? 'translateX(100%)' : 'translateX(0)',
+zoomOn: st.zoom ? 'true' : 'false', focusOn: st.focus ? 'true' : 'false',
+zoomTrack: st.zoom ? '#314d62' : '#c9cfd2', focusTrack: st.focus ? '#314d62' : '#c9cfd2',
+zoomKnob: st.zoom ? 'translateX(20px)' : 'none', focusKnob: st.focus ? 'translateX(20px)' : 'none',
+toggleZoom: function () { self.pendingJump = self.state.cur; self.setState({ zoom: !self.state.zoom }); },
+toggleFocus: function () { self.setState({ focus: !self.state.focus }); },
+
+toastText: st.toast, toastOp: st.toastOn ? 1 : 0, toastY: st.toastOn ? 'translateY(0)' : 'translateY(16px)'
+};
+}
+}
+</script>
+</body>
+</html>

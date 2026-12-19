@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Calendar, iPad landscape</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif}
+a{color:#314d62}a:hover{color:#192027}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:active{transform:scale(.97)}
+button:disabled{cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #314d62;outline-offset:2px}
+input::placeholder{color:#6b747d}
+@keyframes s1in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.s1-root{padding:16px;gap:16px}.s1-slot{width:76px}.s1-slot.wide{width:232px}.s1-rail{bottom:0;padding:14px}.s1-scrim{display:none}
+.s1-main{padding:20px 28px 0}.s1-pt{font-size:28px}.s1-scroll{margin-top:20px}.s1-scroll::-webkit-scrollbar{display:none}
+.cal-card{box-sizing:border-box;background:rgba(255,255,255,.82);border:1px solid #ffffff;border-radius:24px;box-shadow:0 14px 40px rgba(20,28,38,.07)}
+.cal-today{display:none}
+.cal-strip{display:grid;grid-template-columns:190px minmax(0,1fr) 200px;grid-template-areas:"count bar status";gap:28px;align-items:center;padding:20px 24px;width:100%;text-align:left;color:#192027}
+.cal-split{display:grid;grid-template-columns:392px minmax(0,1fr);gap:16px;align-items:start}
+.cal-index{position:sticky;top:0;padding:16px}
+.cal-cell{height:50px}.cal-lbl{display:none}
+.cal-week{display:flex;flex-direction:column}
+.cal-wrow{border-top:1px solid #e9ecee}.cal-wrow:first-child{border-top:0}
+.cal-pane{position:relative;border-radius:24px;background:rgba(255,255,255,.82);border:1px solid #ffffff;box-shadow:0 14px 40px rgba(20,28,38,.07);box-sizing:border-box;min-width:0}
+.cal-grab,.cal-x{display:none!important}
+.cal-phead{padding:24px 24px 0}.cal-pbody{padding:0 24px 28px}
+.cal-sheet{top:40px;width:min(680px,calc(100% - 48px));border-radius:28px 28px 0 0}
+.cal-sync{display:inline}
+@media (max-width:1099px){.s1-slot.wide{width:76px}.s1-scrim{display:block}
+.cal-today{display:flex}
+.cal-strip{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"count status" "bar bar";gap:18px 20px}
+.cal-split{grid-template-columns:minmax(0,1fr)}
+.cal-index{position:static;padding:20px}
+.cal-cell{height:84px}.cal-lbl{display:block}
+.cal-week{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cal-wrow{border:1px solid #e6e9ea!important;border-radius:18px;background:#ffffff}
+.cal-pane{position:absolute;left:0;right:0;bottom:0;top:40px;margin:0 auto;width:min(680px,calc(100% - 48px));z-index:60;border-radius:28px 28px 0 0;border:0;background:#f7f8f8;box-shadow:0 -10px 50px rgba(20,28,38,.22);display:flex;flex-direction:column;overflow:hidden}
+.cal-grab{display:block!important}.cal-x{display:flex!important}
+.cal-phead{padding:10px 20px 16px 24px;touch-action:none}.cal-pbody{flex:1;min-height:0;overflow-y:auto;padding:0 20px 32px}}
+@media (max-width:640px){.s1-root{padding:12px;gap:0}.s1-slot,.s1-slot.wide{width:0}
+.s1-rail{bottom:auto;height:56px;padding:4px}.s1-rail.closed{width:56px!important;border-radius:28px!important}.s1-rail.open{height:calc(100vh - 24px);padding:14px}
+.s1-main{padding:0}.s1-top{padding-left:68px}.s1-pt{font-size:22px}.s1-fw{display:none}.s1-scroll{margin-top:16px}
+.cal-strip{padding:18px}
+.cal-index{padding:14px 10px}
+.cal-cell{height:52px}.cal-lbl{display:none}
+.cal-pane,.cal-sheet{top:24px;width:100%;border-radius:24px 24px 0 0}
+.cal-phead{padding:10px 14px 14px 18px}.cal-pbody{padding:0 12px 28px}
+.cal-sync{display:none}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div class="s1-root" style="height: 100vh; box-sizing: border-box; position: relative; display: flex; background: #f3f4f3; color: #192027; overflow: hidden; font-family: Inter, system-ui, sans-serif">
+
+<div class="s1-slot {{slotClass}}" style="flex: none; position: relative; z-index: 30; transition: width .3s cubic-bezier(.3,.9,.3,1)">
+<div class="s1-rail {{railClass}}" style="position: absolute; top: 0; left: 0; width: {{railW}}; box-sizing: border-box; background: #14181d; border-radius: 38px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 18px 40px rgba(20,28,38,.18); transition: width .3s cubic-bezier(.3,.9,.3,1), height .3s cubic-bezier(.3,.9,.3,1), padding .3s">
+<button onClick="{{toggleRail}}" aria-label="Open or close the menu" aria-expanded="{{railExpanded}}" style="height: 48px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #eef1f4; margin-bottom: 22px; transition: transform .15s">
+<span style="width: 48px; height: 48px; flex: none; border-radius: 16px; background: #eef1f4; color: #14181d; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px">s1</span>
+<span style="white-space: nowrap; font-weight: 600; font-size: 16px; opacity: {{labelOpacity}}; transition: opacity .2s">step1tasks</span>
+</button>
+<nav aria-label="Main menu" style="position: relative; display: flex; flex-direction: column">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 100%; height: 48px; border-radius: 24px; background: #c6d9e7; transform: {{hiY}}; transition: transform .36s cubic-bezier(.3,1.35,.5,1)"></div>
+<sc-for list="{{sections}}" as="sec" hint-placeholder-count="3">
+<div role="group" aria-label="{{sec.title}}" style="display: flex; flex-direction: column; gap: 4px; margin-top: {{sec.gapTop}}">
+<div style="position: relative; height: 28px; flex: none">
+<span style="position: absolute; left: 12px; top: 8px; white-space: nowrap; font-size: 11px; line-height: 14px; font-weight: 600; letter-spacing: .12em; color: #8f99a3; opacity: {{labelOpacity}}; transition: opacity .2s">{{sec.title}}</span>
+<span aria-hidden="true" style="position: absolute; left: 10px; top: 14px; width: 28px; height: 1px; background: #3a434d; opacity: {{sec.lineOpacity}}; transition: opacity .2s"></span>
+</div>
+<sc-for list="{{sec.items}}" as="item" hint-placeholder-count="3">
+<button onClick="{{item.pick}}" aria-label="{{item.label}}" aria-current="{{item.current}}" style="position: relative; height: 48px; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: {{item.color}}; transition: color .2s, transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{item.d}}"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">{{item.label}}</span>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</nav>
+<button onClick="{{pickSettings}}" aria-label="Settings" style="margin-top: auto; height: 48px; flex: none; padding: 0 12px; border: 0; background: none; display: flex; align-items: center; gap: 14px; color: #c3cad2; transition: transform .15s">
+<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" style="flex: none"><path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4"></path></svg>
+<span style="white-space: nowrap; font-size: 15px; font-weight: 500; opacity: {{labelOpacity}}; transition: opacity .2s">Settings</span>
+</button>
+</div>
+</div>
+
+<sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+<button class="s1-scrim" onClick="{{closeRail}}" aria-label="Close the menu" style="position: absolute; inset: 0; z-index: 25; padding: 0; border: 0; background: rgba(20,24,29,.18); transform: none"></button>
+</sc-if>
+
+<div class="s1-main" style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+<div class="s1-top" style="display: flex; align-items: center; gap: 20px; height: 56px; flex: none">
+<div class="s1-pt" style="flex: 1; min-width: 0; font-weight: 700; letter-spacing: -.02em; white-space: nowrap">{{pageTitle}}</div>
+<div role="timer" aria-label="Focus timer" style="flex: none; height: 56px; box-sizing: border-box; padding: 0 6px 0 20px; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,.82); border: 1px solid #ffffff; border-radius: 28px; box-shadow: 0 6px 18px rgba(20,28,38,.06)">
+<span class="s1-fw" style="font-size: 13px; font-weight: 600; color: #555e68">Focus</span>
+<span style="font-size: 22px; font-weight: 600; color: #192027; font-variant-numeric: tabular-nums; min-width: 64px">{{timeText}}</span>
+<button onClick="{{toggleTimer}}" aria-label="{{timerLabel}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #192027; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: transform .15s">
+<sc-if value="{{running}}" hint-placeholder-val="{{false}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6v12M15 6v12"></path></svg>
+</sc-if>
+<sc-if value="{{paused}}" hint-placeholder-val="{{true}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l10.5-6.5z"></path></svg>
+</sc-if>
+</button>
+</div>
+</div>
+
+<div class="s1-scroll" style="flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 4px 24px 72px; margin-left: -24px; margin-right: -24px">
+
+<sc-if value="{{noPlan}}" hint-placeholder-val="{{false}}">
+<section class="cal-card" aria-label="No plan yet" style="padding: 40px 28px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
+<svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#314d62" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4"></path></svg>
+<h1 style="margin: 4px 0 0; font-size: 24px; font-weight: 700; letter-spacing: -.01em">No plan yet</h1>
+<p style="margin: 0; max-width: 34ch; font-size: 16px; line-height: 1.5; color: #555e68">Answer a few questions and your study days appear here.</p>
+<button onClick="{{buildPlan}}" style="margin-top: 10px; height: 60px; padding: 0 32px; border: 0; border-radius: 20px; background: #192027; color: #ffffff; font-size: 17px; font-weight: 600">Build my plan</button>
+</section>
+</sc-if>
+
+<sc-if value="{{hasPlan}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+
+<div style="position: relative; display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<nav aria-label="Calendar and plan" style="position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 220px; padding: 4px; background: #e4e8ea; border-radius: 26px">
+<span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 22px; background: #ffffff; box-shadow: 0 2px 8px rgba(20,28,38,.1)"></span>
+<button aria-current="page" style="position: relative; height: 40px; border: 0; background: none; font-size: 15px; font-weight: 600; color: #192027">Calendar</button>
+<button onClick="{{goPlan}}" style="position: relative; height: 40px; border: 0; background: none; font-size: 15px; font-weight: 600; color: #555e68">Plan</button>
+</nav>
+<span style="flex: 1"></span>
+<button onClick="{{openSync}}" aria-expanded="{{syncExpanded}}" aria-label="Sync with your calendar app" style="height: 48px; padding: 0 16px; border: 1px solid #d5dadd; border-radius: 24px; background: rgba(255,255,255,.82); color: #192027; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"></path></svg><span class="cal-sync">{{syncLabel}}</span></button>
+<button onClick="{{openMore}}" aria-expanded="{{moreExpanded}}" aria-label="Plan options" style="width: 48px; height: 48px; padding: 0; border: 1px solid #d5dadd; border-radius: 24px; background: rgba(255,255,255,.82); color: #192027; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg></button>
+
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+<button aria-label="Close the menu" tabindex="-1" onClick="{{closeMenu}}" style="position: fixed; inset: 0; z-index: 44; padding: 0; border: 0; background: transparent; transform: none; cursor: default"></button>
+<div role="menu" aria-label="{{menuTitle}}" style="position: absolute; right: 0; top: 56px; z-index: 45; width: 300px; max-width: calc(100vw - 48px); box-sizing: border-box; padding: 8px; border-radius: 20px; background: #ffffff; border: 1px solid #e3e7e9; box-shadow: 0 18px 44px rgba(20,28,38,.16); display: flex; flex-direction: column; animation: s1in .25s cubic-bezier(.3,.9,.3,1)">
+<sc-for list="{{menuItems}}" as="m" hint-placeholder-count="3">
+<button role="menuitem" onClick="{{m.pick}}" style="min-height: 52px; padding: 8px 12px; border: 0; border-radius: 14px; background: none; color: #192027; text-align: left; display: flex; align-items: center; gap: 12px; transform: none">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{m.label}}</span><span style="font-size: 13px; line-height: 1.35; color: #555e68">{{m.hint}}</span></span>
+<sc-if value="{{m.isCheck}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="width: 22px; height: 22px; flex: none; box-sizing: border-box; border-radius: 6px; border: 1.8px solid {{m.ckBd}}; background: {{m.ckBg}}; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{m.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{planPaused}}" hint-placeholder-val="{{false}}">
+<div class="cal-card" role="status" style="padding: 14px 14px 14px 22px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; box-shadow: none">
+<span style="flex: 1 1 220px; font-size: 15px; line-height: 1.45"><strong>Your plan is paused.</strong> Days are not marked missed while it rests.</span>
+<button onClick="{{resume}}" style="height: 48px; padding: 0 20px; border: 0; border-radius: 16px; background: #192027; color: #ffffff; font-size: 15px; font-weight: 600">Resume plan</button>
+</div>
+</sc-if>
+
+<button class="cal-card cal-today" onClick="{{openToday}}" style="width: 100%; min-height: 96px; padding: 18px 16px 18px 24px; align-items: center; gap: 16px; text-align: left; color: #192027">
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 14px; font-weight: 600; color: #314d62">{{todayKicker}}</span>
+<span style="font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25">{{todayTitle}}</span>
+<span style="font-size: 14px; line-height: 1.4; color: #555e68">{{todayLine}}</span>
+</span>
+<span style="flex: none; height: 52px; padding: 0 22px; border-radius: 18px; background: #192027; color: #ffffff; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 6px">Open<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></span>
+</button>
+
+<div class="cal-card" style="overflow: hidden">
+<button class="cal-strip" onClick="{{toggleReads}}" aria-expanded="{{readsExpanded}}" aria-label="{{stripAria}}" style="border: 0; background: none; transform: none">
+<span style="grid-area: count; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span style="font-size: 14px; font-weight: 600; color: #314d62">Exam day</span>
+<span style="font-size: 32px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums">{{daysLeft}}</span>
+<span style="font-size: 14px; color: #555e68">{{examDate}}</span>
+</span>
+<span aria-hidden="true" style="grid-area: bar; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<span style="position: relative; display: flex; gap: 4px; height: 14px">
+<sc-for list="{{segs}}" as="s" hint-placeholder-count="3">
+<span style="position: relative; flex: {{s.flex}}; min-width: 0; height: 14px; border-radius: 7px; background: {{s.bg}}; overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{s.fill}}; background: #314d62"></span></span>
+</sc-for>
+<span style="position: absolute; top: -5px; bottom: -5px; left: {{todayPct}}; width: 3px; margin-left: -1px; border-radius: 2px; background: #192027; box-shadow: 0 0 0 2px #ffffff"></span>
+</span>
+<span style="display: flex; gap: 4px; font-size: 13px; color: #555e68">
+<sc-for list="{{segs}}" as="s" hint-placeholder-count="3">
+<span style="flex: {{s.flex}}; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><strong style="color: #192027; font-weight: 600">{{s.name}}</strong> {{s.to}}</span>
+</sc-for>
+</span>
+</span>
+<span style="grid-area: status; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; min-width: 0">
+<span style="height: 30px; padding: 0 12px; border-radius: 15px; background: {{statusBg}}; color: {{statusFg}}; font-size: 14px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">{{statusText}}</span>
+<span style="font-size: 14px; color: #555e68; font-variant-numeric: tabular-nums">{{doneText}}</span>
+<span style="font-size: 13px; font-weight: 600; color: #314d62; display: flex; align-items: center; gap: 4px">{{readsToggle}}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="transform: {{readsRot}}; transition: transform .25s"><path d="M6 9l6 6 6-6"></path></svg></span>
+</span>
+</button>
+<sc-if value="{{readsOpen}}" hint-placeholder-val="{{false}}">
+<div style="padding: 0 24px 20px; display: flex; flex-direction: column; animation: s1in .3s cubic-bezier(.3,.9,.3,1)">
+<sc-for list="{{reads}}" as="r" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding: 12px 0; border-top: 1px solid #e6e9ea">
+<span style="width: 120px; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 5px; background: {{r.dot}}"></span>{{r.name}}</span>
+<span style="width: 210px; font-size: 14px; color: #192027; font-variant-numeric: tabular-nums">{{r.dates}}</span>
+<span style="flex: 1 1 220px; font-size: 14px; color: #555e68">{{r.facts}}</span>
+</div>
+</sc-for>
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid #e6e9ea">
+<span style="font-size: 13px; color: #555e68">Dates come from your plan. Numbers in this draft are made up.</span>
+<button onClick="{{goPlan}}" style="height: 44px; padding: 0 4px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600">Change dates in Plan</button>
+</div>
+</div>
+</sc-if>
+</div>
+
+<sc-if value="{{moving}}" hint-placeholder-val="{{false}}">
+<div role="status" style="box-sizing: border-box; padding: 12px 12px 12px 22px; border-radius: 22px; background: #192027; color: #ffffff; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; animation: s1in .3s cubic-bezier(.3,.9,.3,1)">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14M14 7l5 5-5 5"></path></svg>
+<span style="flex: 1 1 200px; font-size: 16px; font-weight: 600">{{movingText}}</span>
+<button onClick="{{cancelMove}}" style="height: 44px; padding: 0 18px; border: 1px solid rgba(255,255,255,.35); border-radius: 22px; background: transparent; color: #ffffff; font-size: 15px; font-weight: 600">Cancel</button>
+</div>
+</sc-if>
+
+<sc-if value="{{showCatch}}" hint-placeholder-val="{{true}}">
+<div style="box-sizing: border-box; padding: 12px 12px 12px 20px; border-radius: 22px; background: #fbe9d7; color: #5c2c03; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<span aria-hidden="true" style="width: 12px; height: 12px; flex: none; box-sizing: border-box; border-radius: 6px; border: 2.5px solid #c2610c"></span>
+<span style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 16px; font-weight: 700">{{catchTitle}}</span>
+<span style="font-size: 14px">{{catchLine}}</span>
+</span>
+<button onClick="{{openCatch}}" style="height: 48px; padding: 0 22px; border: 0; border-radius: 16px; background: #192027; color: #ffffff; font-size: 15px; font-weight: 600">Catch up</button>
+</div>
+</sc-if>
+
+<div class="cal-split">
+
+<section class="cal-card cal-index" aria-label="Study calendar">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 6px">
+<button onClick="{{prev}}" disabled="{{prevOff}}" aria-label="{{prevLabel}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: none; color: #192027; display: flex; align-items: center; justify-content: center; opacity: {{prevOp}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<h2 aria-live="polite" style="margin: 0; flex: 1; min-width: 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; text-align: center; white-space: nowrap">{{periodTitle}}</h2>
+<button onClick="{{next}}" disabled="{{nextOff}}" aria-label="{{nextLabel}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: none; color: #192027; display: flex; align-items: center; justify-content: center; opacity: {{nextOp}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+<div style="flex: 1 0 100%; display: flex; align-items: center; gap: 8px">
+<div role="group" aria-label="Calendar view" style="position: relative; flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 4px; background: #e4e8ea; border-radius: 24px">
+<span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 20px; background: #ffffff; box-shadow: 0 2px 8px rgba(20,28,38,.1); transform: {{viewX}}; transition: transform .32s cubic-bezier(.3,1.3,.5,1)"></span>
+<sc-for list="{{views}}" as="v" hint-placeholder-count="2">
+<button onClick="{{v.pick}}" aria-pressed="{{v.pressed}}" style="position: relative; height: 40px; border: 0; background: none; font-size: 15px; font-weight: 600; color: {{v.fg}}; transition: color .2s">{{v.label}}</button>
+</sc-for>
+</div>
+<button onClick="{{goToday}}" disabled="{{todayOff}}" style="height: 48px; padding: 0 18px; border: 1px solid #d5dadd; border-radius: 24px; background: #ffffff; color: #192027; font-size: 15px; font-weight: 600; opacity: {{todayOp}}">Today</button>
+</div>
+</div>
+
+<sc-if value="{{isMonth}}" hint-placeholder-val="{{true}}">
+<div role="group" aria-label="{{periodTitle}}" style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 14px">
+<sc-for list="{{wdays}}" as="w" hint-placeholder-count="7">
+<span aria-hidden="true" style="height: 22px; font-size: 12px; font-weight: 600; color: #555e68; text-align: center">{{w}}</span>
+</sc-for>
+<sc-for list="{{cells}}" as="c" hint-placeholder-count="35">
+<button class="cal-cell" onClick="{{c.pick}}" aria-label="{{c.aria}}" aria-pressed="{{c.pressed}}" aria-current="{{c.current}}" style="position: relative; min-width: 0; box-sizing: border-box; padding: 5px 2px 4px; border: 1.5px {{c.bdStyle}} {{c.bd}}; border-radius: 14px; background: {{c.bg}}; color: {{c.fg}}; display: flex; flex-direction: column; align-items: center; gap: 3px; transition: background .2s, color .2s">
+<span style="width: 26px; height: 26px; flex: none; box-sizing: border-box; border-radius: 13px; border: 2px solid {{c.ring}}; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: {{c.weight}}; font-variant-numeric: tabular-nums">{{c.num}}</span>
+<span aria-hidden="true" style="height: 12px; display: flex; align-items: center; gap: 3px">
+<sc-if value="{{c.isDone}}" hint-placeholder-val="{{false}}"><span style="width: 13px; height: 13px; border-radius: 7px; background: {{c.mark}}; color: {{c.markFg}}; display: flex; align-items: center; justify-content: center"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if>
+<sc-for list="{{c.dots}}" as="d" hint-placeholder-count="1"><span style="width: 6px; height: 6px; box-sizing: border-box; border-radius: 3px; background: {{d.bg}}; border: 1.5px solid {{d.bd}}"></span></sc-for>
+</span>
+<span class="cal-lbl" aria-hidden="true" style="font-size: 12px; font-weight: 600; line-height: 1.2; color: {{c.lblFg}}; white-space: nowrap">{{c.lbl}}</span>
+<sc-if value="{{c.locked}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; top: 4px; right: 4px"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"></path></svg></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isWeek}}" hint-placeholder-val="{{false}}">
+<div class="cal-week" role="group" aria-label="{{periodTitle}}" style="margin-top: 14px">
+<sc-for list="{{week}}" as="w" hint-placeholder-count="7">
+<button class="cal-wrow" onClick="{{w.pick}}" aria-label="{{w.aria}}" aria-pressed="{{w.pressed}}" style="min-height: 64px; box-sizing: border-box; padding: 10px 10px; border: 0; border-radius: 16px; background: {{w.bg}}; color: {{w.fg}}; text-align: left; display: flex; align-items: center; gap: 12px; outline-offset: -2px">
+<span style="width: 40px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 0">
+<span style="font-size: 12px; font-weight: 600; opacity: .8">{{w.wd}}</span>
+<span style="width: 30px; height: 30px; box-sizing: border-box; border-radius: 15px; border: 2px solid {{w.ring}}; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums">{{w.num}}</span>
+</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 14px; font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical">{{w.title}}</span>
+<span style="font-size: 13px; color: {{w.subFg}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{w.sub}}</span>
+</span>
+<sc-if value="{{w.locked}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"></path></svg></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<div aria-label="Legend" role="list" style="display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #e6e9ea; font-size: 13px; color: #39434c">
+<span role="listitem" style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 3px; background: #192027"></span>Planned</span>
+<span role="listitem" style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 13px; height: 13px; border-radius: 7px; background: #314d62; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>Done</span>
+<span role="listitem" style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; background: #fbe9d7; display: flex; align-items: center; justify-content: center"><span style="width: 6px; height: 6px; box-sizing: border-box; border-radius: 3px; border: 1.5px solid #c2610c"></span></span>Missed</span>
+<span role="listitem" style="display: flex; align-items: center; gap: 6px"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; background: repeating-linear-gradient(135deg, #d5dadd 0 2px, transparent 2px 5px)"></span>Day off</span>
+<span role="listitem" style="display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"></path></svg>Fixed date</span>
+</div>
+</section>
+
+<section class="cal-pane" role="{{paneRole}}" aria-modal="{{paneModal}}" aria-label="{{paneAria}}" aria-hidden="{{paneHidden}}" style="transform: {{paneY}}; visibility: {{paneVis}}; transition: {{paneTr}}">
+<div class="cal-phead" onPointerDown="{{grabDown}}" onPointerMove="{{grabMove}}" onPointerUp="{{grabUp}}" onPointerCancel="{{grabUp}}">
+<div class="cal-grab" aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: #c9cfd2; margin: 0 auto 12px"></div>
+<div style="display: flex; align-items: flex-start; gap: 12px">
+<div style="flex: 1; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 26px">
+<span style="font-size: 14px; font-weight: 600; color: #314d62">{{pKicker}}</span>
+<sc-if value="{{pHasChip}}" hint-placeholder-val="{{true}}"><span style="height: 26px; padding: 0 10px; border-radius: 13px; background: {{pChipBg}}; color: {{pChipFg}}; display: flex; align-items: center; font-size: 13px; font-weight: 600">{{pChip}}</span></sc-if>
+<sc-if value="{{pLocked}}" hint-placeholder-val="{{false}}"><span style="height: 26px; padding: 0 10px; border-radius: 13px; background: #eef1f2; display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z"></path></svg>Fixed</span></sc-if>
+</div>
+<h2 style="margin: 4px 0 0; font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -.02em">{{pTitle}}</h2>
+<div style="margin-top: 4px; font-size: 15px; color: #555e68; font-variant-numeric: tabular-nums">{{pLine}}</div>
+</div>
+<button class="cal-x" onClick="{{closeDay}}" aria-label="Close" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #e4e8ea; color: #192027; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+</button>
+</div>
+</div>
+
+<div class="cal-pbody">
+<sc-if value="{{pHasPrimary}}" hint-placeholder-val="{{true}}">
+<button onClick="{{pPrimary}}" style="width: 100%; min-height: 60px; margin-top: 16px; padding: 10px 22px; border: 0; border-radius: 20px; background: #192027; color: #ffffff; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center">{{pPrimaryLabel}}</button>
+</sc-if>
+
+<sc-if value="{{pHasRows}}" hint-placeholder-val="{{true}}">
+<div style="margin-top: 16px; box-sizing: border-box; padding: 2px 14px 2px 4px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea">
+<sc-for list="{{pRows}}" as="r" hint-placeholder-count="1">
+<div style="border-top: {{r.line}}">
+<div style="position: relative; display: flex; align-items: center; gap: 4px">
+<button onClick="{{r.tick}}" aria-label="{{r.tickAria}}" aria-pressed="{{r.pressed}}" disabled="{{r.lock}}" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; opacity: {{r.tickOp}}">
+<span style="width: 26px; height: 26px; box-sizing: border-box; border-radius: 13px; border: 1.8px solid {{r.ckBd}}; background: {{r.ckBg}}; color: #ffffff; display: flex; align-items: center; justify-content: center; transition: background .2s, border-color .2s"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{r.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+</button>
+<button onClick="{{r.expand}}" aria-expanded="{{r.expanded}}" style="flex: 1; min-width: 0; min-height: 78px; padding: 12px 0 16px; border: 0; background: none; color: #192027; text-align: left; display: flex; align-items: center; gap: 12px; transform: none">
+<span style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 16px; line-height: 1.35; font-weight: 600">{{r.title}}</span>
+<span style="font-size: 14px; line-height: 1.4; color: #555e68">{{r.sub}}</span>
+</span>
+<span style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 6px">
+<span style="height: 26px; padding: 0 10px; border-radius: 13px; background: {{r.pillBg}}; color: {{r.pillFg}}; font-size: 13px; font-weight: 600; display: flex; align-items: center; white-space: nowrap">{{r.pill}}</span>
+<span style="font-size: 13px; color: #555e68; font-variant-numeric: tabular-nums; white-space: nowrap">{{r.time}}</span>
+</span>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6b747d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none; transform: {{r.rot}}; transition: transform .25s"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+<span aria-hidden="true" style="position: absolute; left: 48px; right: 0; bottom: 8px; height: 3px; border-radius: 2px; background: #e1e5e6; overflow: hidden"><span style="display: block; height: 3px; width: {{r.share}}; border-radius: 2px; background: #314d62; transition: width .4s cubic-bezier(.3,.9,.3,1)"></span></span>
+</div>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{false}}">
+<div style="margin: 0 0 12px 48px; display: flex; flex-direction: column; animation: s1in .3s cubic-bezier(.3,.9,.3,1)">
+<sc-for list="{{r.parts}}" as="p" hint-placeholder-count="4">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 56px; border-top: 1px solid #eef0f1">
+<button onClick="{{p.tick}}" aria-label="{{p.aria}}" aria-pressed="{{p.pressed}}" disabled="{{p.lock}}" style="width: 44px; height: 44px; flex: none; margin-left: -10px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; opacity: {{p.op}}">
+<span style="width: 22px; height: 22px; box-sizing: border-box; border-radius: 11px; border: 1.8px solid {{p.ckBd}}; background: {{p.ckBg}}; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="opacity: {{p.ckOp}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+</button>
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#314d62" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{p.icon}}"></path></svg>
+<span style="flex: 1; min-width: 0; font-size: 15px; line-height: 1.35"><strong style="font-weight: 600">{{p.kind}}</strong> <span style="color: #555e68">{{p.detail}}</span></span>
+<span style="flex: none; font-size: 13px; color: #555e68; font-variant-numeric: tabular-nums">{{p.time}}</span>
+</div>
+</sc-for>
+<button onClick="{{r.openLib}}" style="align-self: flex-start; height: 44px; margin-top: 4px; padding: 0 16px; border: 1px solid #d5dadd; border-radius: 22px; background: #ffffff; color: #192027; font-size: 14px; font-weight: 600">Open in Library</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{pNote}}" hint-placeholder-val="{{false}}"><p style="margin: 10px 4px 0; font-size: 14px; line-height: 1.45; color: #555e68">{{pNoteText}}</p></sc-if>
+</sc-if>
+
+<sc-if value="{{pEmpty}}" hint-placeholder-val="{{false}}">
+<p style="margin: 18px 0 0; padding: 22px; border-radius: 20px; border: 1px dashed #c9cfd2; font-size: 15px; line-height: 1.5; color: #555e68; text-align: center">{{pEmptyText}}</p>
+</sc-if>
+
+<sc-if value="{{pHasActions}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px">
+<sc-for list="{{pActions}}" as="a" hint-placeholder-count="3">
+<button onClick="{{a.pick}}" aria-pressed="{{a.pressed}}" style="height: 48px; padding: 0 16px 0 12px; border-radius: 16px; border: 1px solid {{a.bd}}; background: {{a.bg}}; color: {{a.fg}}; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{a.icon}}"></path></svg>{{a.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{pShowEvents}}" hint-placeholder-val="{{false}}">
+<div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 700">From Google Calendar</h3>
+<sc-for list="{{pEvents}}" as="e" hint-placeholder-count="1">
+<div style="min-height: 48px; box-sizing: border-box; padding: 10px 14px; border-radius: 14px; background: #eef1f2; display: flex; align-items: center; gap: 12px; font-size: 14px"><span style="font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap">{{e.time}}</span><span style="color: #39434c">{{e.title}}</span></div>
+</sc-for>
+</div>
+</sc-if>
+
+<div style="margin-top: 20px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 700">Time blocks</h3>
+<button onClick="{{addBlock}}" style="height: 44px; padding: 0 6px; border: 0; background: none; color: #314d62; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Add time block</button>
+</div>
+<sc-if value="{{pNoBlocks}}" hint-placeholder-val="{{false}}"><p style="margin: 0; font-size: 14px; color: #555e68">Give this day a set study time. It goes to your calendar app when you sync.</p></sc-if>
+<sc-for list="{{pBlocks}}" as="b" hint-placeholder-count="1">
+<div style="box-sizing: border-box; padding: 8px 6px 8px 12px; border-radius: 16px; background: #ffffff; border: 1px solid #e6e9ea; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; animation: s1in .3s cubic-bezier(.3,.9,.3,1)">
+<input type="time" aria-label="Start" value="{{b.s}}" onChange="{{b.setS}}" style="height: 40px; padding: 0 8px; border: 1px solid #d5dadd; border-radius: 12px; background: #f7f8f8; font-family: inherit; font-size: 15px; color: #192027">
+<span aria-hidden="true" style="color: #555e68">to</span>
+<input type="time" aria-label="End" value="{{b.e}}" onChange="{{b.setE}}" style="height: 40px; padding: 0 8px; border: 1px solid #d5dadd; border-radius: 12px; background: #f7f8f8; font-family: inherit; font-size: 15px; color: #192027">
+<select aria-label="Activity" value="{{b.k}}" onChange="{{b.setK}}" style="height: 40px; padding: 0 8px; border: 1px solid #d5dadd; border-radius: 12px; background: #f7f8f8; font-family: inherit; font-size: 15px; color: #192027">
+<option value="Study">Study</option><option value="Questions">Questions</option><option value="Flashcards">Flashcards</option><option value="Review">Review</option>
+</select>
+<span style="flex: 1 1 120px; min-width: 0; font-size: 14px; color: #555e68; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{b.t}}</span>
+<button onClick="{{b.remove}}" aria-label="Remove time block" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: none; color: #555e68; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+
+<button aria-label="Close" tabindex="-1" onClick="{{closeAll}}" style="position: absolute; inset: 0; z-index: 50; padding: 0; border: 0; background: rgba(20,24,29,.32); opacity: {{scrimOp}}; pointer-events: {{scrimPe}}; transition: opacity .35s; transform: none; cursor: default"></button>
+
+<div class="cal-sheet" role="dialog" aria-modal="true" aria-label="Catch up on missed days" aria-hidden="{{cuHidden}}" style="position: absolute; left: 0; right: 0; bottom: 0; margin: 0 auto; z-index: 60; box-sizing: border-box; background: #f7f8f8; box-shadow: 0 -10px 50px rgba(20,28,38,.22); display: flex; flex-direction: column; overflow: hidden; transform: {{cuY}}; visibility: {{cuVis}}; transition: {{cuTr}}">
+<div onPointerDown="{{grabDown}}" onPointerMove="{{grabMove}}" onPointerUp="{{grabUp}}" onPointerCancel="{{grabUp}}" style="flex: none; padding: 10px 20px 16px 28px; touch-action: none; cursor: grab">
+<div aria-hidden="true" style="width: 40px; height: 5px; border-radius: 3px; background: #c9cfd2; margin: 0 auto 12px"></div>
+<div style="display: flex; align-items: flex-start; gap: 12px">
+<div style="flex: 1; min-width: 0">
+<div style="font-size: 14px; font-weight: 600; color: #9a4a06">{{catchTitle}}</div>
+<h2 style="margin: 4px 0 0; font-size: 26px; line-height: 1.18; font-weight: 700; letter-spacing: -.02em">Choose a way to catch up</h2>
+<p style="margin: 8px 0 0; font-size: 15px; line-height: 1.5; color: #555e68">Missed work is never lost. Done work, fixed dates and rest days stay as they are.</p>
+</div>
+<button onClick="{{closeAll}}" aria-label="Close" style="width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 22px; background: #e4e8ea; color: #192027; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+</button>
+</div>
+</div>
+<div style="flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 28px; display: flex; flex-direction: column; gap: 12px">
+<div style="box-sizing: border-box; padding: 20px; border-radius: 22px; background: #ffffff; border: 1.5px solid #192027; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><h3 style="margin: 0; font-size: 18px; font-weight: 700">Move missed days forward</h3><span style="height: 24px; padding: 0 9px; border-radius: 12px; background: #e2ebf2; color: #314d62; font-size: 12px; font-weight: 600; display: flex; align-items: center">Simplest</span></div>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #39434c">{{cuMoveText}}</p>
+<button onClick="{{applyMove}}" style="height: 56px; border: 0; border-radius: 18px; background: #192027; color: #ffffff; font-size: 16px; font-weight: 600">Move missed days forward</button>
+</div>
+<div style="box-sizing: border-box; padding: 20px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea; display: flex; flex-direction: column; gap: 12px">
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">Spread it over the next few days</h3>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #39434c">Your finish date stays the same. Each of the next study days gets a little more.</p>
+<div role="group" aria-label="How many study days" style="position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 4px; background: #e4e8ea; border-radius: 26px">
+<span aria-hidden="true" style="position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(33.333% - 2.67px); border-radius: 22px; background: #ffffff; box-shadow: 0 2px 8px rgba(20,28,38,.1); transform: {{spreadX}}; transition: transform .32s cubic-bezier(.3,1.3,.5,1)"></span>
+<sc-for list="{{spreads}}" as="m" hint-placeholder-count="3">
+<button onClick="{{m.pick}}" aria-pressed="{{m.pressed}}" style="position: relative; height: 44px; border: 0; background: none; font-size: 15px; font-weight: 600; color: {{m.fg}}; transition: color .2s">{{m.label}}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{spreadFacts}}" as="f" hint-placeholder-count="3">
+<div style="padding: 12px; border-radius: 14px; background: #f3f4f3; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; font-weight: 600; color: #555e68">{{f.k}}</span><span style="font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums">{{f.v}}</span></div>
+</sc-for>
+</div>
+<button onClick="{{applySpread}}" style="height: 52px; border-radius: 16px; border: 1.5px solid #192027; background: transparent; color: #192027; font-size: 16px; font-weight: 600">{{spreadCta}}</button>
+</div>
+<div style="box-sizing: border-box; padding: 18px 20px; border-radius: 22px; background: #ffffff; border: 1px solid #e6e9ea; display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<div style="flex: 1 1 220px; min-width: 0"><h3 style="margin: 0; font-size: 16px; font-weight: 700">Make a lighter plan</h3><p style="margin: 4px 0 0; font-size: 14px; line-height: 1.45; color: #555e68">One short study session a day until you are back on track.</p></div>
+<button onClick="{{lighter}}" style="height: 48px; padding: 0 18px; border: 1px solid #d5dadd; border-radius: 16px; background: #ffffff; color: #192027; font-size: 15px; font-weight: 600">Make a lighter plan</button>
+</div>
+</div>
+</div>
+
+<div role="status" aria-live="polite" style="position: absolute; left: 50%; bottom: 28px; z-index: 70; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; padding: 8px 8px 8px 22px; min-height: 52px; border-radius: 26px; background: #14181d; color: #eef1f4; font-size: 15px; font-weight: 500; display: flex; align-items: center; gap: 10px; box-shadow: 0 14px 34px rgba(20,28,38,.25); pointer-events: {{toastPe}}; opacity: {{toastOp}}; transform: translateX(-50%) {{toastY}}; transition: opacity .25s, transform .35s cubic-bezier(.3,1.3,.5,1)">
+<span style="padding: 6px 14px 6px 0">{{toastText}}</span>
+<sc-if value="{{canUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{doUndo}}" style="height: 40px; flex: none; padding: 0 16px; border: 0; border-radius: 20px; background: #eef1f4; color: #14181d; font-size: 15px; font-weight: 600">Undo</button></sc-if>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startView":{"editor":"enum","options":["calendar","day","week","catchup","empty"],"default":"calendar"},"$preview":{"width":1180,"height":820}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const sv = props.startView || 'calendar';
+this.TODAY = '2026-12-18'; this.START = '2026-11-22';
+this.SYS = ['Endocrine', 'Cardiovascular', 'Renal', 'Hematology & Oncology', 'Gastroenterology'];
+this.T = [[0,1,"Thyroid gland & disorders",3,78,0,"",42],[0,2,"Adrenal glands & disorders",3,72,0,"",32],[0,3,"The endocrine pancreas & diabetes",2,57,0,"",25],[0,4,"Insulin & diabetes treatment",2,32,0,"",17],[0,5,"Reproductive & male hormones",2,42,0,"",32],[0,6,"Female hormones & the menstrual cycle",2,38,0,"",14],[0,7,"Pituitary & parathyroid glands",2,56,0,"",45],[0,8,"MEN syndromes & signaling pathways",2,26,0,"",9],[1,1,"Cardiac anatomy & embryology",2,24,5,"284-288",28],[1,2,"Congenital heart disease & action potentials",4,67,4,"302, 303, 304 + 297",11],[1,3,"Cardiac physiology & blood pressure",4,77,3,"289, 290, 291",9],[1,4,"Pressure, volume & cardiac curves",4,49,3,"291, 292, 293",7],[1,5,"Murmurs, heart sounds & EKG basics",3,62,3,"294, 295, 296",13],[1,6,"ECGs, atherosclerosis & ischemia",3,63,2,"305, 308",19],[1,7,"Acute coronary syndromes & angina",3,40,4,"308, 309, 310, 314",15],[1,8,"AV & bundle branch blocks",1,29,1,"313",15],[1,9,"Atrial arrhythmias, AVNRT & WPW",3,38,2,"311, 312",12],[1,10,"Antiarrhythmic drugs",1,52,3,"326, 327, 328",19],[1,11,"Heart failure",4,76,2,"316, 317",38],[1,12,"Cardiomyopathies",2,29,3,"315, 316, 317",26],[1,13,"Hypertension & secondary causes",2,32,2,"306, 321",12],[1,14,"Hypertension drugs",1,32,0,"",11],[1,15,"Valve disease & shock",2,46,2,"296, 317",25],[1,16,"Pericardial disease & aortic dissection",2,40,3,"319, 320, 307",15],[1,17,"Cardiac tumors & endocarditis",2,23,2,"318, 320",12],[1,18,"Question practice · block set 1",0,0,0,"",50],[1,19,"Question practice · block set 2",0,0,0,"",60],[1,20,"Question practice · final review",0,0,0,"",37],[2,1,"Renal Embryology, Renal Anatomy, Renal Physiology I",3,47,0,"",16],[2,2,"Renal Physiology II, Nephron Physiology, Renal Endocrinology",3,89,0,"",23],[2,3,"Acid Excretion, Acid-Base Principles, Respiratory Acid-Base Disorders",3,50,0,"",8],[2,4,"Metabolic Alkalosis, Renal Tubular Acidosis, Respiratory Acid-Base Disorders",3,49,0,"",4],[2,5,"Electrolyte Disorders, Sodium and Water Balance, Sodium Disorders",3,84,0,"",13],[2,6,"Glomerulonephritis Principles, Nephritic Syndrome, Nephrotic Syndrome",3,55,0,"",13],[2,7,"MPGN, Tubulointerstitial Disease, Renal Failure",3,44,0,"",10],[2,8,"Urinary Tract Infections, Cystic Kidney Disease, Diuretics",3,39,0,"",11],[2,9,"Kidney Stones, Renal and Bladder Tumors, Rhabdomyolysis",3,32,0,"",9],[3,1,"Coagulation, Platelet Activation",2,43,0,"",15],[3,2,"Hypercoagulable States, Coagulopathies",2,35,0,"",18],[3,3,"Platelet Disorders, Antiplatelet Drugs",2,38,0,"",8],[3,4,"Anticoagulant Drugs, Hemolysis Basics",2,48,0,"",26],[3,5,"Extrinsic Hemolysis, Intrinsic Hemolysis",2,39,0,"",24],[3,6,"Microcytic Anemias, Thalassemias",2,55,0,"",18],[3,7,"Sickle Cell Anemia, Other Anemias",2,39,0,"",22],[3,8,"Blood Groups, Acute Leukemia",2,37,0,"",26],[3,9,"Chronic Leukemia, Hodgkin Lymphoma",2,25,0,"",14],[3,10,"Non-Hodgkin Lymphoma, Plasma Cell Disorders",2,36,0,"",9],[3,11,"Amyloidosis, Myeloproliferative Disorders",2,34,0,"",18],[3,12,"Antimetabolites, Alkylating Agents",2,29,0,"",11],[3,13,"Antitumor Antibiotics, Microtubule Inhibitors",2,16,0,"",14],[3,14,"DNA Drugs, Other Cancer Drugs, Porphyrias",3,38,0,"",10],[4,1,"Gastrointestinal Embryology, - Gastrointestinal Anatomy",2,39,0,"",22],[4,2,"Gastrointestinal Blood Supply, Gastrointestinal Tract",2,39,0,"",12],[4,3,"Liver, Gallbladder, and Pancreas, Salivary Glands",2,26,0,"",11],[4,4,"Hernias, Bile",2,38,0,"",7],[4,5,"Bilirubin, Gastrointestinal Secretions",2,43,0,"",5],[4,6,"Gastrointestinal Hormones, Exocrine Pancreas",2,40,0,"",7],[4,7,"Esophageal Disorders, Liver Disease",2,47,0,"",69],[4,8,"Cirrhosis, Liver Tumors",2,33,0,"",20],[4,9,"Wilson's Disease and Hemochromatosis, Gallstones",2,36,0,"",14],[4,10,"Biliary Disorders, Gastric Disorders",2,46,0,"",36],[4,11,"Malabsorption, Acute Pancreatitis",2,50,0,"",30],[4,12,"Chronic Pancreatitis & Pancreatic Cancer, Intestinal Disorders",2,34,0,"",44],[4,13,"Inflammatory Bowel Disease, Colon Cancer",2,45,0,"",24],[4,14,"Carcinoid Tumors, Gastrointestinal Pharmacology",2,30,0,"",13]].map((t, i) => ({ i: i, sys: t[0], n: t[1], title: t[2], vids: t[3], vmin: t[4], pages: t[5], fa: t[6], q: t[7] }));
+// Sample plan: one task a study day from 22 Nov, Saturdays are rest days, Mon 21 Dec taken off.
+const off = { '2026-12-21': true }, days = {};
+let k = 0, d = this.START;
+while (k < this.T.length) { if (this.dow(d) !== 6 && !off[d]) days[d] = [k++]; d = this.add(d, 1); }
+const ticks = {};
+for (let i = 0; i < 20; i++) ticks[i] = this.full(i);
+ticks[22] = this.full(22); ticks[20] = { w: true }; ticks[23] = { w: true };
+this.state = { open: false, left: 1500, running: false, plan: sv !== 'empty', view: sv === 'week' ? 'week' : 'month',
+month: '2026-12-01', sel: sv === 'week' ? '2026-12-15' : this.TODAY, day: sv === 'day', cu: sv === 'catchup', spread: 1,
+days: days, off: off, locked: {}, ticks: ticks, openTask: sv === 'day' ? 23 : null, moving: null, menu: null, gcal: false, gshow: true,
+planPaused: false, readsOpen: false, r1shift: 0,
+blocks: { '2026-12-18': [{ id: 1, s: '19:00', e: '21:00', t: 'Pericardial disease & aortic dissection', k: 'Study' }] },
+toast: '', toastOn: false, undo: null, dy: 0, drag: false };
+this.timer = null; this.tt = null; this.bid = 2;
+}
+componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.tt); }
+add(d, n) { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); }
+dow(d) { return new Date(d + 'T12:00:00Z').getUTCDay(); }
+diff(a, b) { return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 864e5); }
+fmt(d, long) {
+const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const W = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const x = new Date(d + 'T12:00:00Z'), m = M[x.getUTCMonth()], w = W[x.getUTCDay()], n = x.getUTCDate();
+return long ? w + ' ' + n + ' ' + m : w.slice(0, 3) + ' ' + n + ' ' + m.slice(0, 3);
+}
+mins(m) { m = Math.round(m); if (m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : ''); }
+parts(i) {
+const t = this.T[i], P = [];
+if (t.vids) P.push({ k: 'w', kind: 'Watch', detail: t.vids + (t.vids === 1 ? ' video' : ' videos'), min: t.vmin, icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM10 8.5v7l6-3.5z' });
+if (t.pages) P.push({ k: 'r', kind: 'Read', detail: 'First Aid pp. ' + t.fa, min: t.pages * 8, icon: 'M12 6.5C10.5 5.3 8.3 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.3 0 5.5.8 7 2 1.5-1.2 3.7-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.3 0-5.5.8-7 2zM12 6.5v14' });
+P.push({ k: 'c', kind: 'Cards', detail: (12 + t.q % 13) + ' new flashcards', min: 15, icon: 'M8 4h10a1 1 0 0 1 1 1v11M5 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z' });
+if (t.q) P.push({ k: 'q', kind: 'Questions', detail: t.q + ' UWorld questions', min: Math.round(t.q * 1.5), icon: 'M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z' });
+return P;
+}
+full(i) { const o = {}; this.parts(i).forEach(p => { o[p.k] = true; }); return o; }
+isDone(i, ticks) { const tk = (ticks || this.state.ticks)[i] || {}; return this.parts(i).every(p => tk[p.k]); }
+left(i) { const tk = this.state.ticks[i] || {}; return this.parts(i).filter(p => !tk[p.k]).reduce((a, p) => a + p.min, 0); }
+total(i) { return this.parts(i).reduce((a, p) => a + p.min, 0); }
+lastDate(days) { return Object.keys(days).sort().pop(); }
+state_(d, s) {
+s = s || this.state;
+const u = s.days[d] || [];
+if (u.length) { const done = u.every(i => this.isDone(i, s.ticks)); return done ? 'done' : d < this.TODAY ? 'missed' : 'planned'; }
+if (d >= this.START && d <= this.lastDate(s.days) && (this.dow(d) === 6 || s.off[d])) return 'off';
+return 'empty';
+}
+missed() { return Object.keys(this.state.days).filter(d => d < this.TODAY && this.state_(d) === 'missed' && !this.state.locked[d]).sort(); }
+free(d, off, locked) { return this.dow(d) !== 6 && !off[d] && !locked[d]; }
+// Lay day-units onto study dates from `from` on, skipping rest days, days off and fixed dates.
+place(days, units, from, off, locked) {
+let d = from;
+units.forEach(u => { while (!this.free(d, off, locked)) d = this.add(d, 1); days[d] = u; d = this.add(d, 1); });
+return days;
+}
+narrow() { try { return window.matchMedia('(max-width: 1099px)').matches; } catch (e) { return false; } }
+say(msg, undo) {
+clearTimeout(this.tt);
+this.setState({ toast: msg, toastOn: true, undo: undo || null });
+this.tt = setTimeout(() => this.setState({ toastOn: false, undo: null }), undo ? 6000 : 2600);
+}
+commit(next, msg) {
+const s = this.state, prev = { days: s.days, off: s.off, locked: s.locked, ticks: s.ticks, r1shift: s.r1shift };
+this.setState(next);
+this.say(msg, prev);
+}
+toggleTimer() {
+if (this.state.running) { clearInterval(this.timer); this.setState({ running: false }); return; }
+if (this.state.left <= 0) this.setState({ left: 1500 });
+clearInterval(this.timer);
+this.timer = setInterval(() => { const n = this.state.left - 1; if (n <= 0) { clearInterval(this.timer); this.setState({ left: 0, running: false }); } else this.setState({ left: n }); }, 1000);
+this.setState({ running: true });
+}
+pickDay(d) {
+const s = this.state;
+if (s.moving) { this.moveDay(s.moving, d); return; }
+this.setState({ sel: d, month: d.slice(0, 8) + '01', openTask: null, day: this.narrow() });
+}
+moveDay(from, to) {
+const s = this.state;
+if (from === to || to < this.START) { this.setState({ moving: null }); return; }
+const days = Object.assign({}, s.days), u = days[from] || [];
+delete days[from];
+days[to] = (days[to] || []).concat(u);
+this.commit({ days: days, moving: null, sel: to, month: to.slice(0, 8) + '01' }, (s.days[to] ? 'Added to ' : 'Moved to ') + this.fmt(to) + '.');
+}
+dayOff(d) {
+const s = this.state, off = Object.assign({}, s.off, { [d]: true }), days = Object.assign({}, s.days);
+const later = Object.keys(days).filter(x => x >= d && !s.locked[x]).sort(), units = later.map(x => days[x]);
+later.forEach(x => { delete days[x]; });
+this.commit({ days: this.place(days, units, d, off, s.locked), off: off, r1shift: s.r1shift + 1 }, 'Day off. Its work moved to the next free study day.');
+}
+pull(d) {
+const s = this.state, nx = Object.keys(s.days).filter(x => x > d && x >= this.TODAY).sort()[0];
+if (!nx) return;
+const days = Object.assign({}, s.days);
+days[d] = (days[d] || []).concat(days[nx]); delete days[nx];
+this.commit({ days: days }, this.fmt(nx) + ' pulled forward.');
+}
+lock(d) {
+const s = this.state, locked = Object.assign({}, s.locked);
+if (locked[d]) delete locked[d]; else locked[d] = true;
+this.commit({ locked: locked }, locked[d] ? 'Date kept fixed when the plan adjusts.' : 'Date unlocked.');
+}
+applyMove() {
+const s = this.state, miss = this.missed(), days = Object.assign({}, s.days), tomorrow = this.add(this.TODAY, 1);
+const later = Object.keys(days).filter(x => x >= tomorrow && !s.locked[x]).sort();
+const units = miss.map(x => days[x]).concat(later.map(x => days[x]));
+miss.concat(later).forEach(x => { delete days[x]; });
+this.commit({ days: this.place(days, units, tomorrow, s.off, s.locked), cu: false, r1shift: s.r1shift + miss.length }, miss.length + ' missed days moved forward.');
+}
+spreadPlan(n) {
+const s = this.state, miss = this.missed(), days = Object.assign({}, s.days), extra = [];
+miss.forEach(x => { days[x].forEach(i => extra.push(i)); delete days[x]; });
+const targets = []; let d = this.add(this.TODAY, 1);
+for (let g = 0; targets.length < n && g < 90; g++) { if (this.free(d, s.off, s.locked) && days[d]) targets.push(d); d = this.add(d, 1); }
+// Each extra task is split across the target days; in this sample whole tasks go on the lightest days.
+extra.forEach((i, j) => { const t = targets[Math.floor(j * n / extra.length)]; days[t] = days[t].concat([i]); });
+return { days: days, targets: targets, extraMin: extra.reduce((a, i) => a + this.left(i), 0) };
+}
+applySpread() {
+const n = [3, 5, 7][this.state.spread], r = this.spreadPlan(n);
+this.commit({ days: r.days, cu: false }, 'Missed work spread over the next ' + n + ' study days.');
+}
+addBlock() {
+const s = this.state, list = (s.blocks[s.sel] || []).slice(), last = list[list.length - 1];
+const start = last ? last.e : '18:00', h = Math.min(23, parseInt(start, 10) + 1);
+const u = s.days[s.sel] || [];
+list.push({ id: this.bid++, s: start, e: (h < 10 ? '0' : '') + h + start.slice(2), t: u.length ? this.T[u[0]].title : 'Study', k: 'Study' });
+this.setState({ blocks: Object.assign({}, s.blocks, { [s.sel]: list }) });
+}
+setBlock(id, key, val) {
+const s = this.state, list = (s.blocks[s.sel] || []).map(b => b.id === id ? Object.assign({}, b, { [key]: val }) : b);
+this.setState({ blocks: Object.assign({}, s.blocks, { [s.sel]: list }) });
+}
+removeBlock(id) {
+const s = this.state;
+this.setState({ blocks: Object.assign({}, s.blocks, { [s.sel]: (s.blocks[s.sel] || []).filter(b => b.id !== id) }) });
+}
+tickPart(i, k) {
+const s = this.state, tk = Object.assign({}, s.ticks[i] || {});
+tk[k] = !tk[k];
+const ticks = Object.assign({}, s.ticks, { [i]: tk });
+this.setState({ ticks: ticks });
+if (this.isDone(i, ticks)) this.say('Task done. Your progress is saved.');
+}
+tickTask(i) {
+const s = this.state, on = !this.isDone(i);
+this.setState({ ticks: Object.assign({}, s.ticks, { [i]: on ? this.full(i) : {} }) });
+this.say(on ? 'Task done. Your progress is saved.' : 'Marked not done.');
+}
+grabDown(e) { if (e.target.closest && e.target.closest('button,input,select')) return; e.currentTarget.setPointerCapture(e.pointerId); this.g = { y0: e.clientY, h: [{ y: e.clientY, t: e.timeStamp }] }; this.setState({ drag: true, dy: 0 }); }
+grabMove(e) {
+if (!this.g) return;
+let d = e.clientY - this.g.y0;
+if (d < 0) d = -(-d * 800 * .55) / (800 + .55 * -d);
+this.g.h.push({ y: e.clientY, t: e.timeStamp }); if (this.g.h.length > 5) this.g.h.shift();
+this.setState({ dy: d });
+}
+grabUp() {
+if (!this.g) return;
+const h = this.g.h, a = h[0], b = h[h.length - 1], v = b.t > a.t ? (b.y - a.y) / (b.t - a.t) * 1000 : 0;
+this.g = null;
+const projected = this.state.dy + v / 1000 * .998 / (1 - .998);
+this.setState(projected > 220 ? { day: false, cu: false, drag: false, dy: 0 } : { drag: false, dy: 0 });
+}
+renderVals() {
+const st = this.state, TODAY = this.TODAY, narrow = this.narrow();
+// Shell: sidebar and top bar, unchanged from the approved sample.
+const sectionData = [
+['STUDY', [['Home', 'M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4v-5H9v5H5a1 1 0 0 1-1-1z'], ['Calendar', 'M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1zM4 10h16M8 4v4M16 4v4'], ['Flashcards', 'M8 4h10a1 1 0 0 1 1 1v11M5 8h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z'], ['Questions', 'M9.6 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.2 1-1.2 1.8M12 17h.01M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z']]],
+['BOOKS', [['FA Book', 'M12 6.5C10.5 5.3 8.3 4.5 5 4.5a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1c3.3 0 5.5.8 7 2 1.5-1.2 3.7-2 7-2a1 1 0 0 0 1-1v-12a1 1 0 0 0-1-1c-3.3 0-5.5.8-7 2zM12 6.5v14'], ['Bookshelf', 'M4 20h16M6 20V5h3v15M9 20V7h3v13M14.5 7.6l2.9-.8 3.1 12.4-2.9.8z']]],
+['PEOPLE', [['Team', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.8c1.8.7 3 2.6 3 5.2']]]
+];
+const active = 1, HEAD = 28, ITEM = 48, GAP = 4, SEC_GAP = 10;
+let y = 0, idx = 0, activeY = 0;
+const sections = sectionData.map((sec, si) => {
+if (si > 0) y += SEC_GAP;
+y += HEAD + GAP;
+const items = sec[1].map((n, ii) => {
+const i = idx++, offset = y;
+y += ITEM + (ii < sec[1].length - 1 ? GAP : 0);
+if (i === active) activeY = offset;
+return { label: n[0], d: n[1], current: i === active ? 'page' : 'false', color: i === active ? '#10151b' : '#c3cad2',
+pick: () => { if (i === active) { if (this.narrow()) this.setState({ open: false }); } else this.say(n[0] + ' is not part of this draft'); } };
+});
+return { title: sec[0], items: items, gapTop: si > 0 ? SEC_GAP + 'px' : '0px', lineOpacity: (!st.open && si > 0) ? 1 : 0 };
+});
+const mm = Math.floor(st.left / 60), ss = st.left % 60;
+
+// Day helpers
+const units = d => st.days[d] || [];
+const dayLeft = d => units(d).reduce((a, i) => a + this.left(i), 0);
+const miss = this.missed();
+const stateLabel = { done: 'Done', missed: 'Missed', planned: '', off: 'Day off', empty: '' };
+const taskCount = d => { const n = units(d).length; return n === 1 ? '1 task' : n + ' tasks'; };
+const rowTitle = d => units(d).map(i => this.T[i].title).join(', ');
+
+// Month grid, Monday first
+const first = st.month.slice(0, 8) + '01', gStart = this.add(first, -((this.dow(first) + 6) % 7));
+const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const mi = parseInt(st.month.slice(5, 7), 10) - 1, yr = st.month.slice(0, 4);
+const cells = [];
+for (let n = 0; n < 42; n++) {
+const d = this.add(gStart, n), s = this.state_(d), sel = d === st.sel, out = d.slice(5, 7) !== st.month.slice(5, 7);
+if (n === 35 && out) break;
+const cnt = units(d).length, target = st.moving && d !== st.moving && d >= this.START;
+let bg = 'transparent';
+if (sel) bg = '#192027'; else if (s === 'missed') bg = '#fbe9d7'; else if (s === 'off') bg = 'repeating-linear-gradient(135deg, #e3e7e9 0 2px, transparent 2px 7px)';
+const dots = s === 'planned' || s === 'missed' ? Array.from({ length: Math.min(cnt, 3) }, () => s === 'missed' ? { bg: 'transparent', bd: '#c2610c' } : { bg: sel ? '#ffffff' : '#192027', bd: sel ? '#ffffff' : '#192027' }) : [];
+cells.push({ num: parseInt(d.slice(8), 10), pick: () => this.pickDay(d), pressed: sel ? 'true' : 'false', current: d === TODAY ? 'date' : 'false',
+aria: this.fmt(d, true) + (d === TODAY ? ', today' : '') + (s === 'planned' ? ', ' + taskCount(d) : stateLabel[s] ? ', ' + stateLabel[s] : '') + (st.locked[d] ? ', fixed date' : ''),
+bg: bg, fg: sel ? '#ffffff' : out ? '#6b747d' : '#192027', weight: d === TODAY || sel ? 700 : 500,
+ring: d === TODAY ? (sel ? '#ffffff' : '#314d62') : 'transparent',
+bd: target ? '#314d62' : 'transparent', bdStyle: target ? 'dashed' : 'solid',
+isDone: s === 'done', mark: sel ? '#ffffff' : '#314d62', markFg: sel ? '#192027' : '#ffffff', dots: dots,
+lbl: s === 'planned' ? taskCount(d) : stateLabel[s] === 'Day off' ? 'Off' : stateLabel[s], lblFg: sel ? '#ffffff' : s === 'missed' ? '#9a4a06' : '#555e68',
+locked: !!st.locked[d] });
+}
+
+// Week list
+const wStart = this.add(st.sel, -((this.dow(st.sel) + 6) % 7));
+const week = Array.from({ length: 7 }, (_, n) => {
+const d = this.add(wStart, n), s = this.state_(d), sel = d === st.sel, target = st.moving && d !== st.moving;
+const left = dayLeft(d);
+return { wd: this.fmt(d).slice(0, 3), num: parseInt(d.slice(8), 10), pick: () => this.pickDay(d), pressed: sel ? 'true' : 'false',
+title: units(d).length ? rowTitle(d) : s === 'off' ? 'Day off' : 'Nothing planned',
+sub: s === 'done' ? 'Done' : s === 'missed' ? 'Missed, ' + this.mins(left) + ' left' : s === 'planned' ? this.mins(left) + (d === TODAY ? ' left today' : '') : s === 'off' ? 'Rest' : ' ',
+subFg: sel ? '#c6d9e7' : s === 'missed' ? '#9a4a06' : '#555e68',
+bg: sel ? '#192027' : s === 'missed' ? '#fbe9d7' : target ? '#e2ebf2' : narrow ? '#ffffff' : 'transparent', fg: sel ? '#ffffff' : '#192027',
+ring: d === TODAY ? (sel ? '#ffffff' : '#314d62') : 'transparent', locked: !!st.locked[d],
+aria: this.fmt(d, true) + ', ' + (units(d).length ? rowTitle(d) : s === 'off' ? 'day off' : 'nothing planned') };
+});
+
+const isMonth = st.view === 'month';
+const firstM = '2026-11', lastM = '2027-02';
+const periodTitle = isMonth ? M[mi] + ' ' + yr : this.fmt(wStart) + ' to ' + this.fmt(this.add(wStart, 6));
+const canPrev = isMonth ? st.month.slice(0, 7) > firstM : wStart > this.START;
+const canNext = isMonth ? st.month.slice(0, 7) < lastM : wStart < '2027-02-22';
+const shift = dir => {
+if (isMonth) { const x = new Date(st.month + 'T12:00:00Z'); x.setUTCMonth(x.getUTCMonth() + dir); this.setState({ month: x.toISOString().slice(0, 10) }); }
+else { const d = this.add(st.sel, dir * 7); this.setState({ sel: d, month: d.slice(0, 8) + '01' }); }
+};
+
+// Selected day (side pane on wide screens, a sheet on tall ones)
+const sd = st.sel, ss2 = this.state_(sd), su = units(sd), isToday = sd === TODAY, sLeft = dayLeft(sd);
+const chip = { done: ['Done', '#e2ebf2', '#314d62'], missed: ['Missed', '#fbe9d7', '#9a4a06'], off: ['Day off', '#eef1f2', '#39434c'], planned: isToday ? ['Today\u2019s assignment', '#c6d9e7', '#192027'] : ['Planned', '#eef1f2', '#39434c'] }[ss2];
+const firstOpen = su.find(i => !this.isDone(i));
+const hasLater = Object.keys(st.days).some(x => x > sd && x >= TODAY);
+let primary = null;
+if (isToday && firstOpen !== undefined) primary = ['Continue: ' + this.T[firstOpen].title, () => this.say('Opens ' + this.T[firstOpen].title + ' in the Library')];
+else if (ss2 === 'missed' && miss.length) primary = ['Catch up on missed days', () => this.setState({ cu: true, day: false, menu: null })];
+else if (!su.length && sd >= TODAY && hasLater) primary = ['Pull next study day here', () => this.pull(sd)];
+const pRows = su.map((i, n) => {
+const t = this.T[i], done = this.isDone(i), tk = st.ticks[i] || {}, P = this.parts(i), got = P.filter(p => tk[p.k]).length;
+const started = got > 0 && !done, lockTick = !isToday;
+const pill = done ? ['Done', '#e2ebf2', '#314d62'] : ss2 === 'missed' ? ['Missed', '#fbe9d7', '#9a4a06'] : started ? ['Started', '#c6d9e7', '#192027'] : isToday ? ['To do', '#eef1f2', '#192027'] : ['Planned', '#eef1f2', '#39434c'];
+return { title: t.title, sub: this.SYS[t.sys] + ', task ' + t.n + ', ' + got + ' of ' + P.length + ' parts done',
+pill: pill[0], pillBg: pill[1], pillFg: pill[2], time: done ? this.mins(this.total(i)) : this.mins(this.left(i)) + ' left',
+share: Math.round(got / P.length * 100) + '%', line: n ? '1px solid #e9ecee' : '0',
+tick: () => this.tickTask(i), pressed: done ? 'true' : 'false', lock: lockTick, tickOp: lockTick && !done ? 0.45 : 1,
+tickAria: done ? 'Mark ' + t.title + ' not done' : 'Mark ' + t.title + ' done',
+ckBg: done ? '#192027' : '#ffffff', ckBd: done ? '#192027' : '#9aa3ab', ckOp: done ? 1 : 0,
+open: st.openTask === i, expanded: st.openTask === i ? 'true' : 'false', rot: st.openTask === i ? 'rotate(90deg)' : 'none',
+expand: () => this.setState({ openTask: this.state.openTask === i ? null : i }),
+openLib: () => this.say('Opens ' + t.title + ' in the Library'),
+parts: P.map(p => { const on = !!tk[p.k]; return { icon: p.icon, kind: p.kind, detail: p.detail, time: this.mins(p.min), pressed: on ? 'true' : 'false',
+aria: (on ? 'Untick ' : 'Tick ') + p.kind + ', ' + p.detail, lock: lockTick, op: lockTick && !on ? 0.45 : 1,
+ckBg: on ? '#314d62' : '#ffffff', ckBd: on ? '#314d62' : '#9aa3ab', ckOp: on ? 1 : 0, tick: () => this.tickPart(i, p.k) }; }) };
+});
+const act = (label, icon, pick, on) => ({ label: label, icon: icon, pick: pick, pressed: on ? 'true' : 'false', bg: on ? '#192027' : '#ffffff', fg: on ? '#ffffff' : '#192027', bd: on ? '#192027' : '#d5dadd' });
+const pActions = [];
+if (su.length) pActions.push(act('Move to another date', 'M4 12h14M14 7l5 5-5 5', () => this.setState({ moving: sd, day: false, openTask: null })));
+if (su.length && sd >= TODAY) pActions.push(act('Take this day off', 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z', () => this.dayOff(sd)));
+if (su.length && sd >= TODAY && hasLater) pActions.push(act('Pull next study day here', 'M12 20V6M6 12l6-6 6 6', () => this.pull(sd)));
+if (su.length || sd >= TODAY) pActions.push(act(st.locked[sd] ? 'Fixed date' : 'Keep this date fixed', 'M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z', () => this.lock(sd), !!st.locked[sd]));
+const dw = this.dow(sd), rotation = st.gcal && st.gshow && dw >= 0 && dw <= 4 && sd >= '2026-11-29';
+const blocks = (st.blocks[sd] || []).map(b => ({ s: b.s, e: b.e, k: b.k, t: b.t, setS: e => this.setBlock(b.id, 's', e.target.value), setE: e => this.setBlock(b.id, 'e', e.target.value), setK: e => this.setBlock(b.id, 'k', e.target.value), remove: () => this.removeBlock(b.id) }));
+
+// Sheets
+const sheetT = (on, drag) => drag ? 'none' : on ? 'transform .5s cubic-bezier(.32,.72,0,1), visibility 0s' : 'transform .42s cubic-bezier(.32,.72,0,1), visibility 0s linear .42s';
+const dayOn = narrow && st.day;
+
+// Exam countdown and reads (made-up dates)
+const R = [['1st read', '2026-11-22', this.add('2027-06-03', st.r1shift), '#314d62'], ['2nd read', this.add('2027-06-04', st.r1shift), '2027-07-29', '#7d97ab'], ['Final review', '2027-07-30', '2027-08-19', '#c6d9e7']];
+const EXAM = '2027-08-20', span = this.diff(R[0][1], EXAM);
+const segs = R.map(r => { const len = this.diff(r[1], r[2]) + 1, el = Math.max(0, Math.min(len, this.diff(r[1], TODAY))); return { name: r[0] === 'Final review' ? 'Final' : r[0], to: r[0] === '1st read' ? 'to ' + this.fmt(r[2]).slice(4) : '', flex: Math.max(len, 50), bg: '#e1e5e6', fill: Math.round(el / len * 100) + '%' }; });
+const doneN = this.T.filter(t => this.isDone(t.i)).length;
+const behind = miss.length;
+const sPrev = [3, 5, 7][st.spread], sp = behind ? this.spreadPlan(sPrev) : null;
+const busiest = sp ? Math.max.apply(null, sp.targets.map(d => sp.days[d].reduce((a, i) => a + this.left(i), 0))) : 0;
+const menuItems = st.menu === 'sync' ? (st.gcal ? [
+{ label: 'Export to calendar app', hint: 'An .ics file for Apple or Outlook calendars', pick: () => { this.setState({ menu: null }); this.say('Downloads step1tasks-plan.ics'); } },
+{ label: 'Sync Google Calendar now', hint: 'Sends your study days and time blocks', pick: () => { this.setState({ menu: null }); this.say('Google Calendar is up to date'); } },
+{ label: 'Show Google events', hint: 'Your rotation and other events beside each day', isCheck: true, ckBg: st.gshow ? '#192027' : '#ffffff', ckBd: st.gshow ? '#192027' : '#9aa3ab', ckOp: st.gshow ? 1 : 0, pick: () => this.setState({ gshow: !this.state.gshow }) },
+{ label: 'Disconnect Google', hint: 'Your plan stays here', pick: () => { this.setState({ menu: null, gcal: false }); this.say('Google Calendar disconnected'); } }
+] : [
+{ label: 'Export to calendar app', hint: 'An .ics file for Apple or Outlook calendars', pick: () => { this.setState({ menu: null }); this.say('Downloads step1tasks-plan.ics'); } },
+{ label: 'Connect Google Calendar', hint: 'Keep study days in sync and see your rotation here', pick: () => { this.setState({ menu: null, gcal: true }); this.say('Google Calendar connected. Weekdays now show your rotation.'); } }
+]) : [
+{ label: st.planPaused ? 'Resume plan' : 'Pause plan', hint: st.planPaused ? 'Pick up where you left off' : 'Take a break; your progress is kept', pick: () => { this.setState({ menu: null, planPaused: !this.state.planPaused }); this.say(this.state.planPaused ? 'Plan resumed' : 'Plan paused'); } },
+{ label: 'Mark complete', hint: 'You finished it; progress and calendar stay', pick: () => { this.setState({ menu: null }); this.say('Asks you to confirm first (not in this draft)'); } },
+{ label: 'Archive', hint: 'Put it away; progress and calendar stay', pick: () => { this.setState({ menu: null }); this.say('Asks you to confirm first (not in this draft)'); } }
+];
+const todayFirst = units(TODAY).find(i => !this.isDone(i));
+const tT = todayFirst !== undefined ? this.T[todayFirst] : null;
+
+return {
+slotClass: st.open ? 'wide' : '', railClass: st.open ? 'open' : 'closed', railW: st.open ? '232px' : '76px', railExpanded: st.open ? 'true' : 'false',
+labelOpacity: st.open ? 1 : 0, open: st.open, hiY: 'translateY(' + activeY + 'px)',
+toggleRail: () => this.setState({ open: !this.state.open }), closeRail: () => this.setState({ open: false }),
+pickSettings: () => this.say('Settings is not part of this draft'), sections: sections, pageTitle: 'Calendar',
+timeText: (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss, running: st.running, paused: !st.running,
+timerLabel: st.running ? 'Pause focus timer' : 'Start focus timer', toggleTimer: () => this.toggleTimer(),
+
+noPlan: !st.plan, hasPlan: st.plan, buildPlan: () => this.say('Opens the plan builder'),
+goPlan: () => this.say('Plan opens the plan editor. Not part of this draft.'),
+openSync: () => this.setState({ menu: st.menu === 'sync' ? null : 'sync' }), openMore: () => this.setState({ menu: st.menu === 'more' ? null : 'more' }),
+syncExpanded: st.menu === 'sync' ? 'true' : 'false', moreExpanded: st.menu === 'more' ? 'true' : 'false', syncLabel: st.gcal ? 'Synced' : 'Sync',
+menuOpen: !!st.menu, menuTitle: st.menu === 'sync' ? 'Sync' : 'Plan options', menuItems: menuItems, closeMenu: () => this.setState({ menu: null }),
+planPaused: st.planPaused, resume: () => { this.setState({ planPaused: false }); this.say('Plan resumed'); },
+
+todayKicker: tT ? 'Today\u2019s assignment' : 'Today', todayTitle: tT ? tT.title : units(TODAY).length ? 'Done for today' : 'Nothing planned today',
+todayLine: tT ? this.SYS[tT.sys] + ', task ' + tT.n + ', ' + this.mins(dayLeft(TODAY)) + ' left' : 'Anything more today is optional.',
+openToday: () => this.setState({ sel: TODAY, month: TODAY.slice(0, 8) + '01', day: true, openTask: null }),
+
+daysLeft: this.diff(TODAY, EXAM) + ' days', examDate: 'Fri 20 Aug 2027', segs: segs, todayPct: (this.diff(R[0][1], TODAY) / (this.diff(R[0][1], R[0][2]) + 1) * segs[0].flex / segs.reduce((a, g) => a + g.flex, 0) * 100).toFixed(1) + '%',
+statusText: behind ? behind + (behind === 1 ? ' study day behind' : ' study days behind') : 'On track',
+statusBg: behind ? '#fbe9d7' : '#e2ebf2', statusFg: behind ? '#9a4a06' : '#314d62',
+doneText: doneN + ' of 197 tasks done',
+stripAria: 'Exam in ' + this.diff(TODAY, EXAM) + ' days. ' + (behind ? behind + ' study days behind. ' : 'On track. ') + 'Show your reads',
+toggleReads: () => this.setState({ readsOpen: !this.state.readsOpen }), readsOpen: st.readsOpen, readsExpanded: st.readsOpen ? 'true' : 'false',
+readsToggle: st.readsOpen ? 'Hide your reads' : 'Your reads', readsRot: st.readsOpen ? 'rotate(180deg)' : 'none',
+reads: [
+{ name: '1st read', dot: R[0][3], dates: '22 Nov 2026 to ' + this.fmt(R[0][2]).slice(4) + ' 2027', facts: '163 study days, about 1.2 tasks a day, 2 full mock exams' },
+{ name: '2nd read', dot: R[1][3], dates: this.fmt(R[1][1]).slice(4) + ' to 29 Jul 2027', facts: '48 study days, about 4 tasks a day, 1 full mock exam' },
+{ name: 'Final review', dot: R[2][3], dates: '30 Jul to 19 Aug 2027', facts: '3 weeks: NBME forms, Free 120, redo your mistakes' }
+],
+
+moving: !!st.moving, movingText: st.moving ? 'Tap a new date for ' + this.fmt(st.moving) : '', cancelMove: () => this.setState({ moving: null }),
+showCatch: behind > 0 && !st.moving,
+catchTitle: behind === 1 ? '1 missed study day' : behind + ' missed study days',
+catchLine: miss.map(d => this.fmt(d)).join(' and ') + ', ' + this.mins(miss.reduce((a, d) => a + dayLeft(d), 0)) + ' of work',
+openCatch: () => this.setState({ cu: true, menu: null }),
+
+views: ['Month', 'Week'].map((l, i) => ({ label: l, pressed: (i === 0) === isMonth ? 'true' : 'false', fg: (i === 0) === isMonth ? '#192027' : '#555e68', pick: () => this.setState({ view: i ? 'week' : 'month' }) })),
+viewX: isMonth ? 'translateX(0)' : 'translateX(100%)',
+periodTitle: periodTitle, isMonth: isMonth, isWeek: !isMonth,
+prev: () => shift(-1), next: () => shift(1), prevOff: !canPrev, nextOff: !canNext, prevOp: canPrev ? 1 : 0.3, nextOp: canNext ? 1 : 0.3,
+prevLabel: isMonth ? 'Previous month' : 'Previous week', nextLabel: isMonth ? 'Next month' : 'Next week',
+goToday: () => this.setState({ sel: TODAY, month: TODAY.slice(0, 8) + '01' }),
+todayOff: st.sel === TODAY && st.month.slice(0, 7) === TODAY.slice(0, 7), todayOp: st.sel === TODAY && st.month.slice(0, 7) === TODAY.slice(0, 7) ? 0.45 : 1,
+wdays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], cells: cells, week: week,
+
+paneRole: narrow ? 'dialog' : 'region', paneModal: narrow ? 'true' : 'false', paneAria: this.fmt(sd, true), paneHidden: narrow && !st.day ? 'true' : 'false',
+paneY: !narrow ? 'none' : dayOn ? 'translateY(' + st.dy + 'px)' : 'translateY(calc(100% + 40px))',
+paneVis: !narrow || dayOn ? 'visible' : 'hidden', paneTr: narrow ? sheetT(dayOn, st.drag) : 'none',
+closeDay: () => this.setState({ day: false, drag: false, dy: 0 }),
+pKicker: isToday ? 'Today' : this.fmt(sd, true).split(' ')[0], pHasChip: !!chip, pChip: chip ? chip[0] : '', pChipBg: chip ? chip[1] : '', pChipFg: chip ? chip[2] : '',
+pLocked: !!st.locked[sd], pTitle: this.fmt(sd, true).split(' ').slice(1).join(' '),
+pLine: su.length ? '1st read, ' + taskCount(sd) + (ss2 === 'done' ? ', all done' : ', ' + this.mins(sLeft) + ' left') : ss2 === 'off' ? 'Rest day' : sd < this.START ? 'Before your plan starts' : 'No tasks on this day',
+pHasPrimary: !!primary, pPrimaryLabel: primary ? primary[0] : '', pPrimary: primary ? primary[1] : null,
+pHasRows: su.length > 0, pRows: pRows, pNote: su.length > 0 && !isToday && ss2 !== 'done', pNoteText: ss2 === 'missed' ? 'You can tick tasks off on the day they are planned. Catch up moves them to a new day.' : 'You can tick tasks off on the day they are planned.',
+pEmpty: !su.length, pEmptyText: ss2 === 'off' ? 'A day off. Nothing planned.' : 'Nothing planned for this day.',
+pHasActions: pActions.length > 0, pActions: pActions,
+pShowEvents: rotation, pEvents: [{ time: '07:30 to 14:00', title: 'Internal medicine rotation' }],
+addBlock: () => this.addBlock(), pBlocks: blocks, pNoBlocks: blocks.length === 0,
+
+cuHidden: st.cu ? 'false' : 'true', cuVis: st.cu ? 'visible' : 'hidden', cuTr: sheetT(st.cu, st.drag),
+cuY: st.cu ? 'translateY(' + st.dy + 'px)' : 'translateY(calc(100% + 40px))',
+cuMoveText: 'Each missed day keeps its work and goes to the next free study day. Everything after moves along, so your 1st read ends ' + behind + ' study days later, on ' + this.fmt(this.add(R[0][2], behind)).slice(4) + '.',
+spreads: ['3 days', '5 days', '7 days'].map((l, i) => ({ label: l, pressed: st.spread === i ? 'true' : 'false', fg: st.spread === i ? '#192027' : '#555e68', pick: () => this.setState({ spread: i }) })),
+spreadX: 'translateX(' + (st.spread * 100) + '%)',
+spreadFacts: sp ? [{ k: 'Extra a day', v: '+' + this.mins(sp.extraMin / sPrev) }, { k: 'Busiest day', v: this.mins(busiest) }, { k: '1st read ends', v: this.fmt(R[0][2]).slice(4) }] : [],
+spreadCta: 'Spread over ' + sPrev + ' study days', applyMove: () => this.applyMove(), applySpread: () => this.applySpread(),
+lighter: () => { this.setState({ cu: false }); this.say('Opens a lighter plan in Plan (not in this draft)'); },
+
+scrimOp: st.cu || dayOn ? 1 : 0, scrimPe: st.cu || dayOn ? 'auto' : 'none',
+closeAll: () => this.setState({ cu: false, day: false, drag: false, dy: 0 }),
+grabDown: e => this.grabDown(e), grabMove: e => this.grabMove(e), grabUp: e => this.grabUp(e),
+
+toastText: st.toast, toastOp: st.toastOn ? 1 : 0, toastY: st.toastOn ? 'translateY(0)' : 'translateY(16px)',
+toastPe: st.toastOn && st.undo ? 'auto' : 'none', canUndo: !!st.undo,
+doUndo: () => { const u = this.state.undo; clearTimeout(this.tt); this.setState(Object.assign({}, u, { undo: null, toastOn: false })); setTimeout(() => this.say('Change undone.'), 60); }
+};
+}
+}
+</script>
+</body>
+</html>
