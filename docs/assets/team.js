@@ -511,7 +511,7 @@
         var ctl = r === 'leader' ? '<label class="v-lab-in"><span class="sr">Role of ' + esc(m.name) + '</span><select data-team-role="' + esc(m.id) + '">' + ROLES.map(function (x) { return '<option value="' + x + '"' + (m.role === x ? ' selected' : '') + '>' + ROLE_NAME[x] + '</option>'; }).join('') + '</select></label><button type="button" class="v-pill v-tiny" data-team-invite="' + esc(m.id) + '">Invite code</button>' + (m.id !== me ? '<button type="button" class="v-pill v-tiny" data-team-rm="' + esc(m.id) + '">Remove</button>' : '') : roleChip(m.role);
         return '<div class="v-tile v-row v-wrap"><span class="v-row v-start"><span class="v-avatar v-s28' + avCls(i) + '">' + esc(ini(m.name)) + '</span><b class="v-m0">' + esc(m.name) + '</b></span><span class="v-row v-wrap v-tight">' + ctl + '</span></div>';
       }).join('');
-      var add = r === 'leader' ? '<form class="v-form1" data-team-member-form id="team-invite"><h2 class="v-mt">Add someone</h2><label>Name<input type="text" name="name" maxlength="80" autocomplete="off" placeholder="Full name"></label><label>Role<select name="role"><option value="member">Member</option><option value="supervisor">Supervisor</option><option value="leader">Leader</option></select></label><label>Title (optional)<input type="text" name="title" maxlength="80" placeholder="For example: Consultant cardiologist, or 5th-year student"></label><button type="submit" class="v-primary">Add, then copy their invite code</button></form>' : '';
+      var add = r === 'leader' ? '<form class="v-form1" data-team-member-form><h2 class="v-mt">Add someone</h2><label>Name<input type="text" name="name" maxlength="80" autocomplete="off" placeholder="Full name"></label><label>Role<select name="role"><option value="member">Member</option><option value="supervisor">Supervisor</option><option value="leader">Leader</option></select></label><label>Title (optional)<input type="text" name="title" maxlength="80" placeholder="For example: Consultant cardiologist, or 5th-year student"></label><button type="submit" class="v-primary">Add, then copy their invite code</button></form>' : '';
       var invites = '<div class="v-card"><h2>Invites</h2><p>Until sign-in is on, each person joins with their own invite code.</p>' + rows + add + '</div>';
       return filt + '<div class="v-grid v-n3">' + cards + agree + '</div>' + empty + '<div class="v-split v-sp-team">' + talkCard + invites + '</div>' + rolesHelp(r);
       function sup(list) { return list.some(function (m) { return m.role === 'supervisor'; }); }
@@ -693,6 +693,14 @@
     });
     root.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('button');
+      if (b && b.hasAttribute('data-team-invite-open')) {
+        if (!team) { var st0 = $('[data-team-start]', root); st0.open = true; $('[data-team-create] [name="name"]', root).focus(); return; }
+        tab = 'people'; render();
+        var nm = $('[data-team-member-form] [name="name"]', root);
+        if (nm) nm.focus(); else say(root, 'Only a leader can add people. Ask your leader for an invite code.', true);
+        return;
+      }
+      if (b && !team && b.hasAttribute('data-team-code')) { say(root, 'Start or join a team first. Then this copies a code your teammates paste under Join a team.', true); return; }
       if (!b || !team) return;
       if (b.hasAttribute('data-team-tab')) { tab = b.getAttribute('data-team-tab'); render(); return; }
       if (b.hasAttribute('data-person-open')) { openPerson(b.getAttribute('data-person-open')); return; }
