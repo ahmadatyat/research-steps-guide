@@ -175,3 +175,16 @@ Frame → Project home → Steps (+ board, drawer) → Calendar (+ Timeline drag
 Library → Settings (+ AI connections) → Help → systematic review screens. One commit per page, screenshots
 1440×960, 1180×820, 390×844 in light and dark, v2 side by side, every difference listed. On a branch; a preview link
 for Ahmad before anything is merged.
+
+## G. Ahmad's answers (2026-12-19, in the Claude Code session)
+
+1. Four-stage route: **fold it into v2's phases.** v2's "Progress by phase" card and the Steps phase filter take over; the route lists go.
+3. Data: **build now with this browser's data.** Parts with no data (section D) stay empty until order 08.
+4. Board: **4 columns as v2** (To do, Doing, For review, Approved). Review and approval fill once supervisor accounts exist; until then Done means ticked.
+5. Reference pages: **v2 frame and v2 title row, content kept.**
+
+Not answered yet, so the proposals in this map are used until Ahmad says otherwise (each listed again in the report):
+2. Old step bar stays removed (its job: v2 Steps, drawer, Timeline).
+6. "+ New" shows only items that work: Add event, Invite a teammate, Log AI use, plus My next subtask. "New subtask" and "Upload or link a file" are left out until asked.
+7. Features marked ASK go to the proposed spots in section C.
+8. "Ponytail": unknown, no change.
