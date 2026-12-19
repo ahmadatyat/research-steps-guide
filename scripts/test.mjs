@@ -149,33 +149,43 @@ storage = {};
   ok(open('journey/sampling/').d.querySelector('[data-subs-legacy]').hidden, 'no earlier notes box when there are none');
 }
 
-// 3. The route recommends the next unticked task and keeps all applicable steps in order.
+// 3. Home (v2 project home) points to the next unticked subtask; the Steps screen filters and marks the step you are on.
 {
   storage = {};
   const fresh = open('').d;
-  ok(/journey\/team\/#sub-/.test(fresh.querySelector('[data-route-open]').getAttribute('href')), 'home opens the first team task');
-  const firstStudy = seedSub({ 'journey/team': 1 });
-  storage = { 'rs.sub': firstStudy };
-  const route = open('').d;
-  ok(/journey\/research-question\/#sub-/.test(route.querySelector('[data-route-open]').getAttribute('href')), 'home moves to the question when the team work is done');
-  ok(route.querySelectorAll('[data-route-stage]').length === 4, 'home shows four stages');
-  const question = open('journey/research-question/', '', route.querySelector('[data-route-open]').hash).d;
-  ok(question.querySelector(question.defaultView.location.hash + ' [data-sub-body]').open, 'open task reveals the requested subtask');
-  ok(question.querySelectorAll('[data-sub-body][open]').length === 1 && !question.querySelector('#learn').open, 'other task work and teaching stay closed');
+  const next = () => fresh.querySelector('[data-home-next-open]').getAttribute('href');
+  ok(/journey\/team\/#sub-/.test(next()), 'home opens the first team subtask');
+  ok(fresh.querySelectorAll('.v2-stats .stat').length === 4, 'home shows the four v2 stats');
+  storage = { 'rs.sub': seedSub({ 'journey/team': 1 }) };
+  const home = open('').d;
+  ok(/journey\/research-question\/#sub-/.test(home.querySelector('[data-home-next-open]').getAttribute('href')), 'home moves to the question when the team work is done');
+  ok(home.querySelector('[data-home-stat="done"]').textContent === '1 / 18', 'home counts done steps: ' + home.querySelector('[data-home-stat="done"]').textContent);
+  ok(home.querySelectorAll('[data-home-phase]').length === 5, 'home shows progress by phase');
+  const question = open('journey/research-question/', '', new URL(home.querySelector('[data-home-next-open]').href).hash).d;
+  ok(question.querySelector(question.defaultView.location.hash + ' [data-sub-body]').open, 'open subtask reveals the requested subtask');
+  ok(question.querySelectorAll('[data-sub-body][open]').length === 1, 'other subtask work stays closed');
+  const steps = open('journey/').d;
+  ok(steps.querySelector('.tile.black[data-key="journey/research-question"]'), 'the Steps screen marks the step you are on in black');
+  ok(steps.querySelectorAll('.v2-cards .tile[data-key]').length === 18, 'the Steps screen shows all 18 step cards');
+  steps.querySelector('[data-steps-phase="Share"]').click();
+  ok(steps.querySelectorAll('.v2-cards .tile[data-key]:not([hidden])').length === 1, 'the phase switch filters the cards');
+  steps.querySelector('[data-steps-clear]').click();
+  const q = steps.querySelector('[data-steps-q]'); q.value = 'ethics'; q.dispatchEvent(new steps.defaultView.Event('input'));
+  ok(steps.querySelectorAll('.v2-cards .tile[data-key]:not([hidden])').length >= 1 && steps.querySelectorAll('.v2-cards .tile[data-key]:not([hidden])').length < 18, 'search filters the cards');
+  q.value = 'zzzz'; q.dispatchEvent(new steps.defaultView.Event('input'));
+  ok(!steps.querySelector('[data-steps-empty]').hidden, 'no match shows the empty message');
   storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }) };
-  const study = open('journey/study-design/').d;
-  ok(/\/ethics\/$/.test(study.querySelector('[data-route-next]').href), 'next skips the steps the case report does not need');
-  const skipped = open('journey/sampling/').d;
-  ok(!skipped.querySelector('[data-route-skip]').hidden, 'a direct link to a skipped step shows a way back to the route');
+  ok(!open('journey/sampling/').d.querySelector('[data-route-skip]').hidden, 'a step the design skips says so');
   storage = {};
   open('systematic-review/question/').save();
-  const review = open('').d;
-  ok(/systematic-review\/question\/#sub-/.test(review.querySelector('[data-route-open]').getAttribute('href')), 'home remembers the review pathway');
+  ok(/systematic-review\/question\/#sub-/.test(open('').d.querySelector('[data-home-next-open]').getAttribute('href')), 'home remembers the review pathway');
   storage = { 'rs.sub': seedSub({ 'systematic-review/question': 1 }) };
-  ok(/systematic-review\/protocol\/#sub-/.test(open('').d.querySelector('[data-route-open]').getAttribute('href')), 'an imported review resumes even if the browser has no last visit');
+  ok(/systematic-review\/protocol\/#sub-/.test(open('').d.querySelector('[data-home-next-open]').getAttribute('href')), 'imported review work resumes without a last visit');
   const complete = Object.fromEntries(Object.keys(SUBS).filter((key) => key.startsWith('systematic-review/')).map((key) => [key, 1]));
   storage['rs.sub'] = seedSub(complete);
-  ok(/Route complete/.test(open('').d.querySelector('[data-route-heading]').textContent), 'completion uses the saved subtasks');
+  ok(/Every subtask is done/.test(open('').d.querySelector('[data-home-next]').textContent), 'completion uses the saved subtasks');
+  storage = { 'rs.sub': seedSub({ 'journey/team': 0.5 }) };
+  ok(open('about/').d.querySelector('[data-steps-cnt]').textContent === '1', 'the Steps item counts steps in progress');
   storage = {};
 }
 
@@ -335,9 +345,10 @@ let exampleCount = 0, subtaskCount = 0;
       if (li.querySelector('.do-ex')) exampleCount++;
     });
     ok(d.querySelector('.subs-out strong')?.textContent.trim().length > 3, `${p}: no named output`);
-    const first = d.querySelector('article > section, article > details');
-    ok(first.id === 'subtasks', `${p}: the subtask list is not the first block`);
-    const openNow = [...d.querySelectorAll('article > section, article > details[open]')].length;
+    const first = d.querySelector('.v2-main > section, .v2-main > details');
+    ok(first && first.id === 'subtasks', `${p}: the subtask list is not the first block`);
+    ok(d.querySelector('.v2-aside #ai') && d.querySelector('.v2-main #learn #why'), `${p}: Use your AI sits beside the board, teaching sits in Learn this step`);
+    const openNow = [...d.querySelectorAll('.v2-main > section, .v2-main > details[open]')].length;
     ok(openNow <= 6, `${p}: ${openNow} sections open by default`);
     for (const id of ['why', 'mistakes', 'more-detail', 'references']) ok(d.getElementById(id) && d.getElementById(id).tagName === 'DETAILS' && !d.getElementById(id).open, `${p}: #${id} should be a closed fold`);
     ok(d.querySelector('#more-detail .decide li') && d.querySelector('#more-detail .item-chip'), `${p}: the more detail fold needs decisions and reporting items`);
@@ -541,9 +552,9 @@ let exampleCount = 0, subtaskCount = 0;
   // what a step page holds
   {
     const b = open('journey/sampling/').d;
-    const order = [...b.querySelectorAll('article > section, article > details')].map((e) => e.id);
+    const order = [...b.querySelectorAll('.v2-main > section, .v2-main > details')].map((e) => e.id);
     ok(order[0] === 'subtasks' && b.querySelector('#step-tools #tool') && b.querySelector('#step-ai #ai'), 'the task list comes first with tools and AI grouped separately');
-    ok(b.querySelector('#learn #mistakes') && b.querySelector('#learn #more-detail') && !b.querySelector('#learn').open, 'teaching lives in the closed Learn this step card');
+    ok(b.querySelector('#learn #mistakes') && b.querySelector('#learn #more-detail') && [...b.querySelectorAll('#learn > details')].every((x) => !x.open), 'teaching lives in closed folds in the Learn this step card');
     ok(b.querySelectorAll('#more-detail .decide li').length === 3 && /STROBE 10/.test(b.querySelector('#more-detail .items').textContent) && /CONSORT 2025 16a/.test(b.querySelector('#more-detail .items').textContent), 'more detail lists decisions and reporting items (STROBE 10, CONSORT 2025 16a): ' + b.querySelector('#more-detail .items').textContent);
     ok(['why', 'insights', 'tips', 'mistakes', 'by-design', 'references', 'example', 'more-detail'].every((id) => !b.getElementById(id) || (b.getElementById(id).matches('details') && !b.getElementById(id).open)), 'every explanation is a closed fold');
     ok(b.querySelector('.tool-guide'), 'the three-step tool guide is shown');
@@ -639,7 +650,7 @@ let exampleCount = 0, subtaskCount = 0;
     }
     // links from home and the examples hub
     const home = open('').d;
-    ok(home.querySelectorAll('a.ex-card[href*="examples/"]').length === 2, 'home links to both walkthroughs');
+    ok(home.querySelectorAll('.v2-home a[href*="examples/"]').length === 2, 'home links to both walkthroughs');
     console.log('Worked examples checked: 2 walkthroughs, 27 steps, tool numbers match the tools.');
   }
 }
@@ -757,11 +768,10 @@ let exampleCount = 0, subtaskCount = 0;
   // Phases on the journey, reading time on steps
   {
     const j = open('journey/').d;
-    const stages = [...j.querySelectorAll('details[data-route-stage]')];
-    ok(stages.length === 4 && j.querySelectorAll('[data-route-stage] .tile').length === 18, 'journey groups the same 18 steps under four stages');
-    ok(stages.every((stage) => !stage.open), 'the stage lists are collapsed at first load');
+    const cards = [...j.querySelectorAll('.v2-cards .tile[data-phase]')];
+    ok(cards.length === 18 && new Set(cards.map((c) => c.dataset.phase)).size === 5, 'journey cards carry the five phases');
     const st = open('journey/ethics/').d;
-    ok(/Plan the study/.test(st.querySelector('.eyebrow').textContent), 'an ethics step shows the plan stage');
+    ok(/Plan and get approval/.test(st.querySelector('.v2-sub').textContent), 'an ethics step shows its phase');
   }
   // Templates: page, step embeds, copy works
   {
