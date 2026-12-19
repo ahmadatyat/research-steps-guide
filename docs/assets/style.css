@@ -891,7 +891,7 @@ details.fold.qa:not([open]) > summary { margin-bottom: 0; }
 .fit-li .fit-new::before { content: "For this design: "; font-weight: 600; color: var(--ink-2); }
 .fit-li.k-skip .fit-t a, .fit-li.k-optional .fit-t a { color: var(--ink-3); }
 .fit-li.k-skip .n { border-style: dashed; color: var(--ink-3); }
-/* the step bar and the tiles */
+/* Study-design markers on the step cards. */
 .tile.fit-skip, .tile.fit-optional { opacity: .6; border-style: dashed; }
 .tile.fit-skip strong { text-decoration: line-through; }
 .fit-tag { display: block; margin-top: .2rem; font-size: var(--t-xs); font-weight: 600; color: var(--accent-strong); }
@@ -1035,7 +1035,7 @@ details.fold.qa:not([open]) > summary { margin-bottom: 0; }
 .sub-list { list-style: none; margin: var(--s3) 0; padding: 0; display: grid; gap: var(--s3); }
 .sub { background: var(--surface-2); border-radius: var(--r-md); padding: var(--s3) var(--s4); box-shadow: 0 3px 8px -6px rgba(0, 0, 0, .25); display: grid; gap: var(--s2); }
 .sub.is-done { background: color-mix(in srgb, var(--ok-bg) 55%, var(--surface-2)); }
-.sub-top { display: grid; grid-template-columns: auto auto 1fr; gap: var(--s3); align-items: start; }
+.sub-top { display: grid; grid-template-columns: auto 1fr; gap: var(--s3); align-items: start; }
 .sub-tick { display: grid; place-items: center; width: 28px; height: 28px; cursor: pointer; }
 .sub-tick input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .sub-n { font-family: var(--sans); font-weight: 700; font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); padding-top: 6px; }
@@ -1134,3 +1134,42 @@ button.chip:hover { transform: translateY(-2px); }
 .ref-v-notfound .ref-tag, .ref-v-mismatch .ref-tag, .ref-v-noid .ref-tag { background: var(--bad-bg); color: var(--bad); }
 .ref-v-title .ref-tag, .ref-v-error .ref-tag { background: var(--warn-bg); color: var(--warn-ink); }
 @media (max-width: 760px) { .ref-item { grid-template-columns: 1fr; } }
+
+/* The research route uses the v2 next-task card, status tints and tracks. */
+.route-page, .route-step { max-width: 940px; margin-inline: auto; }
+.route-head { padding-bottom: var(--s4); }
+.route-head .lede { margin-bottom: 0; }
+.route-step-meta { display: flex; gap: var(--s3); flex-wrap: wrap; align-items: baseline; margin-bottom: var(--s2); }
+.route-next { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); }
+.route-next h2 { color: var(--ink-3); font-size: var(--t-sm); margin: 0 0 var(--s2); }
+.route-next strong { display: block; font-size: var(--t-xl); line-height: 1.2; }
+.route-next p { margin: var(--s2) 0 0; color: var(--ink-3); font-size: var(--t-sm); }
+.route-next .pill { flex: none; justify-content: center; }
+.route-next .pill svg { width: 16px; height: 16px; }
+.route-map { display: grid; gap: var(--s2); margin: var(--s5) 0; }
+.route-map h2 { margin: 0 0 var(--s2); font-size: var(--t-xl); }
+.route-map-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.route-stage, .route-stage > summary { display: grid; gap: var(--s2); min-width: 0; }
+.route-stage { margin: 0; padding: var(--s3) var(--s4); }
+.route-stage > summary { cursor: pointer; list-style: none; position: relative; padding-inline-end: 26px; }
+.route-stage > summary::-webkit-details-marker { display: none; }
+.route-stage > summary::after { content: ""; position: absolute; width: 7px; height: 7px; inset: 7px 3px auto auto; border: solid var(--ink-3); border-width: 0 2px 2px 0; rotate: 45deg; }
+.route-stage[open] > summary::after { rotate: 225deg; }
+.route-stage-label { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s2); }
+.route-stage .track { height: 4px; margin: 0; }
+.route-stage .track i { width: 0; }
+.route-stage.route-current { border-color: var(--accent); }
+.route-stage-body { margin-top: var(--s4); }
+.route-links, .route-pager { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+.route-pager { justify-content: space-between; margin-top: var(--s4); }
+.route-pager [data-route-next] { margin-inline-start: auto; }
+.route-skip a svg { width: 16px; height: 16px; vertical-align: middle; }
+.sub-body > summary { width: fit-content; cursor: pointer; color: var(--ink-2); font-weight: 650; font-size: var(--t-sm); }
+.sub-body[open] > summary { margin-bottom: var(--s2); }
+.sub-body[open] > * + * + * { margin-top: var(--s2); }
+.sub[id], .route-stage[id] { scroll-margin-top: 82px; }
+@media (max-width: 760px) {
+  .route-page .route-head { padding-top: var(--s4); }
+  .route-next { align-items: stretch; flex-direction: column; gap: var(--s3); }
+  .route-next .pill { align-self: flex-start; }
+}

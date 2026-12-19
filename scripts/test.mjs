@@ -149,12 +149,34 @@ storage = {};
   ok(open('journey/sampling/').d.querySelector('[data-subs-legacy]').hidden, 'no earlier notes box when there are none');
 }
 
-// 3. continue where you left off
+// 3. The route recommends the next unticked task and keeps all applicable steps in order.
 {
-  open('journey/ethics/').save();
-  const { d } = open('');
-  const r = d.querySelector('[data-resume]');
-  ok(!r.hidden && /ethics/i.test(r.textContent), 'home shows continue link: ' + r.textContent.trim());
+  storage = {};
+  const fresh = open('').d;
+  ok(/journey\/team\/#sub-/.test(fresh.querySelector('[data-route-open]').getAttribute('href')), 'home opens the first team task');
+  const firstStudy = seedSub({ 'journey/team': 1 });
+  storage = { 'rs.sub': firstStudy };
+  const route = open('').d;
+  ok(/journey\/research-question\/#sub-/.test(route.querySelector('[data-route-open]').getAttribute('href')), 'home moves to the question when the team work is done');
+  ok(route.querySelectorAll('[data-route-stage]').length === 4, 'home shows four stages');
+  const question = open('journey/research-question/', '', route.querySelector('[data-route-open]').hash).d;
+  ok(question.querySelector(question.defaultView.location.hash + ' [data-sub-body]').open, 'open task reveals the requested subtask');
+  ok(question.querySelectorAll('[data-sub-body][open]').length === 1 && !question.querySelector('#learn').open, 'other task work and teaching stay closed');
+  storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }) };
+  const study = open('journey/study-design/').d;
+  ok(/\/ethics\/$/.test(study.querySelector('[data-route-next]').href), 'next skips the steps the case report does not need');
+  const skipped = open('journey/sampling/').d;
+  ok(!skipped.querySelector('[data-route-skip]').hidden, 'a direct link to a skipped step shows a way back to the route');
+  storage = {};
+  open('systematic-review/question/').save();
+  const review = open('').d;
+  ok(/systematic-review\/question\/#sub-/.test(review.querySelector('[data-route-open]').getAttribute('href')), 'home remembers the review pathway');
+  storage = { 'rs.sub': seedSub({ 'systematic-review/question': 1 }) };
+  ok(/systematic-review\/protocol\/#sub-/.test(open('').d.querySelector('[data-route-open]').getAttribute('href')), 'an imported review resumes even if the browser has no last visit');
+  const complete = Object.fromEntries(Object.keys(SUBS).filter((key) => key.startsWith('systematic-review/')).map((key) => [key, 1]));
+  storage['rs.sub'] = seedSub(complete);
+  ok(/Route complete/.test(open('').d.querySelector('[data-route-heading]').textContent), 'completion uses the saved subtasks');
+  storage = {};
 }
 
 // 4. design finder: walk every path
@@ -297,7 +319,7 @@ let exampleCount = 0, subtaskCount = 0;
     const rows = [...d.querySelectorAll('.sub[data-sub]')];
     ok(rows.length >= 6 && rows.length <= 10, `${p}: ${rows.length} subtasks`);
     subtaskCount += rows.length;
-    const num = (d.querySelector('.eyebrow').textContent.match(/Step (\d\d)/) || [])[1];
+    const num = (d.querySelector('[data-step-title]').dataset.stepTitle.match(/step (\d\d):/) || [])[1];
     rows.forEach((li, k) => {
       ok(li.querySelectorAll('[data-sub-done]').length === 1 && li.querySelectorAll('textarea[data-sub-text]').length === 1 && li.querySelectorAll('input[data-sub-owner]').length === 1, `${p}: subtask ${k + 1} needs one tick, one box and one owner`);
       ok(li.querySelector('.sub-n').textContent === `${num}.${k + 1}`, `${p}: subtask ${k + 1} number ${li.querySelector('.sub-n').textContent}`);
@@ -314,8 +336,8 @@ let exampleCount = 0, subtaskCount = 0;
     ok(d.querySelector('#more-detail .decide li') && d.querySelector('#more-detail .item-chip'), `${p}: the more detail fold needs decisions and reporting items`);
     ok(![...d.querySelectorAll('#more-detail .item-chip .g')].some((g) => /CONSORT 2010/.test(g.textContent)), `${p}: CONSORT 2010 numbering`);
   }
-  ok(open('journey/team/').d.querySelector('.eyebrow').textContent.includes('Step 00') && open('journey/dissemination/').d.querySelector('.eyebrow').textContent.includes('Step 17'), 'the journey runs from step 00 to step 17');
-  ok(open('systematic-review/question/').d.querySelector('.eyebrow').textContent.includes('Step 01'), 'the review pathway starts at step 01');
+  ok(open('journey/team/').d.querySelector('[data-step-title]').dataset.stepTitle.includes('step 00') && open('journey/dissemination/').d.querySelector('[data-step-title]').dataset.stepTitle.includes('step 17'), 'the journey runs from step 00 to step 17');
+  ok(open('systematic-review/question/').d.querySelector('[data-step-title]').dataset.stepTitle.includes('step 01'), 'the review pathway starts at step 01');
   const order = [...open('journey/').d.querySelectorAll('.tile.stepc')].map((t) => t.getAttribute('data-key').split('/')[1]).join(' ');
   ok(order === 'team research-question literature-review study-design sampling data-collection-tools analysis-plan protocol ethics registration-pilot data-gathering data-analysis interpretation choose-journal writing journal-submission peer-review dissemination', 'journey order: ' + order);
   console.log(`Subtask lists checked on ${n} step pages (${subtaskCount} subtasks, ${exampleCount} with an example).`);
@@ -513,8 +535,8 @@ let exampleCount = 0, subtaskCount = 0;
   {
     const b = open('journey/sampling/').d;
     const order = [...b.querySelectorAll('article > section, article > details')].map((e) => e.id);
-    ok(order[0] === 'subtasks' && order[1] === 'ai' && order[2] === 'tool', 'a step opens with the subtask list, then Use your AI, then its tool: ' + order.join(','));
-    ok(order.indexOf('mistakes') > order.indexOf('subtasks') && order.indexOf('more-detail') > order.indexOf('by-design'), 'teaching folds follow the list, more detail near the end');
+    ok(order[0] === 'subtasks' && b.querySelector('#step-tools #tool') && b.querySelector('#step-ai #ai'), 'the task list comes first with tools and AI grouped separately');
+    ok(b.querySelector('#learn #mistakes') && b.querySelector('#learn #more-detail') && !b.querySelector('#learn').open, 'teaching lives in the closed Learn this step card');
     ok(b.querySelectorAll('#more-detail .decide li').length === 3 && /STROBE 10/.test(b.querySelector('#more-detail .items').textContent) && /CONSORT 2025 16a/.test(b.querySelector('#more-detail .items').textContent), 'more detail lists decisions and reporting items (STROBE 10, CONSORT 2025 16a): ' + b.querySelector('#more-detail .items').textContent);
     ok(['why', 'insights', 'tips', 'mistakes', 'by-design', 'references', 'example', 'more-detail'].every((id) => !b.getElementById(id) || (b.getElementById(id).matches('details') && !b.getElementById(id).open)), 'every explanation is a closed fold');
     ok(b.querySelector('.tool-guide'), 'the three-step tool guide is shown');
@@ -728,10 +750,11 @@ let exampleCount = 0, subtaskCount = 0;
   // Phases on the journey, reading time on steps
   {
     const j = open('journey/').d;
-    ok(j.querySelectorAll('.phase').length === 5 && j.querySelectorAll('.phase .tile').length === 18, 'journey overview groups 18 steps into 5 phases');
-    ok(/Steps 00 to 02/.test(j.querySelector('.phase .k').textContent), 'the first phase starts at step 00: ' + j.querySelector('.phase .k').textContent);
+    const stages = [...j.querySelectorAll('details[data-route-stage]')];
+    ok(stages.length === 4 && j.querySelectorAll('[data-route-stage] .tile').length === 18, 'journey groups the same 18 steps under four stages');
+    ok(stages.every((stage) => !stage.open), 'the stage lists are collapsed at first load');
     const st = open('journey/ethics/').d;
-    ok(/Phase: Plan and get approval/.test(st.querySelector('.eyebrow').textContent), 'step shows its phase');
+    ok(/Plan the study/.test(st.querySelector('.eyebrow').textContent), 'an ethics step shows the plan stage');
   }
   // Templates: page, step embeds, copy works
   {

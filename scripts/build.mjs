@@ -233,7 +233,7 @@ function layout({ title, description, depth, body, active = '', scripts = [] }) 
 <main id="main">
 ${body}
 </main>
-<footer class="footer">
+<footer class="footer"${['home', 'steps'].includes(group) ? ' hidden' : ''}>
   <div class="wrap">
     <div class="footer-row">
       <div>
@@ -344,7 +344,7 @@ function fitList(d, depth, where) {
     return `<li class="fit-li k-${k}"><span class="n">${num}</span><span class="fit-chip">${k === 'as' ? 'Applies' : fitKinds[k].label}</span><span class="fit-t">${link}${what}</span></li>`;
   }).join('');
   const sum = [`${n.as} as written`, n.change && `${n.change} changed`, n.skip && `${n.skip} skipped`, n.optional && `${n.optional} optional`].filter(Boolean).join(', ');
-  const inner = `<p class="small soft">${esc(pw.name)}: ${sum}. Set this as your study design and the step bar marks them for you.</p><ol class="fit-ul" role="list">${rows}</ol>`;
+  const inner = `<p class="small soft">${esc(pw.name)}: ${sum}. Set this as your study design and the route will suggest the work you need.</p><ol class="fit-ul" role="list">${rows}</ol>`;
   return section('which-steps', 'Which steps do I follow?', inner, '', 'open', `${pw.steps.length - n.skip} of ${pw.steps.length} steps`);
 }
 const qhelp = (question, html, cls = '') => `<details class="qhelp${cls ? ' ' + cls : ''}"><summary>${esc(question)}</summary><div class="qhelp-body">${html}</div></details>`;
@@ -463,16 +463,16 @@ function subtaskSection(pw, i, depth, where) {
       : p.url ? `<p class="plan-q"><a class="btn btn-ghost btn-sm" href="${p.url}" target="_blank" rel="noopener">Open ${esc(p.label)} ${icon.arrow}</a></p>` : '';
     const title = p.t.replace(/\.\s*$/, '');
     return `<li class="sub" data-sub="${p.id}" id="sub-${p.id}">
-  <div class="sub-top"><label class="sub-tick"><input type="checkbox" data-sub-done><span class="sr">Done: ${esc(title.replace(/[*[\]]/g, '').replace(/\(@?[^)]*\)/g, ''))}</span></label><span class="sub-n">${n}.${j + 1}</span><div class="sub-main"><span class="plan-k k-${p.k.toLowerCase()}">${esc(p.k)}</span><h3>${inline(title, depth, w)}</h3></div></div>
+  <div class="sub-top"><label class="sub-tick"><input type="checkbox" data-sub-done><span class="sr">Done: ${esc(title.replace(/[*[\]]/g, '').replace(/\(@?[^)]*\)/g, ''))}</span></label><span class="sub-n sr">${n}.${j + 1}</span><div class="sub-main"><span class="plan-k k-${p.k.toLowerCase()}">${esc(p.k)}</span><h3>${inline(title, depth, w)}</h3></div></div>
+  <details class="sub-body" data-sub-body><summary>Open task</summary>
   <details class="qhelp sub-how"><summary>How?</summary><div class="qhelp-body"><p>${inline(p.d, depth, w)}</p>${p.ex ? `<p class="do-ex"><span class="k">Example</span><span>${inline(p.ex, depth, w)}</span></p>` : ''}</div></details>${extra}
   <div class="sub-fields"><label class="f sub-box"><span>${esc(p.box)}</span><textarea rows="2" data-sub-text></textarea></label><label class="f sub-owner"><span>Owner</span><input type="text" data-sub-owner list="sub-owners" autocomplete="off" placeholder="Who does this"></label></div>
+  </details>
 </li>`;
   }).join('\n');
-  const next = pw.steps[i + 1];
-  const nextHtml = next ? `<a class="btn btn-dark btn-sm" href="${rel(`${pw.base}/${next.slug}/`, depth)}">Next: step ${no(pw, i + 1)}, ${esc(next.short)} ${icon.right}</a>` : '';
   const data = { step: `${pw.name}, step ${n}: ${s.title}`, output: k.output.name, subs: k.subtasks.map((p) => ({ id: p.id, t: p.t.replace(/[*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'), box: p.box })) };
   const html = `<section class="block card subs" id="subtasks" data-subs="${key}" aria-labelledby="subs-h">
-<div class="subs-head"><div><span class="k">Step ${n} · ${k.subtasks.length} subtasks</span><h2 id="subs-h">What to do in this step</h2></div><span class="subs-count" data-subs-count role="status">0 of ${k.subtasks.length} done</span></div>
+<div class="subs-head"><h2 id="subs-h">Tasks</h2><span class="subs-count" data-subs-count role="status">0 of ${k.subtasks.length} done</span></div>
 <div class="subs-out"><span class="k">This step makes</span><p><strong>${esc(k.output.name)}.</strong> ${inline(k.output.d, depth, where)}</p></div>
 ${qhelp('How does this list work?', `<p>Do the subtasks in order. Write the work in each box, put a name on it, and tick it when it is done. The step is done when every subtask is ticked. Everything is saved in this browser; save a copy from <a href="${rel('progress/', depth)}#project-file">Progress</a>.</p>`)}
 ${hasQ ? `<label class="f plan-topic"><span>Your topic, used in the searches below</span><input type="text" data-topic placeholder="e.g. asthma in children" autocomplete="off"></label>` : ''}
@@ -481,11 +481,13 @@ ${items}
 </ol>
 <datalist id="sub-owners"></datalist>
 <div class="subs-foot"><span class="plan-time" data-time-left data-weeks="${k.weeks.join(',')}">Typical time: ${esc(fmtWeeks(k.weeks))}</span></div>
-<div class="subs-done" data-subs-done hidden><span class="tick">${tickSvg}</span><div><strong>Step ${n} is done.</strong><span class="small">Every subtask is ticked. You have: ${esc(k.output.name)}.</span></div>${nextHtml}</div>
+<div class="subs-done" data-subs-done hidden><span class="tick">${tickSvg}</span><div><strong>Step ${n} is done.</strong><span class="small">Every subtask is ticked. You have: ${esc(k.output.name)}.</span></div></div>
 <div class="subs-legacy" data-subs-legacy hidden><span class="k">Your earlier notes for this step</span><p class="small soft">Written in the old work box. Copy what you need into the boxes above.</p><pre data-subs-legacy-text></pre></div>
+<details class="qhelp route-actions"><summary>Step actions</summary><div class="qhelp-body">
 ${privacyHtml()}
 <div class="btns"><button type="button" class="btn btn-line btn-sm" data-subs-ai data-ai-guard>Copy a review request for Claude</button><button type="button" class="btn btn-ghost btn-sm" data-print>Print this step</button><button type="button" class="btn btn-ghost btn-sm" data-subs-clear>Clear this step</button></div>
 <p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div>
+</div></details>
 <script type="application/json" data-subs-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
 </section>`;
   return { id: 'subtasks', title: 'Subtasks', html };
@@ -563,6 +565,55 @@ function detailSection(key, depth) {
   return closed('more-detail', 'More detail: what to decide, and what it reports', `<div class="fast-grid"><div><span class="k">Decide</span><ol class="decide">${p.decide.map((t) => `<li>${esc(t)}</li>`).join('')}</ol></div><div><span class="k">Reporting items this step feeds</span><ul class="items" role="list">${p.items.map(itemChip).join('')}</ul>${hasConsort ? `<p class="small soft">${esc(detailNotes.consort)}</p>` : ''}<a class="more" href="${rel('reporting-guidelines/', depth)}">Which guideline fits ${icon.right}</a></div></div>`, plural(p.decide.length, 'decision', 'decisions'));
 }
 
+const routeStages = [
+  { id: 'define', title: 'Define the question', starts: ['team', 'question'] },
+  { id: 'plan', title: 'Plan the study', starts: ['study-design', 'protocol'] },
+  { id: 'research', title: 'Do the research', starts: ['data-gathering', 'search'] },
+  { id: 'report', title: 'Write, publish and share', starts: ['choose-journal', 'reporting'] },
+];
+function stagesFor(pw) {
+  const starts = routeStages.map((stage) => pw.steps.findIndex((step) => step.slug === stage.starts[pw === journey ? 0 : 1]));
+  if (starts[0] !== 0 || starts.some((start, i) => i > 0 && start <= starts[i - 1])) throw new Error('Invalid stage boundaries for ' + pw.base);
+  return routeStages.map((stage, i) => ({ ...stage, steps: pw.steps.slice(starts[i], starts[i + 1]), start: starts[i] }));
+}
+const taskTitle = (task) => task.t.replace(/\.$/, '').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*/g, '');
+function routeData(pws, depth, subtasks = false) {
+  const data = pws.map((pw) => ({
+    base: pw.base,
+    name: pw === journey ? 'Original study' : 'Systematic review',
+    href: rel(pw.base + '/', depth),
+    stages: stagesFor(pw).map(({ id, title, steps }) => ({
+      id, title,
+      steps: steps.map((step) => {
+        const key = pw.base + '/' + step.slug;
+        return {
+          key, title: step.title, href: rel(key + '/', depth),
+          ...(subtasks ? { subtasks: kit[key].subtasks.map(taskTitle) } : {}),
+        };
+      }),
+    })),
+  }));
+  return `<script type="application/json" data-route-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`;
+}
+function nextTaskCard(pw, depth) {
+  const first = pw.steps[0], key = pw.base + '/' + first.slug;
+  return `<section class="card black route-next" data-next-task aria-labelledby="route-next-h">
+  <div><h2 id="route-next-h" data-route-heading>Your next task</h2><strong data-route-task>${esc(taskTitle(kit[key].subtasks[0]))}</strong><p data-route-context>${esc(routeStages[0].title)} · ${esc(first.short)}</p></div>
+  <a class="pill" data-route-open href="${rel(key + '/', depth)}#sub-${kit[key].subtasks[0].id}"><span>Open task</span> ${icon.right}</a>
+</section>`;
+}
+function routeStageLabel(stage) {
+  return `<span class="route-stage-label"><strong>${esc(stage.title)}</strong><span class="tag t-todo" data-stage-status>To do</span></span><span class="track" aria-hidden="true"><i data-stage-track></i></span>`;
+}
+function routeOverviewStages(pw, depth) {
+  return `<section class="route-map" aria-labelledby="route-map-h"><h2 id="route-map-h">Your route</h2>
+  ${stagesFor(pw).map((stage) => `<details class="card route-stage" id="stage-${stage.id}" data-route-stage="${stage.id}" name="route-stages">
+  <summary>${routeStageLabel(stage)}</summary>
+  <div class="route-stage-body grid tiles">${stage.steps.map((step, i) => tileFor(pw, step, stage.start + i, depth)).join('')}</div>
+  </details>`).join('\n')}
+</section>`;
+}
+
 function stepPage(pw, i) {
   const s = pw.steps[i];
   const depth = 2;
@@ -591,31 +642,38 @@ function stepPage(pw, i) {
   S.detail = detailSection(key, depth);
   if (templatesFor[key]) S.templates = closed('templates', 'Is there a template for this?', templatesFor[key].map((t) => tplHtml(t, where, depth)).join('') + `<p class="small soft">All templates are on the <a href="${rel('templates/', depth)}">templates page</a>.</p>`, plural(templatesFor[key].length, 'template', 'templates'));
   S.ai = aiSection(pw, i, depth, where);
-  const sections = [S.subs, S.ai, ...stepTools.sections, S.templates, S.example, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.detail, S.refs].filter(Boolean);
-
-  const prev = i > 0 ? pw.steps[i - 1] : null;
-  const next = i < pw.steps.length - 1 ? pw.steps[i + 1] : null;
-  const pager = `<nav class="pager" aria-label="Step navigation">${prev ? `<a class="prev" href="${rel(`${pw.base}/${prev.slug}/`, depth)}"><span class="k">← Step ${no(pw, i - 1)}</span><strong>${esc(prev.title)}</strong></a>` : ''}${next ? `<a class="next" href="${rel(`${pw.base}/${next.slug}/`, depth)}"><span class="k">Step ${no(pw, i + 1)} →</span><strong>${esc(next.title)}</strong></a>` : (pw.after ? `<a class="next" href="${rel(pathFor(pw.after.href), depth)}"><span class="k">Next →</span><strong>${esc(pw.after.label)}</strong></a>` : '')}</nav>`;
+  const learning = [S.templates, S.example, S.mistakes, S.why, S.insights, S.tips, S.byDesign, S.detail, S.refs].filter(Boolean);
+  const stage = stagesFor(pw).find((group) => group.steps.includes(s));
+  const prev = pw.steps[i - 1], next = pw.steps[i + 1];
+  const route = rel(pw.base + '/', depth);
+  const pager = `<nav class="route-pager" aria-label="Step navigation">
+${prev ? `<a class="pill" data-route-prev href="${rel(pw.base + '/' + prev.slug + '/', depth)}">Previous</a>` : ''}
+    <a class="btn btn-dark" data-route-next href="${next ? rel(pw.base + '/' + next.slug + '/', depth) : route}"><span>${next ? 'Next step' : 'Back to your route'}</span>${icon.right}</a>
+  </nav>`;
 
   const facts = (s.facts || []).filter((f) => f.k !== 'Output').map((f) => `<div class="fact"><span class="k">${esc(f.k)}</span><span class="v">${inline(f.v, depth, where)}</span></div>`).join('');
   const outFact = (s.facts || []).find((f) => f.k === 'Output');
   if (outFact && kit[key] && outFact.v !== kit[key].output.name) errors.push(`${key}: the Output fact "${outFact.v}" is not the step's output "${kit[key].output.name}"`);
 
   const body = `
-<div class="wrap">
-  <div class="page-head">
-    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / <a href="${rel(`${pw.base}/`, depth)}">${esc(pw.name)}</a> / Step ${n}</div>
-    <div class="eyebrow">Step ${n} · ${esc(pw.name)}${phaseOf(pw, i) ? ` · <span class="phase-tag">Phase: ${esc(phaseOf(pw, i).name)}</span>` : ''}</div>
+<div class="wrap route-page">
+  <div class="page-head route-head">
+    <div class="route-step-meta"><a class="small soft" href="${route}">← Your route</a><div class="eyebrow">${esc(stage.title)}</div></div>
     <h1>${esc(s.title)}</h1>
     <p class="lede">${inline(s.summary, depth, where)}</p>
-    ${facts ? `<div class="facts">${facts}</div>` : ''}
-    ${fitBox(pw, i, depth, where)}
-    <aside class="team-box card flat" data-team-step-box="${pw.base}/${s.slug}" data-team-title="step ${n} (${esc(s.title)})" hidden aria-label="Your team on this step"><div class="team-box-head"><span class="eyebrow">Your team</span><a class="small" data-team-link href="${rel('team/', depth)}">Open the team page</a></div><div data-team-box-body></div><p class="tool-status" data-team-status role="status"></p></aside>
   </div>
-  <div class="layout">
-    <article data-step-key="${pw.base}/${s.slug}" data-step-title="${esc(pw.name)}, step ${n}: ${esc(s.title)}">${sections.map((x) => x.html).join('\n')}${pager}</article>
-    ${tocHtml(sections)}
-  </div>
+  <article class="route-step" data-step-key="${key}" data-step-title="${esc(pw.name)}, step ${n}: ${esc(s.title)}">
+    <p class="route-skip callout" data-route-skip hidden><span data-route-skip-note></span> <a data-route-skip-link href="${route}">Continue on your route ${icon.right}</a></p>
+    ${S.subs.html}
+    ${pager}
+    ${closed('study-design', 'Study design', fitBox(pw, i, depth, where)).html}
+${pw.after && !next ? `<p><a class="more" href="${rel(pathFor(pw.after.href), depth)}">${esc(pw.after.label)} ${icon.right}</a></p>` : ''}
+    ${closed('learn', 'Learn this step', (facts ? `<div class="facts">${facts}</div>` : '') + learning.map((item) => item.html).join('\n')).html}
+${stepTools.sections.length ? closed('step-tools', 'Tools for this step', stepTools.sections.map((item) => item.html).join('\n')).html : ''}
+    ${closed('step-ai', 'AI prompts and log', S.ai.html).html}
+    <aside class="team-box card flat" data-team-step-box="${key}" data-team-title="step ${n} (${esc(s.title)})" hidden aria-label="Your team on this step"><div class="team-box-head"><span class="eyebrow">Your team</span><a class="small" data-team-link href="${rel('team/', depth)}">Open the team page</a></div><div data-team-box-body></div><p class="tool-status" data-team-status role="status"></p></aside>
+  </article>
+  ${routeData([pw], depth)}
 </div>`;
   write(`${pw.base}/${s.slug}`, layout({ title: `${s.title} (Step ${n})`, description: s.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active, scripts: [...stepTools.scripts, ...(templatesFor[key] ? ['assets/learn.js'] : []), 'assets/work.js', 'assets/ai-text.js', 'assets/ai.js', 'assets/team.js', ...termScripts()] }));
 }
@@ -628,26 +686,23 @@ const tileFor = (pw, s, i, depth) => {
 { let at = 1; for (const ph of phases) { if (ph.from !== at) errors.push(`Phase ${ph.name} should start at step ${at}`); at = ph.to + 1; } if (at !== journey.steps.length + 1) errors.push('Phases do not cover every journey step'); }
 function pathwayOverview(pw) {
   const depth = 1;
-  const where = pw.base;
-  const tiles = pw.steps.map((s, i) => tileFor(pw, s, i, depth)).join('');
-  const body = `
-<div class="wrap">
-  <div class="page-head">
-    <div class="crumbs"><a href="${rel('', depth)}">Home</a> / ${esc(pw.name)}</div>
-    <div class="eyebrow">${esc(pw.eyebrow)}</div>
-    <h1>${esc(pw.title)}</h1>
-    <p class="lede">${inline(pw.lede, depth, where)}</p>
-    <div class="btns"><a class="btn btn-dark" href="${rel(`${pw.base}/${pw.steps[0].slug}/`, depth)}">Start at step ${no(pw, 0)} ${icon.arrow}</a></div>
-    <div class="fit-box fit-box-sm" data-fit-box><div class="fit-row">${fitSelect()}<p class="fit-sum small soft" data-fit-sum>Pick your study design and the steps that change or drop out for it are marked below.</p></div></div>
-    <div class="progress" data-pw="${pw.base}" data-total="${pw.steps.length}"><div class="bar"><span></span></div><p class="progress-text small soft">Tick the subtasks on each step and your progress shows here. A step is done when every subtask is ticked. It is saved in this browser only.</p><button type="button" class="btn btn-ghost btn-sm" data-reset="${pw.base}" hidden>Reset progress</button></div>
+  const other = pw === journey ? systematicReview : journey;
+  const body = `<div class="wrap route-page" data-route-path="${pw.base}">
+  <div class="page-head route-head">
+    <h1>${pw === journey ? 'Research journey' : 'Systematic review'}</h1>
+    <p class="lede">Pick up your next task, or open a stage to see what’s ahead.</p>
   </div>
-  ${pw.base === 'journey' ? `<section class="section tight phases" id="phases"><h2 class="sr">The phases</h2>${phases.map((ph, k) => `<div class="phase card flat"><div class="phase-head"><span class="k">Phase ${k + 1} · Steps ${no(pw, ph.from - 1)}${ph.to > ph.from ? ` to ${no(pw, ph.to - 1)}` : ''}</span><h3>${esc(ph.name)}</h3><p>${esc(ph.d)}</p><p class="small"><strong>Milestone:</strong> ${esc(ph.milestone)}</p></div><div class="grid tiles">${pw.steps.slice(ph.from - 1, ph.to).map((st, j) => tileFor(pw, st, ph.from - 1 + j, depth)).join('')}</div></div>`).join('')}</section>` : `<section class="section tight">
-    <div class="grid tiles">${tiles}</div>
-  </section>`}
-  <p class="small soft">Already started, or worked out of order? <a href="${rel('where-am-i/', depth)}">Find where you are</a>, then plan your dates with the <a href="${rel('tools/timeline/', depth)}">timeline planner</a>. Both count the work you have done.</p>
-  ${pw.notes?.length ? closed('how-to-use', 'How do I use this pathway?', list(pw.notes, 'ticks prose', depth, where), plural(pw.notes.length, 'point', 'points')).html : ''}
+  ${nextTaskCard(pw, depth)}
+  ${routeOverviewStages(pw, depth)}
+  ${closed('route-options', 'Study design and progress', `
+    <div class="fit-box fit-box-sm" data-fit-box><div class="fit-row">${fitSelect()}<p class="fit-sum small soft" data-fit-sum>Choose your design to tailor the route.</p></div></div>
+    <p><a class="more" href="${rel(other.base + '/', depth)}">${other === journey ? 'Original study route' : 'Systematic review route'} ${icon.right}</a></p>
+    <div class="progress" data-pw="${pw.base}" data-total="${pw.steps.length}"><div class="bar"><span></span></div><p class="progress-text small soft">Progress is saved in this browser.</p><button type="button" class="btn btn-ghost btn-sm" data-reset="${pw.base}" hidden>Reset progress</button></div>
+    <p class="small soft"><a href="${rel('where-am-i/', depth)}">Find where you are</a> · <a href="${rel('tools/timeline/', depth)}">Plan your dates</a></p>`).html}
+  ${pw.notes?.length ? closed('how-to-use', 'How do I use this route?', list(pw.notes, 'ticks prose', depth, pw.base)).html : ''}
+  ${routeData([pw], depth, true)}
 </div>`;
-  write(pw.base, layout({ title: pw.name, description: pw.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: pw.active }));
+  write(pw.base, layout({ title: pw.name, depth, body, active: pw.active }));
 }
 
 // ---------- design pages ----------
@@ -1124,62 +1179,19 @@ function creditsPage() {
 // ---------- home ----------
 function homePage() {
   const depth = 0;
-  const where = 'home';
-  const L = (t) => rel(t, depth);
-  const jTiles = journey.steps.map((s, i) => `<a class="tile" data-key="journey/${s.slug}" href="${L(`journey/${s.slug}/`)}"><span class="n">${no(journey, i)}</span><span><strong>${esc(s.title)}</strong><span class="s">${esc(s.summary)}</span></span></a>`).join('');
-  const features = [
-    { icon: icon.route, n: '01', t: 'Follow the research journey.', d: `${journey.steps.length} steps from the first idea to a published paper, each with its own page.`, href: 'journey/', link: 'See every step' },
-    { icon: icon.layers, n: '02', t: 'Choose your study design.', d: `${designs.length} design guides, from systematic reviews and trials to case reports and qualitative studies.`, href: 'designs/', link: 'Compare designs' },
-    { icon: icon.list, n: '03', t: 'Report it the way journals expect.', d: 'The right reporting guideline and appraisal tool for each design, in one table.', href: 'reporting-guidelines/', link: 'Open the table' },
-  ].map((f) => `<article class="card feature"><div class="top"><span class="icon-badge">${f.icon}</span><span class="num">${f.n}</span></div><h3>${esc(f.t)}</h3><p>${esc(f.d)}</p><a class="more" href="${L(f.href)}">${esc(f.link)} ${icon.right}</a></article>`).join('');
-  const designTiles = designs.map((d) => `<a class="tile" href="${L(`designs/${d.slug}/`)}"><span class="n">${esc(d.abbr)}</span><span><strong>${esc(d.name)}</strong><span class="s">${esc(d.short)}</span></span></a>`).join('');
-  const faqs = site.homeFaq.map((f) => `<details class="faq"><summary>${esc(f.q)}</summary><p>${inline(f.a, depth, where)}</p></details>`).join('');
-  const body = `
-<section class="hero">
-  <div class="wrap">
-    <div class="eyebrow">A clear guide to medical research</div>
-    <h1>Do your research<span class="second">one clear step at a time.</span></h1>
-    <p class="lede">${esc(site.heroLede)}</p>
-    <div class="btns">
-      <a class="btn btn-dark" href="${L(`journey/${journey.steps[0].slug}/`)}">Start the research journey ${icon.arrow}</a>
-      <a class="btn btn-ghost" href="${L('designs/')}">Choose a study design ${icon.arrow}</a>
-    </div>
-    <p class="resume" data-resume hidden><a><span class="k">Continue where you left off</span><strong></strong></a></p>
-    <p class="note">For medical students, research teams, residents and supervisors. Free to read, no account needed.</p>
+  const body = `<div class="wrap route-page" data-route-path="auto">
+  <div class="page-head route-head">
+    <h1>Do your research one step at a time.</h1>
   </div>
-</section>
-<section class="section tight"><div class="wrap"><div class="grid three">${features}</div></div></section>
-<section class="section"><div class="wrap">
-  <div class="section-head"><div><div class="eyebrow">See it done</div><h2>Watch studies go through the site.</h2></div><p>Made-up projects with real tool results: two that go through every step, and one guide for every study design.</p></div>
-  <div class="grid three">${examples.map((ex) => `<a class="card feature ex-card" href="${L(`examples/${ex.slug}/`)}"><span class="k">${esc(ex.label)} · ${ex.pathway === 'journey' ? `${journey.steps.length} steps` : `${systematicReview.steps.length} steps`}</span><h3>${esc(ex.title)}</h3><p>${esc(ex.short)}</p><span class="more">Open the walkthrough ${icon.right}</span></a>`).join('')}<a class="card feature ex-card gd-home" href="${L('guides/')}"><span class="k">Guides · ${guides.length} designs</span><h3>Your study design, done once</h3><p>A trial in paediatrics, a case-control study in neurology, an audit in surgery and more, each with the tool results.</p><span class="more">Find your design ${icon.right}</span></a></div>
-</div></section>
-<section class="section tight"><div class="wrap">
-  <div class="section-head"><div><div class="eyebrow">Learn by doing</div><h2>Practise, plan and check yourself.</h2></div><p>Short self-tests on every design page, two abstracts to read like a reviewer, copy-ready templates and a planner for your dates.</p></div>
-  <div class="grid tiles">${[['practice/', 'Q', 'Practice: read a paper', 'Find the question, outcome, hypothesis and design in two abstracts.'], ['templates/', 'T', 'Templates', `${templates.length} fill-in templates, from the first email to a supervisor to the reply to reviewers.`], ['tools/timeline/', 'TL', 'Timeline planner', 'Spread the steps between your start date and deadline.'], ['tools/two-by-two/', '2×2', '2×2 table calculator', 'Sensitivity, predictive values, RR, OR and NNT with confidence intervals.'], ['where-am-i/', '?', 'Where am I?', 'Done some steps already, or out of order? Find your step and the time left.'], ['progress/', '✓', 'My progress', 'Your steps, scores and saved work, with Google Drive.']].map(([h, n, t, x]) => `<a class="tile" href="${L(h)}"><span class="n">${esc(n)}</span><span><strong>${esc(t)}</strong><span class="s">${esc(x)}</span></span></a>`).join('')}</div>
-</div></section>
-<section class="section"><div class="wrap">
-  <div class="section-head"><div><div class="eyebrow">The research journey</div><h2>From a question to a published paper.</h2></div><p>Every step has insights, tips, common mistakes, notes for each study design and one list of subtasks with a box for the work.</p></div>
-  <div class="grid tiles">${jTiles}</div>
-</div></section>
-<section class="section"><div class="wrap">
-  <div class="card">
-    <div class="section-head"><div><div class="eyebrow">Systematic reviews</div><h2>A separate path for reviews.</h2></div><p>Reviews follow their own steps, from the protocol and PROSPERO to the search, screening, risk of bias, meta-analysis and GRADE.</p></div>
-    <div class="grid tiles">${systematicReview.steps.map((s, i) => `<a class="tile" data-key="systematic-review/${s.slug}" href="${L(`systematic-review/${s.slug}/`)}"><span class="n">${no(systematicReview, i)}</span><span><strong>${esc(s.title)}</strong></span></a>`).join('')}</div>
-  </div>
-</div></section>
-<section class="section"><div class="wrap">
-  <div class="section-head"><div><div class="eyebrow">Study designs</div><h2>Every common design, explained.</h2></div><p>Not sure which one fits? Answer a few questions in the <a href="${L('designs/')}#quiz">design finder</a>, or use the table of common questions.</p></div>
-  <div class="grid tiles">${designTiles}</div>
-</div></section>
-<section class="section"><div class="read">
-  <div class="eyebrow">Before you start</div><h2>Questions people ask</h2>
-  ${faqs}
-</div></section>
-<section class="section cta-band"><div class="wrap">
-  <div class="eyebrow">Your first step</div>
-  <h2>Start with your team and a good question.<br><span class="muted">The rest gets easier.</span></h2>
-  <div class="btns"><a class="btn btn-dark" href="${L(`journey/${journey.steps[1].slug}/`)}">Open step 01 ${icon.arrow}</a></div>
-</div></section>`;
+  ${nextTaskCard(journey, depth)}
+  <section class="route-map" aria-labelledby="route-map-h">
+    <div class="route-map-head"><h2 id="route-map-h">Your route</h2><span class="small soft" data-route-name>Original study</span></div>
+    ${routeStages.map((stage) => `<a class="tile route-stage" data-route-stage="${stage.id}" data-stage-link href="${rel('journey/', depth)}#stage-${stage.id}">${routeStageLabel(stage)}</a>`).join('\n')}
+  </section>
+  <div class="route-links"><a class="pill" href="${rel('systematic-review/', depth)}" data-route-switch>Systematic review route</a><a class="pill" href="${rel('library/', depth)}">Browse the Library</a></div>
+  <details class="block card flat fold"><summary><h2>See a worked example</h2></summary><div class="fold-body"><ul>${examples.map((ex) => `<li><a class="ex-card" href="${rel('examples/' + ex.slug + '/', depth)}">${esc(ex.title)}</a></li>`).join('')}</ul></div></details>
+  ${routeData(pathways, depth, true)}
+</div>`;
   write('', layout({ title: '', description: site.description, depth, body }));
 }
 
