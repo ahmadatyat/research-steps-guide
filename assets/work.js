@@ -53,6 +53,7 @@
     rows.forEach(function (li) {
       var m = mine[li.getAttribute('data-sub')] || {};
       $('[data-sub-done]', li).checked = !!m.d;
+      var dg = $('[data-sub-doing]', li); if (dg) dg.checked = !!m.s;
       $('[data-sub-text]', li).value = m.t || '';
       $('[data-sub-owner]', li).value = m.o || '';
     });
@@ -83,10 +84,12 @@
       var out = {};
       rows.forEach(function (li) {
         var d = $('[data-sub-done]', li).checked, t = $('[data-sub-text]', li).value, o = $('[data-sub-owner]', li).value.trim(), m = {};
-        if (d) m.d = 1;
+        var dg = $('[data-sub-doing]', li), was = ((get('sub', {}) || {})[key] || {})[li.getAttribute('data-sub')] || {};
+        if (d) { m.d = 1; m.at = was.at || new Date().toISOString().slice(0, 10); }
+        if (!d && dg && dg.checked) m.s = 1;
         if (t.trim()) m.t = t;
         if (o) m.o = o;
-        if (d || m.t || o) out[li.getAttribute('data-sub')] = m;
+        if (d || m.t || o || m.s) out[li.getAttribute('data-sub')] = m;
       });
       return out;
     }
@@ -136,6 +139,11 @@
       $('[data-subs-legacy-text]', legacy).textContent = (old.text || '').trim() + (old.link ? '\nFile: ' + old.link : '');
       legacy.hidden = false;
     }
+    // Without the board (old browsers), the tile opens the work in place.
+    rows.forEach(function (li) {
+      var b = $('[data-sub-open]', li);
+      if (b) b.addEventListener('click', function () { if (box.classList.contains('is-board')) return; var d = $('[data-sub-body]', li); d.open = !d.open; });
+    });
     searches(); paint();
   });
 
