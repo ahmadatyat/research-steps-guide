@@ -6,7 +6,7 @@
   var $ = function (s, r) { return (r || d).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   var get = function (k, dflt) { try { var v = localStorage.getItem('rs.' + k); return v ? JSON.parse(v) : dflt; } catch (e) { return dflt; } };
-  var set = function (k, v) { try { localStorage.setItem('rs.' + k, JSON.stringify(v)); } catch (e) { /* storage off */ } };
+  var set = function (k, v) { try { localStorage.setItem('rs.' + k, JSON.stringify(v)); } catch (e) { document.dispatchEvent(new CustomEvent('rs-save-failed')); } };
   var PASS = 0.75; // pass mark: three in four
 
   // ---------- self-tests and practice questions ----------
@@ -96,11 +96,12 @@
 
   // ---------- My progress ----------
   var prog = $('[data-progress]');
-  if (prog) {
+  var paintProg = function () {
     var tests = get('tests', {}) || {};
     var stepsDone = 0, stepsAll = 0, tasksDone = 0, tasksAll = 0, testsDone = 0, testsAll = 0;
     $$('[data-pkey]', prog).forEach(function (li) {
       var k = li.getAttribute('data-pkey'), f = window.RS ? window.RS.fraction(k) : 0, c = window.RS && window.RS.subCount ? window.RS.subCount(k) : [0, 0];
+      ['done', 'partly', 'fit-skip', 'fit-optional'].forEach(function (c2) { li.classList.remove(c2); });
       var fe = window.RS && window.RS.fit ? window.RS.fit(k) : null;
       if (fe && fe[0] !== 'change') {
         var m = get('design', null);
@@ -119,6 +120,7 @@
     $$('[data-tkey]', prog).forEach(function (li) {
       var k = li.getAttribute('data-tkey'), t = tests[k];
       testsAll++;
+      li.classList.remove('done', 'partly');
       var st = $('.st', li);
       if (t && t.right >= Math.ceil(t.total * PASS)) { testsDone++; li.classList.add('done'); st.textContent = 'Passed, ' + t.right + ' of ' + t.total; }
       else if (t) { li.classList.add('partly'); st.textContent = 'Best ' + t.right + ' of ' + t.total; }
@@ -135,10 +137,16 @@
       var total = totals[bar.dataset.progressBar];
       bar.style.width = (total[1] ? Math.round(total[0] / total[1] * 100) : 0) + '%';
     });
+  };
+  if (prog) {
+    paintProg();
+    document.addEventListener('rs-sync', paintProg);
     var clear = $('[data-tests-clear]', prog);
     if (clear) clear.addEventListener('click', function () {
       if (!clear.classList.contains('armed')) { clear.classList.add('armed'); clear.textContent = 'Press again to clear'; setTimeout(function () { clear.classList.remove('armed'); clear.textContent = 'Clear self-test results'; }, 3000); return; }
-      set('tests', {}); location.reload();
+      var before = get('tests', {});
+      set('tests', {}); clear.classList.remove('armed'); clear.textContent = 'Clear self-test results'; paintProg();
+      if (window.RS && window.RS.toast) window.RS.toast('Self-test results cleared.', { undo: function () { window.RS.putBack('tests', before); } });
     });
   }
 })();

@@ -23,6 +23,7 @@ import { aiJourneyB } from '../content/ai-journey-b.mjs';
 import { aiReview } from '../content/ai-review.mjs';
 import vm from 'node:vm';
 import { roles as teamRoles, parts as teamParts } from '../content/teams.mjs';
+import { paperSections, paperChecklist } from '../content/paper.mjs';
 import { pyramid, selfTests, pubmedFilters, phases, timelineWeights, templates, practice, similarSites } from '../content/borrowed.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -124,13 +125,13 @@ const icon = {
   list: ic('M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'),
 };
 
+const pageRoot = (depth) => `data-root="${'../'.repeat(depth)}" data-index="${EXPLICIT ? 'index.html' : ''}"`;
 // ---------- layout ----------
-// Calendar and Paper have reserved positions in the signed-out frame.
 const navItems = [
   ['home', '', 'Home', 'home'],
   ['steps', 'journey/', 'Steps', 'steps'],
-  ['calendar', null, 'Calendar', 'calendar'],
-  ['paper', null, 'Paper', 'paper'],
+  ['calendar', 'calendar/', 'Calendar', 'calendar'],
+  ['paper', 'paper/', 'Paper', 'paper'],
   ['team', 'team/', 'Team', 'people'],
   ['library', 'library/', 'Library', 'book'],
   ['progress', 'progress/', 'Progress', 'bars'],
@@ -146,9 +147,9 @@ function paletteData(depth) {
   const L = (t) => rel(t, depth);
   const steps = (pw) => pw.steps.map((s, i) => ({ t: `${no(pw, i)} ${s.title}`, s: pw.name, h: L(`${pw.base}/${s.slug}/`) }));
   return {
-    search: L('search/'),
+    search: L('search/'), root: L('').replace(/index\.html$/, ''), index: EXPLICIT ? 'index.html' : '',
     groups: [
-      ['Go to', [['', 'Home'], ['journey/', 'Research journey'], ['systematic-review/', 'Systematic review pathway'], ['library/', 'Library'], ['team/', 'Team'], ['progress/', 'Progress'], ['where-am-i/', 'Where am I?'], ['about/', 'Help'], ['search/', 'Search every page']].map(([h, t]) => ({ t, h: L(h) }))],
+      ['Go to', [['', 'Home'], ['journey/', 'Research journey'], ['systematic-review/', 'Systematic review pathway'], ['calendar/', 'Calendar'], ['paper/', 'Paper'], ['library/', 'Library'], ['team/', 'Team'], ['progress/', 'Progress'], ['where-am-i/', 'Where am I?'], ['about/', 'Help'], ['search/', 'Search every page']].map(([h, t]) => ({ t, h: L(h) }))],
       ['Research journey', steps(journey)],
       ['Systematic review', steps(systematicReview)],
     ],
@@ -161,12 +162,7 @@ function layout({ title, description, depth, body, active = '', scripts = [] }) 
   const L = (t) => rel(t, depth);
   const group = { journey: 'steps', sr: 'steps', designs: 'library', guidelines: 'library', tools: 'library', guides: 'library', glossary: 'library' }[active] || active || (title ? '' : 'home');
   const cur = (k) => (group === k ? ' aria-current="page"' : '');
-  const navItem = ([key, href, label, glyph]) => {
-    const content = `${icon[glyph]}<span class="nl">${label}</span>`;
-    return href === null
-      ? `<button type="button" data-tip="${label} · unavailable" disabled>${content}<span class="sr"> unavailable</span></button>`
-      : `<a href="${L(href)}"${cur(key)} data-tip="${label}" data-nav="${key}">${content}</a>`;
-  };
+  const navItem = ([key, href, label, glyph]) => `<a href="${L(href)}"${cur(key)} data-tip="${label}" data-nav="${key}">${icon[glyph]}<span class="nl">${label}</span></a>`;
   const fullTitle = title ? `${title} | ${site.name}` : `${site.name} ${site.tagline}`;
   return `<!doctype html>
 <html lang="en">
@@ -183,6 +179,7 @@ function layout({ title, description, depth, body, active = '', scripts = [] }) 
 <meta property="og:type" content="website">
 <link rel="icon" href="${L('assets/favicon.svg')}" type="image/svg+xml">
 <link rel="stylesheet" href="${L('assets/style.css')}">
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"${site.basePath}*"},"eagerness":"moderate"}]}</script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -272,9 +269,11 @@ ${body}
 `;
 }
 
+// What search reads and shows: the page's own text, without the breadcrumbs, buttons and boxes around it.
+const readable = (h) => h.replace(/<template[\s\S]*?<\/template>/g, ' ').replace(/<div class="crumbs">[\s\S]*?<\/div>/g, ' ').replace(/<div class="route-step-meta">[\s\S]*?<\/div><\/div>/g, ' ').replace(/<p class="route-skip[\s\S]*?<\/p>/g, ' ').replace(/<h1>[\s\S]*?<\/h1>/, ' ').replace(/<(button|select|nav)[\s\S]*?<\/\1>/g, ' ');
 const plain = (h) => h.replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
 function write(path, html) {
-  if (path && path !== 'search' && lastLayout) searchDocs.push({ p: path + '/', t: lastLayout.title || 'Home', d: lastLayout.description || '', x: plain(lastLayout.body).slice(0, 6000) });
+  if (path && path !== 'search' && lastLayout) searchDocs.push({ p: path + '/', t: lastLayout.title || 'Home', d: lastLayout.description || '', x: plain(readable(lastLayout.body)).slice(0, 6000) });
   lastLayout = null;
   const file = join(out, path, 'index.html');
   mkdirSync(dirname(file), { recursive: true });
@@ -474,6 +473,8 @@ function subtaskSection(pw, i, depth, where) {
   const data = { step: `${pw.name}, step ${n}: ${s.title}`, output: k.output.name, subs: k.subtasks.map((p) => ({ id: p.id, t: p.t.replace(/[*]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1'), box: p.box })) };
   const html = `<section class="block card subs" id="subtasks" data-subs="${key}" aria-labelledby="subs-h">
 <div class="subs-head"><h2 id="subs-h">Tasks</h2><span class="subs-count" data-subs-count role="status">0 of ${k.subtasks.length} done</span></div>
+<div class="subs-next black" data-step-next hidden><div><span class="k">Do this now</span><strong data-step-next-title></strong></div><button type="button" class="pill" data-step-next-task>Open task ${icon.right}</button></div>
+<div class="subs-done" data-subs-done hidden><span class="tick">${tickSvg}</span><div><strong>Step ${n} is done.</strong><span class="small">Every subtask is ticked. You have: ${esc(k.output.name)}.</span></div><a class="btn btn-dark" data-step-go-next href="${rel(pw.base + '/' + (pw.steps[i + 1] ? pw.steps[i + 1].slug + '/' : ''), depth)}"><span>Next step</span>${icon.right}</a></div>
 <div class="subs-out"><span class="k">This step makes</span><p><strong>${esc(k.output.name)}.</strong> ${inline(k.output.d, depth, where)}</p></div>
 ${qhelp('How does this list work?', `<p>Do the subtasks in order. Write the work in each box, put a name on it, and tick it when it is done. The step is done when every subtask is ticked. Everything is saved in this browser; save a copy from <a href="${rel('progress/', depth)}#project-file">Progress</a>.</p>`)}
 ${hasQ ? `<label class="f plan-topic"><span>Your topic, used in the searches below</span><input type="text" data-topic placeholder="e.g. asthma in children" autocomplete="off"></label>` : ''}
@@ -484,16 +485,23 @@ ${items}
   <dialog class="task-dialog" aria-labelledby="task-dialog-title">
     <div class="task-dialog-main">
       <div class="task-dialog-grip" data-task-grip aria-hidden="true"></div>
-      <div class="task-dialog-head"><span class="tag" data-task-state></span><button type="button" class="round" data-task-close aria-label="Close task">${icon.close}</button></div>
-      <h2 id="task-dialog-title"></h2>
+      <div class="task-dialog-head"><span class="tag" data-task-state></span><span class="small soft" data-task-place></span><button type="button" class="round" data-task-close aria-label="Close task">${icon.close}</button></div>
+      <h2 id="task-dialog-title" tabindex="-1"></h2>
       <div data-task-dialog-body></div>
+      <p class="small soft task-saved" data-task-saved role="status"></p>
+      <section class="task-ai" data-task-ai-panel hidden aria-label="Prompt for this task">
+        <strong data-task-ai-title></strong>
+        <pre class="ai-prompt" data-task-ai-text tabindex="0" aria-label="The prompt"></pre>
+        ${privacyHtml()}
+        <div class="btns"><button type="button" class="btn btn-line" data-task-ai-copy>Copy for Claude</button><button type="button" class="btn btn-line" data-task-ai-log hidden>Add to the AI use log</button><button type="button" class="btn btn-ghost" data-task-ai-more>All prompts</button></div>
+        <p class="tool-status" data-task-ai-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Prompt to copy"></textarea></div>
+      </section>
       <div class="task-dialog-actions"><button type="button" class="pill" data-task-ai>Ask my AI</button><button type="button" class="btn btn-dark" data-task-done>Mark done</button></div>
     </div>
   </dialog>
 </template>
 <datalist id="sub-owners"></datalist>
 <div class="subs-foot"><span class="plan-time" data-time-left data-weeks="${k.weeks.join(',')}">Typical time: ${esc(fmtWeeks(k.weeks))}</span></div>
-<div class="subs-done" data-subs-done hidden><span class="tick">${tickSvg}</span><div><strong>Step ${n} is done.</strong><span class="small">Every subtask is ticked. You have: ${esc(k.output.name)}.</span></div></div>
 <div class="subs-legacy" data-subs-legacy hidden><span class="k">Your earlier notes for this step</span><p class="small soft">Written in the old work box. Copy what you need into the boxes above.</p><pre data-subs-legacy-text></pre></div>
 <details class="qhelp route-actions"><summary>Step actions</summary><div class="qhelp-body">
 ${privacyHtml()}
@@ -612,7 +620,8 @@ function nextTaskCard(pw, depth) {
   return `<section class="card black route-next" data-next-task aria-labelledby="route-next-h">
   <div><h2 id="route-next-h" data-route-heading>Your next task</h2><strong data-route-task>${esc(taskTitle(kit[key].subtasks[0]))}</strong><p data-route-context>${esc(routeStages[0].title)} · ${esc(first.short)}</p></div>
   <a class="pill" data-route-open href="${rel(key + '/', depth)}#sub-${kit[key].subtasks[0].id}"><span>Open task</span> ${icon.right}</a>
-</section>`;
+</section>
+<p class="route-resume" data-resume-row hidden><a class="pill" data-resume href="${rel(key + '/', depth)}"><span>Carry on</span> ${icon.right}</a></p>`;
 }
 function routeStageLabel(stage) {
   return `<span class="route-stage-label"><strong>${esc(stage.title)}</strong><span class="tag t-todo" data-stage-status>To do</span></span><span class="track" aria-hidden="true"><i data-stage-track></i></span>`;
@@ -670,7 +679,7 @@ ${prev ? `<a class="pill" data-route-prev href="${rel(pw.base + '/' + prev.slug 
   const body = `
 <div class="wrap route-page">
   <div class="page-head route-head">
-    <div class="route-step-meta"><a class="small soft" href="${route}">← Your route</a><div class="eyebrow">${esc(stage.title)}</div></div>
+    <div class="route-step-meta"><a class="small soft" href="${route}">← Your route</a><div class="eyebrow">${esc(stage.title)} · Step ${n}</div></div>
     <h1>${esc(s.title)}</h1>
     <p class="lede">${inline(s.summary, depth, where)}</p>
   </div>
@@ -767,6 +776,46 @@ function designPage(d) {
   write(`designs/${d.slug}`, layout({ title: d.name, description: d.lede.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), depth, body, active: 'designs', scripts: [...designTools.scripts, 'assets/learn.js', ...termScripts()] }));
 }
 
+// The design finder's questions, used on the study designs page and on the start page.
+const designQuiz = {
+  start: { q: 'What will your study mainly use?', opts: [
+    { l: 'Studies that are already published', next: 'secondary' },
+    { l: 'Patients, people or their records', next: 'assign' },
+    { l: 'Our own unit\'s care, checked against a guideline', result: 'clinical-audit' },
+  ] },
+  secondary: { q: 'How wide is your question?', opts: [
+    { l: 'Focused: one population, intervention or exposure, and outcome', result: 'systematic-review' },
+    { l: 'Broad: I want to map what has been studied and where the gaps are', result: 'scoping-review' },
+    { l: 'Several systematic reviews already exist and I want to bring them together', result: 'umbrella-review' },
+  ] },
+  assign: { q: 'Will your team decide who receives an intervention?', opts: [
+    { l: 'Yes, we give a treatment or program to some people', next: 'randomize' },
+    { l: 'No, we only observe or ask', next: 'aim' },
+  ] },
+  randomize: { q: 'Can you allocate people by chance (randomly)?', opts: [
+    { l: 'Yes', result: 'rct' },
+    { l: 'No, for practical or ethical reasons', result: 'quasi-experimental' },
+  ] },
+  aim: { q: 'What do you mainly want to find out?', opts: [
+    { l: 'How common a condition, behavior or knowledge level is right now', result: 'cross-sectional' },
+    { l: 'Whether an exposure is linked to an outcome', next: 'rare' },
+    { l: 'How accurate a test is', result: 'diagnostic-accuracy' },
+    { l: 'Who is likely to develop an outcome', result: 'prediction-model' },
+    { l: 'What happened in an unusual patient or a small group', next: 'howmany' },
+    { l: 'How people experience something, and why', result: 'qualitative' },
+    { l: 'Both how much something happens and why, using numbers and interviews', result: 'mixed-methods' },
+    { l: 'Whether places or years with more of an exposure have more of an outcome, using group data only', result: 'ecological' },
+    { l: 'Whether an option is worth its cost', result: 'economic-evaluation' },
+  ] },
+  rare: { q: 'Is the outcome rare, or does it take many years to appear?', opts: [
+    { l: 'Yes, so start from people who already have it', result: 'case-control' },
+    { l: 'No, so follow people from exposure to outcome', result: 'cohort' },
+  ] },
+  howmany: { q: 'How many patients?', opts: [
+    { l: 'One', result: 'case-report' },
+    { l: 'Several with the same condition or treatment', result: 'case-series' },
+  ] },
+};
 function designsHub() {
   const depth = 1;
   const where = 'designs';
@@ -778,47 +827,9 @@ function designsHub() {
   const R = (slug) => {
     const d = designBySlug[slug];
     if (!d) { errors.push(`Quiz names unknown design ${slug}`); return null; }
-    return { slug, name: d.name, summary: d.summary.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), href: rel(`designs/${slug}/`, depth) };
+    return { slug, name: d.name, summary: d.summary.replace(/[*[\]]/g, '').replace(/\(@[^)]*\)/g, ''), href: rel(`designs/${slug}/`, depth), route: rel(`${homeOf(slug)}/`, depth) };
   };
-  const quiz = {
-    start: { q: 'What will your study mainly use?', opts: [
-      { l: 'Studies that are already published', next: 'secondary' },
-      { l: 'Patients, people or their records', next: 'assign' },
-      { l: 'Our own unit\'s care, checked against a guideline', result: 'clinical-audit' },
-    ] },
-    secondary: { q: 'How wide is your question?', opts: [
-      { l: 'Focused: one population, intervention or exposure, and outcome', result: 'systematic-review' },
-      { l: 'Broad: I want to map what has been studied and where the gaps are', result: 'scoping-review' },
-      { l: 'Several systematic reviews already exist and I want to bring them together', result: 'umbrella-review' },
-    ] },
-    assign: { q: 'Will your team decide who receives an intervention?', opts: [
-      { l: 'Yes, we give a treatment or program to some people', next: 'randomize' },
-      { l: 'No, we only observe or ask', next: 'aim' },
-    ] },
-    randomize: { q: 'Can you allocate people by chance (randomly)?', opts: [
-      { l: 'Yes', result: 'rct' },
-      { l: 'No, for practical or ethical reasons', result: 'quasi-experimental' },
-    ] },
-    aim: { q: 'What do you mainly want to find out?', opts: [
-      { l: 'How common a condition, behavior or knowledge level is right now', result: 'cross-sectional' },
-      { l: 'Whether an exposure is linked to an outcome', next: 'rare' },
-      { l: 'How accurate a test is', result: 'diagnostic-accuracy' },
-      { l: 'Who is likely to develop an outcome', result: 'prediction-model' },
-      { l: 'What happened in an unusual patient or a small group', next: 'howmany' },
-      { l: 'How people experience something, and why', result: 'qualitative' },
-      { l: 'Both how much something happens and why, using numbers and interviews', result: 'mixed-methods' },
-      { l: 'Whether places or years with more of an exposure have more of an outcome, using group data only', result: 'ecological' },
-      { l: 'Whether an option is worth its cost', result: 'economic-evaluation' },
-    ] },
-    rare: { q: 'Is the outcome rare, or does it take many years to appear?', opts: [
-      { l: 'Yes, so start from people who already have it', result: 'case-control' },
-      { l: 'No, so follow people from exposure to outcome', result: 'cohort' },
-    ] },
-    howmany: { q: 'How many patients?', opts: [
-      { l: 'One', result: 'case-report' },
-      { l: 'Several with the same condition or treatment', result: 'case-series' },
-    ] },
-  };
+  const quiz = designQuiz;
   const results = {};
   for (const node of Object.values(quiz)) for (const o of node.opts) if (o.result) results[o.result] = R(o.result);
   const quizJson = JSON.stringify({ nodes: quiz, results }).replace(/</g, '\\u003c');
@@ -935,14 +946,14 @@ function aboutPage() {
 const toolBySlug = Object.fromEntries(tools.map((t) => [t.slug, t]));
 const toolsForPage = {};
 for (const t of tools) for (const k of t.steps) (toolsForPage[k] ||= []).push(t);
-const toolScripts = (list) => [...(list.some((t) => t.slug === 'sample-size') ? ['assets/vendor/sample_size_calculators.js'] : []), 'assets/tools.js', ...(list.some((t) => t.slug === 'reference-check') ? ['assets/refcheck.js'] : [])];
+const toolScripts = (list) => [...(list.some((t) => t.slug === 'timeline') ? ['assets/plan.js'] : []), ...(list.some((t) => t.slug === 'sample-size') ? ['assets/vendor/sample_size_calculators.js'] : []), 'assets/tools.js', ...(list.some((t) => t.slug === 'reference-check') ? ['assets/refcheck.js'] : [])];
 // The working tool sits on the page that needs it: the first one open, any others folded.
 function toolEmbeds(key, depth) {
   const list = toolsForPage[key];
   if (!list) return { sections: [], scripts: [] };
   const sections = list.map((t, k) => {
     const id = k ? `tool-${k + 1}` : 'tool';
-    return { id, title: t.name, html: `<details class="block card flat fold tool-section" id="${id}"${k ? '' : ' open'}><summary><h2><span class="tool-badge">Tool</span> ${esc(t.name)}</h2><span class="hint">Works here</span></summary><div class="tool-host">${toolGuide(t.slug)}${toolForms[t.slug]()}</div><p class="small soft">${esc(t.short)} <a class="more" href="${rel(`tools/${t.slug}/`, depth)}">Full page</a></p></details>` };
+    return { id, title: t.name, html: `<details class="block card flat fold tool-section" id="${id}"${k ? '' : ' open'}><summary><h2><span class="tool-badge">Tool</span> ${esc(t.name)}</h2><span class="hint">Works here</span></summary><div class="tool-host">${toolGuide(t.slug)}${toolForms[t.slug]().replace('<div data-tool=', `<div ${pageRoot(depth)} data-tool=`)}</div><p class="small soft">${esc(t.short)} <a class="more" href="${rel(`tools/${t.slug}/`, depth)}">Full page</a></p></details>` };
   });
   return { sections, scripts: toolScripts(list) };
 }
@@ -999,7 +1010,7 @@ const toolForms = {
     <fieldset><legend>Allow for losses</legend>${field('dropout', 'Expected dropout or non-response (%)', pct + ' value="10"')}</fieldset>
     <div class="btns"><button type="submit" class="btn btn-accent">Calculate</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset</button></div>
   </form>
-  <section class="card flat block tool-result" aria-live="polite"><h2>Result</h2><div data-out></div></section></div>`,
+  <section class="card flat block tool-result" aria-live="polite"><h2>Result</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-line btn-sm" data-tool-keep>Save to my task</button></div><p class="tool-status" data-status role="status"></p></section></div>`,
   'prisma-flow': () => `<div data-tool="prisma" class="tool"><form class="tool-form card flat block" novalidate>
     <div class="tool-example"><span>Filled with an example review. Clear it and type your own counts.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <fieldset><legend>Identification: databases and registers</legend>
@@ -1036,7 +1047,7 @@ const toolForms = {
     </fieldset>
     <div class="btns"><button type="submit" class="btn btn-accent">Build question</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Clear</button></div>
   </form>
-  <section class="card flat block tool-result" aria-live="polite"><h2>Your question</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div>`,
+  <section class="card flat block tool-result" aria-live="polite"><h2>Your question</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button><button type="button" class="btn btn-line btn-sm" data-tool-keep>Save to my task</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div>`,
   'two-by-two': () => `<div data-tool="two-by-two" class="tool"><form class="tool-form card flat block" novalidate>
     <div class="tool-example"><span>Filled with an example test: 100 people with the disease, 300 without. Change any number.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <fieldset><legend>What kind of study?</legend>${sel('mode', 'Study type', [['diag', 'Diagnostic test (test against a reference standard)'], ['cohort', 'Cohort study or trial (risks, RR, NNT)'], ['cc', 'Case-control study (odds ratio only)'], ['agree', 'Two reviewers agreeing (Cohen\'s kappa)']], 'diag')}</fieldset>
@@ -1101,7 +1112,7 @@ const toolForms = {
   </form>
   <section class="card flat block tool-result" aria-live="polite"><h2>Results</h2><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section></div>`,
   timeline: () => {
-    const plan = Object.fromEntries(pathways.map((pw) => [pw.base, { name: pw.name, steps: pw.steps.map((st) => { const w = timelineWeights[pw.base]?.[st.slug]; if (!w) errors.push(`No timeline weight for ${pw.base}/${st.slug}`); return { k: `${pw.base}/${st.slug}`, t: st.title, w: w || 1 }; }) }]));
+    const plan = Object.fromEntries(pathways.map((pw) => [pw.base, { name: pw.name, steps: pw.steps.map((st) => { const w = timelineWeights[pw.base]?.[st.slug]; if (!w) errors.push(`No timeline weight for ${pw.base}/${st.slug}`); return { k: `${pw.base}/${st.slug}`, n: no(pw, pw.steps.indexOf(st)), t: st.title, w: w || 1 }; }) }]));
     return `<div data-tool="timeline" class="tool"><form class="tool-form card flat block" novalidate>
     <div class="tool-example"><span>Filled with an example: a one-year project starting in January. Change the dates to yours.</span><button type="button" class="btn btn-ghost btn-sm" data-tool-example>Load example</button></div>
     <fieldset><legend>Your project</legend>
@@ -1112,7 +1123,7 @@ const toolForms = {
     <fieldset><legend>Weeks for each step</legend><p class="small soft">Change any number. The dates follow.</p><div class="tl-weeks" data-weeks></div></fieldset>
     <div class="btns"><button type="submit" class="btn btn-accent">Make the plan</button><button type="button" class="btn btn-line btn-sm" data-tool-reset>Reset weeks</button></div>
   </form>
-  <section class="card flat block tool-result" aria-live="polite"><h2>Your plan</h2><div class="tool-note" data-note hidden><span>Your progress changed since this plan was made.</span> <button type="button" class="btn btn-ghost btn-sm" data-tl-refresh>Update the plan</button></div><div class="tool-warn" data-warn role="status" hidden></div><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section>
+  <section class="card flat block tool-result" aria-live="polite"><h2>Your plan</h2><div class="tool-note" data-note hidden><span>Your progress changed since this plan was made.</span> <button type="button" class="btn btn-ghost btn-sm" data-tl-refresh>Update the plan</button></div><div class="tool-warn" data-warn role="status" hidden></div><div data-out></div><div class="btns"><button type="button" class="btn btn-dark btn-sm" data-copy>Copy as text</button><a class="btn btn-line btn-sm" href="${rel('calendar/', 2)}">Open the calendar</a></div><p class="tool-status" data-status role="status"></p><div class="tool-code"><textarea readonly aria-label="Text to copy"></textarea></div></section>
   <script type="application/json" data-plan>${JSON.stringify(plan).replace(/</g, '\\u003c')}</script></div>`;
   },
   'risk-of-bias': () => `<div data-tool="rob" class="tool tool-rob"><div class="card flat block tool-form">
@@ -1145,7 +1156,7 @@ function toolPage(t) {
     <p class="lede">${inline(t.lede, depth, where)}</p>
     <p class="small soft">${t.net ? 'Runs in your browser. Your search words go only to the databases you pick, when you press Search.' : 'Runs in your browser. Nothing you type is sent anywhere.'}</p>
   </div>
-  <div class="tool-host">${toolGuide(t.slug)}${toolForms[t.slug]()}</div>
+  <div class="tool-host">${toolGuide(t.slug)}${toolForms[t.slug]().replace('<div data-tool=', `<div ${pageRoot(depth)} data-tool=`)}</div>
   <p class="small soft">Also on: ${used.join(' · ')}</p>
   ${closed('notes', 'What should I know before relying on it?', list(t.notes, 'ticks prose', depth, where), plural(t.notes.length, 'point', 'points')).html}
   ${t.refs.length ? closed('references', 'Where does this come from?', refsHtml(t.refs, depth, where), plural(t.refs.length, 'source', 'sources')).html : ''}
@@ -1195,12 +1206,18 @@ function homePage() {
   <div class="page-head route-head">
     <h1>Do your research one step at a time.</h1>
   </div>
+  <section class="card black route-next" data-start-card aria-labelledby="start-h" hidden>
+    <div><h2 id="start-h">Start here</h2><strong>Turn your idea into a plan</strong><p>Your idea, your question, your study design. About 3 minutes, and you can change all of it later.</p></div>
+    <a class="pill" data-start href="${rel('start/', depth)}"><span>Start my project</span> ${icon.right}</a>
+  </section>
+  <p class="route-resume" data-start-only hidden><a class="pill" data-start-skip href="${rel(`journey/${journey.steps[0].slug}/`, depth)}#sub-${kit[`journey/${journey.steps[0].slug}`].subtasks[0].id}">Skip this and open the first task</a><a class="pill" href="${rel('where-am-i/', depth)}">I already started my research</a></p>
   ${nextTaskCard(journey, depth)}
   <section class="route-map" aria-labelledby="route-map-h">
     <div class="route-map-head"><h2 id="route-map-h">Your route</h2><span class="small soft" data-route-name>Original study</span></div>
     ${routeStages.map((stage) => `<a class="tile route-stage" data-route-stage="${stage.id}" data-stage-link href="${rel('journey/', depth)}#stage-${stage.id}">${routeStageLabel(stage)}</a>`).join('\n')}
   </section>
-  <div class="route-links"><a class="pill" href="${rel('systematic-review/', depth)}" data-route-switch>Systematic review route</a><a class="pill" href="${rel('library/', depth)}">Browse the Library</a></div>
+  <div class="route-links"><a class="pill" href="${rel('systematic-review/', depth)}" data-route-switch>Systematic review route</a><a class="pill" href="${rel('library/', depth)}">Browse the Library</a><a class="pill" data-start-again href="${rel('start/', depth)}">Set up my project</a></div>
+  <p class="small soft" data-backup-nudge hidden>Your work is kept in this browser only. <a href="${rel('progress/', depth)}#project-file">Save a copy of it</a>.</p>
   <details class="block card flat fold"><summary><h2>See a worked example</h2></summary><div class="fold-body"><ul>${examples.map((ex) => `<li><a class="ex-card" href="${rel('examples/' + ex.slug + '/', depth)}">${esc(ex.title)}</a></li>`).join('')}</ul></div></details>
   ${routeData(pathways, depth, true)}
 </div>`;
@@ -1545,7 +1562,7 @@ function notFound() {
   // GitHub Pages serves /404.html for missing paths; use absolute-free links via the repo base.
   const base = site.basePath;
   const html = layout({ title: 'Page not found', depth: 0, body: `<div class="read"><div class="page-head"><div class="eyebrow">404</div><h1>This page isn't here.</h1><p class="lede">The link may be old. Try the <a href="${base}">home page</a> or the <a href="${base}journey/">research journey</a>.</p></div></div>` })
-    .replaceAll('href="./', `href="${base}`).replaceAll('src="./', `src="${base}`);
+    .replaceAll('href="./', `href="${base}`).replaceAll('src="./', `src="${base}`).replaceAll('"h":"./', `"h":"${base}`).replace('"search":"./', `"search":"${base}`).replace('"root":"./', `"root":"${base}`);
   writeFileSync(join(out, '404.html'), html);
 }
 
@@ -1567,8 +1584,8 @@ const termNames = (t) => {
 };
 const termData = glossary.filter((g) => !SKIP_TERMS.has(g.t)).map((g) => ({ n: termNames(g.t), d: shortDef(g.d) }));
 {
-  const data = { names: {}, home: {}, fit: {}, subs: {} };
-  for (const pw of pathways) for (const st of pw.steps) data.subs[`${pw.base}/${st.slug}`] = subIds(`${pw.base}/${st.slug}`);
+  const data = { names: {}, home: {}, fit: {}, subs: {}, steps: {} };
+  for (const pw of pathways) for (const st of pw.steps) { const key = `${pw.base}/${st.slug}`; data.subs[key] = subIds(key); data.steps[key] = { t: st.title, n: no(pw, pw.steps.indexOf(st)), w: timelineWeights[pw.base][st.slug] }; }
   for (const d of designs) {
     data.names[d.slug] = d.name;
     data.home[d.slug] = homeOf(d.slug);
@@ -1583,9 +1600,97 @@ const termData = glossary.filter((g) => !SKIP_TERMS.has(g.t)).map((g) => ({ n: t
 }
 writeFileSync(join(out, 'assets', 'terms-data.js'), `window.RS_TERMS = ${JSON.stringify(termData).replace(/</g, '\\u003c')};\n`);
 
+// What the search box can jump to besides the steps: loaded once, the first time search is opened.
+{
+  const slug = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const md = (t) => stripMd(String(t || ''));
+  const at = (h) => (EXPLICIT ? h.replace(/\/(#|$)/, '/index.html$1') : h);
+  const groups = [
+    ['Tools', tools.map((t) => ({ t: t.name, s: md(t.short), h: `tools/${t.slug}/` }))],
+    ['Reference', [['templates/', 'Templates', 'Emails, agreements, plans, letters and statements to copy'], ['glossary/', 'Glossary', 'Research words in plain language'], ['reporting-guidelines/', 'Reporting guidelines', guidelines.map((g) => g.reporting).join(' ')], ['guides/', 'Guides by study design', 'An example project for each design'], ['examples/', 'Worked examples', 'Two studies from start to finish'], ['practice/', 'Practice: read a paper', 'Questions on two abstracts'], ['designs/', 'Study design finder', 'Find your study design in a few questions'], ['tools/', 'Tools', 'Every calculator and planner'], ['progress/#project-file', 'Backup file and Google Drive', 'Save or restore a copy of your work'], ['start/', 'Set up my project', 'Idea, question, study design and submit date']].map(([h, t, k]) => ({ t, s: k.length > 90 ? 'Which checklist fits your design' : k, k, h }))],
+    ['Study designs', designs.map((d) => ({ t: d.name, s: md(d.summary), k: (guidelines.find((g) => g.design.includes(`@design:${d.slug})`))?.reporting || ''), h: `designs/${d.slug}/` }))],
+    ['Templates', templates.map((t) => ({ t: t.name, s: md(t.when), h: `templates/#tpl-${t.id}-box` }))],
+    ['Tasks', pathways.flatMap((pw) => pw.steps.flatMap((st, i) => (kit[`${pw.base}/${st.slug}`]?.subtasks || []).map((x) => ({ t: taskTitle(x), s: `${pw.base === 'journey' ? 'Step' : 'Review step'} ${no(pw, i)} · ${st.title}`, h: `${pw.base}/${st.slug}/#sub-${x.id}` }))))],
+    ['Words', glossary.map((g) => ({ t: g.t, s: shortDef(g.d), h: `glossary/#${slug(g.t)}` }))],
+  ];
+  writeFileSync(join(out, 'assets', 'find-data.js'), `window.RS_FIND = ${JSON.stringify(groups.map(([n, list]) => [n, list.map((x) => ({ ...x, h: at(x.h) }))])).replace(/</g, '\\u003c')};\n`);
+}
+
+// ---------- start, calendar and paper: the v2 screens on the work saved in this browser ----------
+function startPage() {
+  const depth = 1;
+  const tabs = ['Idea', 'Question', 'Design'];
+  const part = (i, small, big, inner) => `<div data-start-step="${i}"${i ? ' hidden' : ''}><p class="small soft start-of">${small}</p><p class="big" tabindex="-1">${big}</p>${inner}</div>`;
+  const box = (k, label, hint) => `<label class="f"><span>${label}</span><input type="text" data-start-${k} placeholder="${hint}" autocomplete="off"></label>`;
+  const sum = [['idea', 'Idea'], ['question', 'Question'], ['design', 'Design'], ['due', 'Submit by']].map(([k, l]) => `<div class="sum" data-start-sum="${k}"><span class="cdot"></span><span><b>${l}</b><span>Not yet</span></span></div>`).join('');
+  const body = `<div class="wrap" data-start-page ${pageRoot(depth)}>
+  <div class="page-head title-row"><h1>Start a project</h1><span class="pill still" data-start-left role="status">About 3 min left</span></div>
+  <p class="callout" data-start-has hidden>You already have work saved here. It stays as it is: this only sets your design and dates, and fills boxes you left empty.</p>
+  <div class="split split-start">
+    <section class="card flat block" aria-label="Your answers">
+      <div class="sw" role="group" aria-label="Steps">${tabs.map((t, i) => `<button type="button" data-start-tab="${i}" aria-pressed="${i === 0}">${t}</button>`).join('')}</div>
+      ${part(0, 'Step 1 of 3 · Your idea', 'Type it the way you would say it to a friend. Half an idea is fine.', `<label class="f"><span>Your idea or question</span><textarea rows="4" data-start-idea></textarea></label><div class="finer"><span class="small soft">Stuck? Try:</span>${['Burnout in interns', 'Vitamin D in ICU patients', 'Hand hygiene on our wards'].map((t) => `<button type="button" class="pill" data-start-try>${t}</button>`).join('')}</div>`)}
+      ${part(1, 'Step 2 of 3 · Shape it into a question (PICO)', 'Who, what, compared with what, and what result?', `<div class="pico">${box('p', 'Who', 'e.g. medical students')}${box('x', 'What: an exposure or a treatment', 'e.g. poor sleep')}${box('c', 'Compared with what', 'e.g. good sleep')}${box('o', 'What result', 'e.g. exam score')}</div><p class="qbox" data-start-question hidden><small>Your question</small><span></span></p>`)}
+      ${part(2, 'Step 3 of 3 · Likely study design', 'A few quick questions', `<div data-start-finder></div><details class="qhelp"><summary>I already know my design</summary><div class="qhelp-body"><label class="f"><span>My study design</span><select data-start-known><option value="">Not chosen yet</option>${designFamilies.map((f) => { const ds = designs.filter((d) => d.family === f.id); return ds.length ? `<optgroup label="${esc(f.name)}">${ds.map((d) => `<option value="${d.slug}">${esc(d.name)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select></label></div></details><label class="f start-due"><span>When do you want to submit? (you can skip this)</span><input type="date" data-start-due></label>`)}
+      <div data-start-step="3" hidden><p class="small soft start-of">Done</p><p class="big" tabindex="-1" data-start-ready>Your project is ready.</p><div class="btns"><a class="btn btn-dark" data-start-open href="${rel('journey/', depth)}">Open my first task ${icon.right}</a><a class="btn btn-line" data-start-route href="${rel('journey/', depth)}">See my route</a></div></div>
+      <div class="start-nav" data-start-nav><button type="button" class="pill" data-start-back disabled>← Back</button><span class="small soft" data-start-why></span><button type="button" class="btn btn-dark" data-start-next>Next →</button></div>
+    </section>
+    <section class="card black block"><h2>Your project so far</h2>${sum}<h3>Where it is kept</h3><p class="small">In this browser only. Save a copy from Progress at any time.</p></section>
+  </div>
+  <script type="application/json" data-start-quiz>${JSON.stringify({ nodes: designQuiz }).replace(/</g, '\\u003c')}</script>
+</div>`;
+  write('start', layout({ title: 'Start a project', description: 'Turn an idea into a question, a study design and a dated plan in three short steps.', depth, body, active: 'home', scripts: ['assets/plan.js', 'assets/start.js'] }));
+}
+function calendarPage() {
+  const depth = 1;
+  const body = `<div class="wrap" data-calendar ${pageRoot(depth)}>
+  <div class="page-head title-row"><h1>Calendar</h1><div class="btns"><button type="button" class="pill" data-cal-export hidden>Export timeline</button><button type="button" class="btn btn-dark" data-cal-add>+ Add event</button></div></div>
+  <details class="block card flat fold" data-cal-setup open><summary><h2>Your dates</h2><span class="hint" data-cal-setup-line>When do you want to submit?</span></summary><div class="fold-body">
+    <form class="cal-form" data-cal-form novalidate><label class="f"><span>Start</span><input type="date" name="start"></label><label class="f"><span>Submit the paper by</span><input type="date" name="end"></label><button type="submit" class="btn btn-dark">Make my plan</button></form>
+    <p class="tool-status" data-cal-form-status role="status"></p>
+    <p class="small soft">Every step gets a share of the time that fits your study design. Change the weeks of one step in the <a href="${rel('tools/timeline/', depth)}">timeline planner</a>.</p>
+  </div></details>
+  <p class="callout cal-warn" data-cal-warn hidden><span></span> <button type="button" class="pill" data-cal-refresh>Plan the rest from today</button></p>
+  <div class="sw cal-tabs" role="group" aria-label="View"><button type="button" data-cal-tab="month" aria-pressed="true">Month</button><button type="button" data-cal-tab="timeline" aria-pressed="false">Timeline</button></div>
+  <div class="split split-cal" data-cal-view="month">
+    <section class="card flat block"><div class="cal-head"><h2 data-cal-label aria-live="polite">Month</h2><div class="btns"><button type="button" class="round" data-cal-move="-1" aria-label="Previous month">‹</button><button type="button" class="pill" data-cal-today>Today</button><button type="button" class="round" data-cal-move="1" aria-label="Next month">›</button></div></div><div class="days" data-cal-days></div></section>
+    <div><section class="card flat block" aria-live="polite"><h2 data-cal-day-title>Today</h2><div data-cal-day-list></div></section>
+    <section class="card black block"><h2>Deadlines ahead</h2><p class="small">Steps and submissions</p><div data-cal-next></div></section></div>
+  </div>
+  <section class="card flat block" data-cal-view="timeline" hidden><h2>Steps on the calendar</h2><p class="small soft">Drag a step to move it. Steps that follow move too. Arrow keys move one week.</p><div class="scroll" data-cal-lanes tabindex="0" role="group" aria-label="Timeline"></div></section>
+  <dialog class="task-dialog" data-cal-dialog aria-labelledby="cal-add-h"><form class="task-dialog-main" novalidate><div class="task-dialog-head"><h2 id="cal-add-h">Add an event</h2><button type="button" class="round" data-cal-shut aria-label="Close">${icon.close}</button></div><label class="f"><span>What is it?</span><input type="text" name="t" maxlength="120" autocomplete="off" placeholder="e.g. Meeting with my supervisor"></label><label class="f"><span>Date</span><input type="date" name="d"></label><p class="tool-status" data-cal-event-status role="status"></p><div class="task-dialog-actions"><button type="submit" class="btn btn-dark">Add event</button></div></form></dialog>
+</div>`;
+  write('calendar', layout({ title: 'Calendar', description: 'Your steps, deadlines and events on a month view and a timeline you can drag.', depth, body, active: 'calendar', scripts: ['assets/plan.js', 'assets/calendar.js'] }));
+}
+function paperPage() {
+  const depth = 1;
+  for (const sec of paperSections) for (const [base, list] of [['journey', sec.journey], ['systematic-review', sec.review]]) for (const [st, id] of list) if (!subIds(`${base}/${st}`).includes(id)) errors.push(`Paper section ${sec.id} names unknown task ${base}/${st} ${id}`);
+  const items = {};
+  for (const g of new Set(Object.values(paperChecklist))) items[g] = pathways.flatMap((pw) => pw.steps.flatMap((st) => (detailSteps[`${pw.base}/${st.slug}`]?.items || []).filter((x) => x.g === g).map((x) => ({ n: String(x.n), t: x.t, k: `${pw.base}/${st.slug}` })))).filter((x) => (g === 'PRISMA 2020') === x.k.startsWith('systematic-review/'));
+  const reporting = Object.fromEntries(designs.map((d) => [d.slug, (d.facts || []).find((f) => f.k === 'Reporting')?.v || '']));
+  const data = { sections: paperSections.map((x) => ({ id: x.id, name: x.name, target: x.target, journey: x.journey, 'systematic-review': x.review })), checklist: paperChecklist, items, reporting };
+  const body = `<div class="wrap" data-paper ${pageRoot(depth)}>
+  <div class="page-head title-row"><h1>Paper</h1><div class="btns"><button type="button" class="pill" data-paper-out="copy" disabled>Copy ready work</button><button type="button" class="btn btn-dark" data-paper-out="word" disabled>Download for Word</button></div></div>
+  <section class="card black block gdoc"><span class="gicon">${icon.paper}</span><div><h2 data-paper-title>My research · manuscript</h2><p class="small" data-paper-sum>Built from the tasks you finished in this browser.</p><p class="small" data-paper-empty hidden>Write in a task and mark it done, and its text appears here in the right section.</p></div></section>
+  <div class="split split-paper">
+    <section class="card flat block"><h2>Sections</h2><p class="small soft">Pick a section to see what goes in it.</p><div data-paper-sections></div></section>
+    <div>
+      <section class="card flat block" data-paper-section aria-live="polite"><h2 data-paper-name>Methods</h2><p class="small soft">What goes in, from your subtasks</p><div data-paper-items></div></section>
+      <section class="card flat block"><h2>Reporting checklist</h2><div data-paper-check></div></section>
+      <section class="card flat block"><h2>AI-use disclosure</h2><p class="small disc" data-paper-ai></p></section>
+    </div>
+  </div>
+  <script type="application/json" data-paper-data>${JSON.stringify(data).replace(/</g, '\\u003c')}</script>
+</div>`;
+  write('paper', layout({ title: 'Paper', description: 'Your finished tasks, put under the section of the paper they belong to, ready to copy or download.', depth, body, active: 'paper', scripts: ['assets/ai-text.js', 'assets/paper.js'] }));
+}
+
 function buildAll() {
   searchDocs.length = 0;
   homePage();
+  startPage();
+  calendarPage();
+  paperPage();
   for (const pw of pathways) {
     pathwayOverview(pw);
     pw.steps.forEach((_, i) => stepPage(pw, i));
@@ -1617,5 +1722,5 @@ if (errors.length) {
   console.error(`Build finished with ${errors.length} problem(s):\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length + 1 + examples.length + 1 + guides.length + 6;
+const count = 1 + pathways.reduce((n, p) => n + 1 + p.steps.length, 0) + 1 + designs.length + 4 + 2 + tools.length + 1 + examples.length + 1 + guides.length + 9;
 console.log(`Built ${count} pages into docs/`);

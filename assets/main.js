@@ -2,13 +2,48 @@
 (function () {
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('rs.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-    set: function (k, v) { try { localStorage.setItem('rs.' + k, JSON.stringify(v)); } catch (e) {} }
+    // Says so when the browser is full or blocks saving: a student must never think work is safe when it is not.
+    set: function (k, v) { try { localStorage.setItem('rs.' + k, JSON.stringify(v)); return true; } catch (e) { document.dispatchEvent(new CustomEvent('rs-save-failed')); return false; } }
   };
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
   // Inside a preview frame, downloads, printing and dialogs are blocked: mark the page so those buttons hide.
   try { if (window.self !== window.top) document.documentElement.classList.add('framed'); } catch (e) { document.documentElement.classList.add('framed'); }
+
+  // ---------- messages, with Undo ----------
+  // toast('Step cleared.', { undo: fn, link: { t: 'Open task', h: '...' }, stay: true })
+  // It is drawn inside an open task sheet when there is one, because the page behind a sheet cannot be pressed.
+  var toastEl = null, toastTimer = 0;
+  function toastHide() { clearTimeout(toastTimer); if (toastEl) toastEl.remove(); toastEl = null; }
+  function toastPlace() {
+    if (!toastEl) return;
+    ($('dialog[open]') || document.body).appendChild(toastEl);
+    if (toastEl.showPopover) try { toastEl.showPopover(); } catch (e) {}
+  }
+  function toast(msg, o) {
+    o = o || {};
+    toastHide();
+    var el = document.createElement('div');
+    el.className = 'toast'; el.setAttribute('role', o.stay ? 'alert' : 'status');
+    if ('popover' in el) el.setAttribute('popover', 'manual');
+    var text = document.createElement('span'); text.textContent = msg; el.appendChild(text);
+    if (o.link) { var a = document.createElement('a'); a.href = o.link.h; a.textContent = o.link.t; el.appendChild(a); }
+    if (o.undo) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Undo'; b.setAttribute('data-toast-undo', '');
+      b.addEventListener('click', function (e) { e.stopPropagation(); toastHide(); o.undo(); });
+      el.appendChild(b);
+    }
+    toastEl = el; toastPlace();
+    if (o.stay) return;
+    var wait = function () { clearTimeout(toastTimer); toastTimer = setTimeout(toastHide, o.undo || o.link ? 7000 : 3000); };
+    ['pointerenter', 'focusin'].forEach(function (n) { el.addEventListener(n, function () { clearTimeout(toastTimer); }); });
+    ['pointerleave', 'focusout'].forEach(function (n) { el.addEventListener(n, wait); });
+    wait();
+  }
+  document.addEventListener('rs-save-failed', function () { toast('Not saved: this browser is full or blocks saving. Copy your text before you leave.', { stay: true }); });
+  // Puts one saved item back as it was and refreshes the page. Every Undo uses it.
+  function putBack(key, value) { store.set(key, value); document.dispatchEvent(new CustomEvent('rs-sync')); }
 
   // ---------- light, dark or match system ----------
   // The choice (light, dark or system) is kept in this browser. The page head sets the theme before anything is drawn.
@@ -115,21 +150,51 @@
 
   var pal = $('[data-palette]'), palQ = pal && $('[data-pal-q]', pal), palOut = pal && $('[data-pal-results]', pal), palData = null, palSel = -1;
   try { palData = JSON.parse($('[data-pal-data]').textContent); } catch (e) {}
+  // Study designs, tools, templates, glossary words and every task are in one shared file, loaded the first time search is opened.
+  var plainWords = function (t) { return String(t || '').toLowerCase().replace(/[-‐–]/g, ' ').replace(/is(e|ed|es|ing|ation)\b/g, 'iz$1').replace(/\s+/g, ' ').trim(); };
+  var findAsked = false;
+  function loadFind() {
+    if (findAsked || window.RS_FIND || !palData || palData.root == null) return;
+    findAsked = true;
+    var s = document.createElement('script'); s.src = palData.root + 'assets/find-data.js';
+    s.onload = function () { if (!pal.hidden) palPaint(); };
+    s.onerror = function () { findAsked = false; };
+    document.head.appendChild(s);
+  }
+  // Every word typed must match. A match at the start of the title beats one inside it, which beats one in the description.
+  function palScore(x, q) {
+    var t = plainWords(x.t), all = t + ' ' + plainWords((x.s || '') + ' ' + (x.k || '')), n = 0;
+    if (t.replace(/^\d\d /, '').indexOf(q) === 0) n += 40; else if ((' ' + t).indexOf(' ' + q) !== -1) n += 25;
+    var hit = q.split(' ').every(function (w) {
+      if ((' ' + t).indexOf(' ' + w) !== -1) { n += 10; return true; }
+      if (t.indexOf(w) !== -1) { n += 5; return true; }
+      if ((' ' + all).indexOf(' ' + w) !== -1) { n += 3; return true; }
+      return w.length > 3 && all.indexOf(w) !== -1;
+    });
+    return hit ? n + 1 : 0;
+  }
   function palItems() { return $$('.pal-item', palOut); }
   function palPaint() {
-    var q = palQ.value.toLowerCase().replace(/\s+/g, ' ').trim(), html = '', n = 0;
-    (palData ? palData.groups : []).forEach(function (g) {
-      var list = g[1].filter(function (x) { return !q || (x.t + ' ' + (x.s || '')).toLowerCase().indexOf(q) !== -1; }).slice(0, q ? 8 : (g[0] === 'Go to' ? 12 : 0));
-      if (!list.length) return;
-      html += '<section><small>' + g[0] + '</small>' + list.map(function (x) { n++; return '<a class="pal-item" role="option" href="' + x.h + '">' + x.t.replace(/&/g, '&amp;').replace(/</g, '&lt;') + (x.s ? '<small>' + x.s + '</small>' : '') + '</a>'; }).join('') + '</section>';
+    var q = plainWords(palQ.value), html = '', n = 0, safe = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+    var groups = palData ? palData.groups.slice() : [];
+    if (q) {
+      (window.RS_FIND || []).forEach(function (g) { groups.push([g[0], g[1].map(function (x) { return { t: x.t, s: x.s, k: x.k, h: palData.root + x.h }; })]); });
+      groups = groups.map(function (g) {
+        var hits = g[1].map(function (x) { return { x: x, n: palScore(x, q) }; }).filter(function (y) { return y.n; }).sort(function (a, b) { return b.n - a.n; });
+        return { name: g[0], best: hits.length ? hits[0].n : 0, list: hits.slice(0, 5).map(function (y) { return y.x; }) };
+      }).filter(function (g) { return g.best; }).sort(function (a, b) { return b.best - a.best; });
+    } else groups = groups.filter(function (g) { return g[0] === 'Go to'; }).map(function (g) { return { name: g[0], list: g[1] }; });
+    groups.forEach(function (g) {
+      html += '<section><small>' + safe(g.name) + '</small>' + g.list.map(function (x) { n++; return '<a class="pal-item" role="option" href="' + safe(x.h) + '">' + safe(x.t) + (x.s ? '<small>' + safe(x.s) + '</small>' : '') + '</a>'; }).join('') + '</section>';
     });
-    if (q) html += '<section><small>Pages</small><a class="pal-item" role="option" href="' + palData.search + '?q=' + encodeURIComponent(palQ.value.trim()) + '">Search every page for “' + palQ.value.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;') + '”</a></section>';
+    if (q) html += '<section><small>Pages</small><a class="pal-item" role="option" href="' + palData.search + '?q=' + encodeURIComponent(palQ.value.trim()) + '">Search every page for “' + safe(palQ.value.trim()) + '”</a></section>';
     palOut.innerHTML = html || '<p class="pal-empty">No matches found.</p>';
     palSel = q && n ? 0 : -1;
+    palOut.scrollTop = 0;
     palMark();
   }
   function palMark() { palItems().forEach(function (a, i) { a.classList.toggle('pointed', i === palSel); a.setAttribute('aria-selected', i === palSel ? 'true' : 'false'); if (i === palSel) try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {} }); }
-  function openPalette() { if (!pal) return; palQ.value = ''; palPaint(); openLayer(pal, palQ); }
+  function openPalette() { if (!pal) return; loadFind(); palQ.value = ''; palPaint(); openLayer(pal, palQ); }
   if (pal) {
     $$('[data-palette-open]').forEach(function (b) { b.addEventListener('click', openPalette); });
     $$('[data-palette-close]').forEach(function (b) { b.addEventListener('click', closeLayer); });
@@ -254,6 +319,35 @@
   }
   function requiredStep(step) { return !notNeeded(step.key); }
   function unfinishedStep(step) { return requiredStep(step) && !isDone(step.key); }
+  // A first visit starts with the idea. Anyone with saved work, a chosen design or a visited step gets the next task instead.
+  function paintStart() {
+    var card = $('[data-start-card]');
+    if (!card) return;
+    var isNew = !store.get('design', null) && !store.get('last', null) && !Object.keys(store.get('sub', {}) || {}).length;
+    card.hidden = !isNew; routeCard.hidden = isNew;
+    $$('[data-start-only]').forEach(function (el) { el.hidden = !isNew; });
+    var again = $('[data-start-again]'); if (again) again.hidden = isNew;
+    var nudge = $('[data-backup-nudge]');
+    if (nudge) nudge.hidden = !needsBackup();
+  }
+  // Work lives in this browser only, so after five tasks with work a copy is worth asking for, then every two weeks.
+  function needsBackup() {
+    var subs = store.get('sub', {}) || {}, n = 0, at = Date.parse(store.get('copy-saved', '') || store.get('drive-saved', '') || '');
+    Object.keys(subs).forEach(function (k) { Object.keys(subs[k] || {}).forEach(function (id) { if (subs[k][id].d || subs[k][id].t) n++; }); });
+    return n >= 5 && !(Date.now() - at < 14 * 86400000);
+  }
+  // The task left half way, when it is not the one the black card already offers.
+  function paintResume(active, nextHref, last, savedWork) {
+    var row = $('[data-resume-row]'), link = $('[data-resume]');
+    if (!row) return;
+    var step = null;
+    routes.forEach(function (route) { routeSteps(route).forEach(function (s) { if (last && s.key === last.key) step = s; }); });
+    var ids = step ? subIds(step.key) : [], mine = (step && savedWork[step.key]) || {}, open = function (id) { return !mine[id] || !mine[id].d; };
+    var id = last && last.sub && ids.indexOf(last.sub) >= 0 && open(last.sub) ? last.sub : ids.find(open);
+    link.href = step && id ? step.href + '#sub-' + id : '';
+    row.hidden = !step || !id || !step.subtasks || link.href === nextHref || !(last.sub || Object.keys(mine).length);
+    if (!row.hidden) $('span', link).textContent = 'Carry on: ' + step.subtasks[ids.indexOf(id)];
+  }
   function paintRoute() {
     if (!routes.length) return;
     if (stepPage) {
@@ -270,6 +364,10 @@
       }
       stepNav.href = next ? next.href : earlier ? earlier.href : route.href;
       $('span', stepNav).textContent = next ? 'Next step' : earlier ? 'Finish earlier work' : 'Back to your route';
+      // One dark button on the page: the next task while there is one, then the way on.
+      var finished = isDone(key), goNext = $('[data-step-go-next]');
+      stepNav.className = finished || notNeeded(key) ? 'btn btn-dark' : 'pill';
+      if (goNext) { goNext.href = stepNav.href; $('span', goNext).textContent = $('span', stepNav).textContent; }
       var status = $('[data-route-skip]');
       status.hidden = !notNeeded(key);
       if (!status.hidden) {
@@ -281,6 +379,7 @@
     }
 
     var requested = routePage.getAttribute('data-route-path');
+    paintStart();
     var design = store.get('design', null), last = store.get('last', null);
     var savedWork = store.get('sub', {}) || {};
     var fitPath = design && window.RS_FIT.home[design.slug];
@@ -317,6 +416,7 @@
       open.href = active.href + '#stage-report';
       $('span', open).textContent = 'Review route';
     }
+    paintResume(active, current ? open.href : '', last, savedWork);
     var name = $('[data-route-name]', routePage), switchRoute = $('[data-route-switch]', routePage);
     if (name) name.textContent = active.name;
     if (switchRoute) {
@@ -360,7 +460,7 @@
     });
     paintRoute();
   }
-  window.RS = { store: store, fraction: fraction, subIds: subIds, subCount: subCount, paint: paintProgress, fit: fitFor, notNeeded: notNeeded, armed: function (b) { return armed(b); } };
+  window.RS = { store: store, fraction: fraction, subIds: subIds, subCount: subCount, paint: paintProgress, fit: fitFor, notNeeded: notNeeded, armed: function (b) { return armed(b); }, toast: toast, toastPlace: toastPlace, putBack: putBack };
 
   // Two presses to clear: the first arms the button, the second clears. (Confirm dialogs are blocked in preview frames.)
   function armed(b) {
@@ -380,19 +480,31 @@
         if (k.indexOf(pw + '/') !== 0) return;
         Object.keys(subs[k]).forEach(function (id) { if (subs[k][id]) delete subs[k][id].d; });
       });
+      var before = store.get('sub', {});
       store.set('sub', subs);
       paintProgress();
+      toast('Ticks cleared.', { undo: function () { putBack('sub', before); } });
       var t = $('.progress[data-pw="' + pw + '"] .progress-text');
       if (t) t.textContent = 'Ticks cleared. Your written work and owners are kept on each step.';
     });
   });
   paintProgress();
 
-  if (stepPage) store.set('last', {
-    key: stepPage.getAttribute('data-step-key'),
-    href: location.href,
-    title: stepPage.getAttribute('data-step-title')
-  });
+  if (stepPage) {
+    var was = store.get('last', null) || {}, here = { key: stepPage.getAttribute('data-step-key'), href: location.href.replace(/#.*$/, ''), title: stepPage.getAttribute('data-step-title') };
+    if (was.key === here.key && was.sub) here.sub = was.sub;
+    store.set('last', here);
+  }
+  // Tools, designs and reference pages offer the way back to the step you were working on.
+  (function () {
+    var last = store.get('last', null), crumbs = $('main .crumbs');
+    if (!crumbs || stepPage || !last || !last.key || !palData || palData.root == null || !subIds(last.key).length) return;
+    var a = document.createElement('a'), m = /step (\d\d): (.*)$/.exec(last.title || '');
+    a.className = 'pill back-step'; a.setAttribute('data-back-step', '');
+    a.href = palData.root + last.key + '/' + (palData.index || '');
+    a.textContent = '← Back to ' + (m ? 'step ' + m[1] + ', ' + m[2] : 'my step');
+    crumbs.insertAdjacentElement('afterend', a);
+  })();
 
   // ---------- collapsible sections: open one when a link points to it ----------
   // Opens the folded section that holds the target too, so "How ↓" on the guideline lands on an open item.
@@ -454,22 +566,36 @@
     paintDesign(); paintFitBoxes(); paintProgress();
     try { document.dispatchEvent(new CustomEvent('rs-design')); } catch (e) {}
   }
-  function setDesign(slug, name) { mine = { slug: slug, name: name }; store.set('design', mine); designChanged(); }
+  function changeDesign(next) {
+    var before = store.get('design', null);
+    mine = next; store.set('design', mine); designChanged();
+    var here = !!$('[data-route-path]') || !!stepPage;
+    toast(mine ? 'Your route now fits: ' + mine.name + '.' : 'Study design cleared.', {
+      undo: function () { putBack('design', before); },
+      link: mine && !here && palData && palData.root != null ? { t: 'Open my route', h: palData.root + ((window.RS_FIT && window.RS_FIT.home[mine.slug]) || 'journey') + '/' + (palData.index || '') } : null
+    });
+  }
+  function setDesign(slug, name) { changeDesign({ slug: slug, name: name }); }
   $$('[data-fit-select]').forEach(function (sel) {
     sel.addEventListener('change', function () {
       var v = sel.value, F = window.RS_FIT;
-      if (!v) { mine = null; store.set('design', null); designChanged(); }
+      if (!v) changeDesign(null);
       else setDesign(v, F && F.names[v] ? F.names[v] : sel.options[sel.selectedIndex].text);
     });
   });
   $$('[data-my-design]').forEach(function (b) {
     b.addEventListener('click', function () {
-      if (mine && mine.slug === b.getAttribute('data-my-design')) { mine = null; store.set('design', null); designChanged(); }
+      if (mine && mine.slug === b.getAttribute('data-my-design')) changeDesign(null);
       else setDesign(b.getAttribute('data-my-design'), b.getAttribute('data-my-design-name'));
     });
   });
   paintDesign();
   paintFitBoxes();
+
+  // ---------- keep up with other tabs, the Back button and Undo ----------
+  document.addEventListener('rs-sync', function () { mine = store.get('design', null); designChanged(); });
+  window.addEventListener('storage', function (e) { if (!e.key || /^rs\.(sub|design|last|ailog|topic|tests)$/.test(e.key)) document.dispatchEvent(new CustomEvent('rs-sync')); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) document.dispatchEvent(new CustomEvent('rs-sync')); });
 
   // ---------- design finder ----------
   var qbox = $('[data-quiz]'), qdata = $('#quiz-data');
@@ -489,8 +615,16 @@
           var row = el('div', 'btns');
           var go = el('a', 'btn btn-dark', 'Open the guide'); go.href = r.href; row.appendChild(go);
           var set = el('button', 'btn btn-line', mine && mine.slug === id ? 'This is my study design ✓' : 'Set as my study design'); set.type = 'button';
-          set.addEventListener('click', function () { setDesign(id, r.name); set.textContent = 'This is my study design ✓'; });
-          row.appendChild(set);
+          var on = el('a', 'btn btn-dark', 'Open my route'); on.href = r.route; on.setAttribute('data-quiz-route', '');
+          var chosen = function () {
+            var yes = !!mine && mine.slug === id;
+            set.textContent = yes ? 'This is my study design ✓' : 'Set as my study design';
+            set.setAttribute('aria-pressed', yes ? 'true' : 'false');
+            on.hidden = !yes; go.className = yes ? 'btn btn-line' : 'btn btn-dark';
+          };
+          set.addEventListener('click', function () { setDesign(id, r.name); chosen(); });
+          document.addEventListener('rs-design', chosen);
+          row.appendChild(set); row.appendChild(on); chosen();
           qbox.appendChild(row);
         } else {
           var node = data.nodes[id];

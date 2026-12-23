@@ -7,7 +7,7 @@ const root = resolve(process.argv[2] || 'docs');
 const js = readFileSync(join(root, 'assets/main.js'), 'utf8');
 const fitJs = readFileSync(join(root, 'assets/fit-data.js'), 'utf8');
 const workJsAll = readFileSync(join(root, 'assets/work.js'), 'utf8');
-const pageJs = ['ai-text.js', 'ai.js', 'library.js'].map((f) => [f, readFileSync(join(root, 'assets', f), 'utf8')]);
+const pageJs = ['plan.js', 'ai-text.js', 'ai.js', 'library.js', 'start.js', 'calendar.js', 'paper.js'].map((f) => [f, readFileSync(join(root, 'assets', f), 'utf8')]);
 const fails = [];
 // Subtask ids of every step, and a ready-made rs.sub value: seedSub({ 'journey/ethics': 1, 'journey/sampling': 0.5 }).
 const SUBS = JSON.parse(fitJs.replace(/^window\.RS_FIT = /, '').replace(/;\s*$/, '')).subs;
@@ -279,7 +279,7 @@ for (const q of ['recall bias', 'PROSPERO', 'sample size', 'ecological fallacy',
     const t2 = open('journey/ethics/');
     const pb = [...t2.d.querySelectorAll('.pbar .nl, .pbar [data-sheet-open] > span')].map((x) => x.textContent.trim()).join(',');
     ok(pb === 'Home,Steps,Calendar,Paper,More', 'the phone bar follows the v2 order: ' + pb);
-    ok(t2.d.querySelectorAll('.pbar button:disabled').length === 2, 'Calendar and Paper are unavailable in the signed-out draft');
+    ok(/calendar\/$/.test(t2.d.querySelector('.pbar [data-nav="calendar"]').getAttribute('href')) && /paper\/$/.test(t2.d.querySelector('.pbar [data-nav="paper"]').getAttribute('href')) && !t2.d.querySelector('.pbar button:disabled, .nav button:disabled'), 'Calendar and Paper open real pages; no dead buttons in the bars');
     ok(!t2.d.querySelector('.meter-wrap, .meter'), 'the numbered step bar is gone');
     const sheet = t2.d.querySelector('[data-sheet]');
     t2.d.querySelector('[data-sheet-open]').click();
@@ -1551,6 +1551,157 @@ let exampleCount = 0, subtaskCount = 0;
   storage = {};
 }
 
+
+// 25. Seamless flow: nothing a student does is lost, the next task is always one press away, and Start, Calendar and Paper work
+{
+  const fire = (w, el, t, o = {}) => el.dispatchEvent(new w.Event(t, { bubbles: true, ...o }));
+  const sub = (w) => JSON.parse(w.localStorage.getItem('rs.sub') || '{}');
+  const toast = (d) => d.querySelector('.toast'), undo = (d) => d.querySelector('[data-toast-undo]').click();
+  const RQ = 'journey/research-question';
+  storage = {};
+  // the same step in two tabs: the second save keeps what the first one wrote
+  {
+    const t = open(RQ + '/'), rows = [...t.d.querySelectorAll('.sub[data-sub]')];
+    t.w.localStorage.setItem('rs.sub', JSON.stringify({ [RQ]: { problem: { t: 'from the other tab' } } }));
+    const box = rows[3].querySelector('[data-sub-text]'); box.value = 'from this tab'; fire(t.w, box, 'input');
+    const s = sub(t.w)[RQ];
+    ok(s.problem.t === 'from the other tab' && s[rows[3].dataset.sub].t === 'from this tab', 'two tabs: saving one task never wipes another');
+    t.w.dispatchEvent(new t.w.StorageEvent('storage', { key: 'rs.sub' }));
+    ok(rows[0].querySelector('[data-sub-text]').value === 'from the other tab', 'two tabs: work from the other tab shows up here');
+  }
+  // undo: a tick, clearing a step, a reset, a step marked done on Where am I?
+  {
+    storage = { 'rs.sub': JSON.stringify({ [RQ]: { problem: { d: 1, t: 'an hour of writing', o: 'Ann' } } }) };
+    const t = open(RQ + '/'), before = t.w.localStorage.getItem('rs.sub'), clr = t.d.querySelector('[data-subs-clear]');
+    clr.click(); clr.click();
+    ok(!sub(t.w)[RQ] && /cleared/.test(toast(t.d).textContent), 'clearing a step says so');
+    undo(t.d);
+    ok(t.w.localStorage.getItem('rs.sub') === before && t.d.querySelector('#sub-problem [data-sub-text]').value === 'an hour of writing', 'undo brings back the text, tick and owner');
+    const tick = t.d.querySelector('#sub-reviews [data-sub-done]'); tick.click();
+    ok(sub(t.w)[RQ].reviews.d === 1 && /Done\. 2 of 9/.test(toast(t.d).textContent), 'ticking a task says how far the step is');
+    undo(t.d); ok(!sub(t.w)[RQ].reviews && !tick.checked, 'undo takes the tick back');
+    const j = open('journey/'), r = j.d.querySelector('[data-reset]'); r.click(); r.click(); undo(j.d);
+    ok(sub(j.w)[RQ].problem.d === 1, 'undo brings back ticks after Reset progress');
+    const a = open('where-am-i/'), b = a.d.querySelector('.where-item[data-key="journey/ethics"] [data-where-done]'); b.click(); b.click();
+    ok(Object.keys(sub(a.w)['journey/ethics'] || {}).length === SUBS['journey/ethics'].length, 'where am I: a step can be marked done'); undo(a.d);
+    ok(!sub(a.w)['journey/ethics'] && sub(a.w)[RQ].problem.t, 'where am I: and that can be undone');
+  }
+  // saving fails: the student is told
+  {
+    storage = {}; const t = open(RQ + '/');
+    t.w.Storage.prototype.setItem = () => { throw new Error('full'); };
+    const box = t.d.querySelector('[data-sub-text]'); box.value = 'x'; fire(t.w, box, 'input');
+    ok(/Not saved/.test(toast(t.d)?.textContent || '') && toast(t.d).getAttribute('role') === 'alert', 'a full browser is reported, not hidden');
+  }
+  // the task sheet: Mark done goes to the next task, then the next step (jsdom has no dialogs, so a small stand-in is used)
+  {
+    storage = {}; const t = open(RQ + '/'), P = t.w.HTMLDialogElement.prototype;
+    P.showModal = function () { this.setAttribute('open', ''); };
+    P.close = function (v) { if (!this.hasAttribute('open')) return; this.removeAttribute('open'); if (v !== undefined) this.returnValue = v; setTimeout(() => this.dispatchEvent(new t.w.Event('close')), 0); };
+    if (!('open' in P)) Object.defineProperty(P, 'open', { get() { return this.hasAttribute('open'); } });
+    const wait = () => new Promise((r) => setTimeout(r, 5));
+    t.w.eval(readFileSync(join(root, 'assets/tasks.js'), 'utf8'));
+    const dl = () => t.d.querySelector('dialog.task-dialog'), name = () => dl().querySelector('#task-dialog-title').textContent, q = (s) => t.d.querySelector(s);
+    const first = q('[data-step-next-title]').textContent;
+    q('[data-step-next-task]').click();
+    ok(name() === first && /Task 1 of 9/.test(dl().textContent), 'the step opens its next task from the top of the page');
+    const box = dl().querySelector('[data-sub-text]'); box.value = 'three problems'; fire(t.w, box, 'input');
+    ok(/Saved in this browser/.test(dl().querySelector('[data-task-saved]').textContent), 'the sheet says the typing was saved');
+    dl().querySelector('[data-task-ai]').click();
+    const ai = dl().querySelector('[data-task-ai-panel]'), copyBtn = ai.querySelector('[data-task-ai-copy]');
+    let clip = ''; Object.defineProperty(t.w.navigator, 'clipboard', { value: { writeText: (x) => { clip = x; return Promise.resolve(); } }, configurable: true });
+    copyBtn.click(); ok(!ai.hidden && !clip && /privacy box first/.test(ai.textContent), 'AI in the sheet: nothing is copied before the privacy box is ticked');
+    ai.querySelector('[data-ai-ok]').checked = true; copyBtn.click(); await wait();
+    ok(/three problems/.test(clip) && !ai.querySelector('[data-task-ai-log]').hidden, 'AI in the sheet: the prompt carries the student\'s own text');
+    ai.querySelector('[data-task-ai-log]').click();
+    ok(JSON.parse(t.w.localStorage.getItem('rs.ailog'))[RQ].length === 1, 'AI in the sheet: the use is logged with one press');
+    for (let i = 0; i < 9; i++) { ok(dl() && dl().open, `task ${i + 1} of 9 is open without looking for it`); dl().querySelector('[data-task-done]').click(); await wait(); }
+    ok(!dl() && !q('[data-subs-done]').hidden && q('[data-step-next]').hidden && /literature-review/.test(q('[data-step-go-next]').href), 'after the last task the sheet closes and the next step is offered');
+    ok(q('#sub-problem [data-sub-text]').value === 'three problems' && Object.values(sub(t.w)[RQ]).filter((x) => x.d).length === 9, 'nine presses of Mark done finish the step with the text in place');
+  }
+  // home: a first visit starts with the idea; later the half-finished task is offered
+  {
+    storage = {}; const n = open('').d;
+    ok(!n.querySelector('[data-start-card]').hidden && n.querySelector('[data-next-task]').hidden && !n.querySelector('[data-start-skip]').closest('[hidden]'), 'a first visit offers Start my project, with a way to skip it');
+    storage = { 'rs.last': JSON.stringify({ key: 'journey/sampling', sub: 'method', title: 'Research journey, step 04: Plan sampling and sample size' }), 'rs.sub': JSON.stringify({ 'journey/sampling': { method: { t: 'half' } } }) };
+    const h = open('').d;
+    ok(h.querySelector('[data-start-card]').hidden && !h.querySelector('[data-next-task]').hidden, 'a returning student gets the next task');
+    ok(!h.querySelector('[data-resume-row]').hidden && /journey\/sampling\/#sub-method$/.test(h.querySelector('[data-resume]').href), 'and the task left half way');
+    ok(/Back to step 04/.test(open('tools/sample-size/').d.querySelector('main').textContent), 'tool pages lead back to the step');
+  }
+  // start: idea, question and design become the project, without touching earlier work
+  {
+    storage = { 'rs.sub': JSON.stringify({ [RQ]: { primary: { t: 'my own wording' } } }) };
+    const t = open('start/'), d = t.d, set = (s, v) => { const e = d.querySelector(s); e.value = v; fire(t.w, e, 'input'); }, next = () => d.querySelector('[data-start-next]').click(), pick = (re) => [...d.querySelectorAll('.quiz-opt')].find((b) => re.test(b.textContent)).click();
+    set('[data-start-idea]', 'Sleep and marks'); next(); set('[data-start-p]', 'students'); set('[data-start-x]', 'poor sleep'); set('[data-start-o]', 'marks'); next();
+    ok(d.querySelector('[data-start-next]').disabled, 'start: a design is needed to finish');
+    pick(/^Patients/); pick(/^No, we only/); pick(/^How common/); set('[data-start-due]', '2028-06-30');
+    next();
+    const g = (k) => JSON.parse(t.w.localStorage.getItem('rs.' + k));
+    ok(g('design').slug === 'cross-sectional' && g('topic') === 'poor sleep' && g('tool.pico').e === 'poor sleep' && g('tool.timeline').end === '2028-06-30', 'start: design, topic, question parts and dates are saved where the site uses them');
+    ok(g('sub')[RQ].problem.t === 'Sleep and marks' && g('sub')[RQ].primary.t === 'my own wording' && !Object.values(g('sub')[RQ]).some((x) => x.d), 'start: fills empty boxes only and ticks nothing');
+    ok(/journey\/team\/#sub-group/.test(d.querySelector('[data-start-open]').href), 'start: ends on the first task');
+    t.save(); ok(!open('').d.querySelector('[data-next-task]').hidden, 'start: home then shows the next task');
+  }
+  // calendar: dates, moving a step, the design's steps only, a file for other calendars
+  {
+    storage = { 'rs.design': JSON.stringify({ slug: 'case-report', name: 'Case report' }) };
+    const t = open('calendar/'), d = t.d, f = d.querySelector('[data-cal-form]').elements;
+    f.start.value = '2027-01-04'; f.end.value = '2027-12-27'; d.querySelector('[data-cal-form]').dispatchEvent(new t.w.Event('submit', { cancelable: true }));
+    const plan = () => JSON.parse(t.w.localStorage.getItem('rs.tool.timeline')), P = t.w.RS_PLAN;
+    const off = P.rows(plan()).filter((r) => r.off);
+    ok(off.length > 0 && off.every((r) => r.w === 0), 'calendar: steps the design skips get no time');
+    const live = P.rows(plan()).filter((r) => r.w), last = live[live.length - 1];
+    ok(live[0].n === '00' && Math.abs(last.to - P.parse('2027-12-27')) <= 7 * 864e5, 'calendar: the plan starts at step 00 and ends by the submit date');
+    d.querySelector('[data-cal-tab="timeline"]').click();
+    ok(d.querySelectorAll('[data-cal-blk]').length === live.length, 'calendar: the timeline shows every step');
+    t.w.RS_CAL.shift(live[1].i, 2);
+    const moved = P.rows(plan()).filter((r) => r.w);
+    ok(moved[1].from - live[1].from === 14 * 864e5 && moved[2].from - live[2].from === 14 * 864e5 && +moved[0].from === +live[0].from, 'calendar: moving a step moves the ones after it');
+    ok(/after your submit date/.test(d.querySelector('[data-cal-warn]').textContent) && !d.querySelector('[data-cal-warn]').hidden, 'calendar: warns when the plan runs past the submit date');
+    undo(d); ok(+P.rows(plan()).filter((r) => r.w)[1].from === +live[1].from, 'calendar: a move can be undone');
+    const ics = t.w.RS_CAL.ics();
+    ok(ics.startsWith('BEGIN:VCALENDAR\r\n') && (ics.match(/BEGIN:VEVENT/g) || []).length === live.length + 1 && /DTSTART;VALUE=DATE:20271227/.test(ics), 'calendar: the file holds every step and the submit date');
+    storage = { 'rs.tool.timeline': JSON.stringify({ pw: 'journey', start: '2027-01-10', end: '2027-12-19', weeks: Array(18).fill(1) }) };
+    ok(/When do you want to submit/.test(open('calendar/').d.querySelector('[data-cal-setup-line]').textContent), 'calendar: the planner\'s example is never taken for a real plan');
+  }
+  // paper: finished tasks land in their section; the text is escaped
+  {
+    storage = { 'rs.sub': JSON.stringify({ [RQ]: { problem: { d: 1, t: 'Sleep <b>matters</b>' }, objectives: { t: 'not ticked yet' } } }), 'rs.design': JSON.stringify({ slug: 'cohort', name: 'Cohort study' }) };
+    const t = open('paper/'), d = t.d;
+    ok(/1 of \d+ parts ready/.test(d.querySelector('[data-paper-sum]').textContent) && !d.querySelector('[data-paper-out="word"]').disabled, 'paper: counts the ready parts');
+    ok(/INTRODUCTION/.test(t.w.RS_PAPER.text()) && /Sleep <b>matters/.test(t.w.RS_PAPER.text()) && !/not ticked yet/.test(t.w.RS_PAPER.text()), 'paper: only finished work is copied');
+    ok(/Sleep &lt;b&gt;matters/.test(t.w.RS_PAPER.doc()) && !d.querySelector('[data-paper-items] .ex b'), 'paper: typed text is never run as HTML');
+    ok(/STROBE/.test(d.querySelector('[data-paper-check]').textContent), 'paper: shows the checklist of the chosen design');
+    storage = {}; ok(open('paper/').d.querySelector('[data-paper-out="word"]').disabled, 'paper: with nothing finished there is nothing to download');
+  }
+  // search: tools, designs, templates, words and tasks by name; the not-found page keeps working links
+  {
+    storage = {}; const t = open(''), pal = t.d.querySelector('[data-palette]');
+    t.w.eval(readFileSync(join(root, 'assets/find-data.js'), 'utf8'));
+    t.d.querySelector('[data-palette-open]').click();
+    const top = (q) => { const i = pal.querySelector('[data-pal-q]'); i.value = q; fire(t.w, i, 'input'); return [...pal.querySelectorAll('.pal-item')].slice(0, 5).map((a) => a.getAttribute('href')).join(' '); };
+    for (const [q, re] of [['sample size calculator', /tools\/sample-size/], ['randomised trial', /designs\/rct/], ['cover letter', /tpl-cover-letter/], ['confounding', /glossary\/#confounding/], ['strobe', /reporting-guidelines/], ['consent', /#sub-consent/], ['meta-analysis', /systematic-review/]]) ok(re.test(top(q)), `search finds "${q}": ${top(q).slice(0, 160)}`);
+    for (const g of t.w.RS_FIND) for (const x of g[1]) { const [p, h] = x.h.split('#'); if (!all.includes(p)) fails.push('search leads to a missing page ' + x.h); else if (h && !new RegExp(`id="${h}"`).test(readFileSync(join(root, p, 'index.html'), 'utf8'))) fails.push('search leads to a missing place ' + x.h); }
+    const nf = readFileSync(join(root, '404.html'), 'utf8');
+    ok(!/"(h|root|search)":"\.\//.test(nf) && !/(href|src)="\.\//.test(nf), 'the not-found page has no links that depend on the address');
+  }
+  // tools: a result goes into its task under what is there; example values do not; the planner numbers steps from 00
+  {
+    const toolsJs = readFileSync(join(root, 'assets/tools.js'), 'utf8');
+    storage = { 'rs.sub': JSON.stringify({ [RQ]: { frame: { t: 'first draft' } } }) };
+    const t = open('tools/pico/'); t.w.eval(toolsJs);
+    const keep = t.d.querySelector('[data-tool-keep]'); keep.click();
+    ok(sub(t.w)[RQ].frame.t === 'first draft' && /example/.test(t.d.querySelector('[data-tool] [data-status]').textContent), 'the example question is never saved as the student\'s own');
+    const p = t.d.querySelector('[name="p"]'); p.value = 'nurses'; fire(t.w, p, 'input'); keep.click();
+    ok(/^first draft\n\nQuestion: In nurses/.test(sub(t.w)[RQ].frame.t), 'the question goes into the task under what was written'); undo(t.d);
+    ok(sub(t.w)[RQ].frame.t === 'first draft', 'and can be taken out again');
+    const tl = open('tools/timeline/'); tl.w.eval(toolsJs);
+    ok(/^\s*00/.test(tl.d.querySelector('.tl-table tbody th').textContent), 'the planner numbers the journey from 00, like every other page');
+  }
+  storage = {};
+  console.log('Seamless flow checked: two tabs, undo, full browser, task after task, resume, start, calendar, paper, search, tool results.');
+}
 
 // 23. Teams online: the Supabase store sends each change to its database function (mocked client; nothing is reached)
 {

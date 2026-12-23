@@ -21,6 +21,8 @@
     for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (KEY_OK.test(k) && k !== 'rs.theme') data[k] = localStorage.getItem(k); }
     return { app: 'researchsteps', version: 1, saved: new Date().toISOString(), data: data };
   }
+  // The copy that a restore replaces is kept until this tab closes, so a wrong file can be undone after the page reloads.
+  function keepForUndo() { try { sessionStorage.setItem('rs-before-restore', JSON.stringify(bundle())); } catch (e) {} }
   function restore(b) {
     if (!b || b.app !== 'researchsteps' || !b.data || typeof b.data !== 'object') throw new Error('This is not a researchsteps file.');
     var keep = {};
@@ -31,6 +33,7 @@
     });
     var old = [];
     for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (KEY_OK.test(k) && k !== 'rs.theme') old.push(k); }
+    keepForUndo();
     old.forEach(function (k) { localStorage.removeItem(k); });
     Object.keys(keep).forEach(function (k) { localStorage.setItem(k, keep[k]); });
     return Object.keys(keep).length;
@@ -185,6 +188,7 @@
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'researchsteps-backup-' + new Date().toISOString().slice(0, 10) + '.json';
     document.body.appendChild(a); a.click(); a.remove();
+    RS.store.set('copy-saved', new Date().toISOString());
     fileStatus.textContent = 'Backup file downloaded.';
   });
   var imp = $('[data-import]');
@@ -215,5 +219,12 @@
     try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(function () { st.textContent = okMsg; }, fail); return; } } catch (e) {}
     fail();
   };
+  try {
+    var kept = sessionStorage.getItem('rs-before-restore');
+    if (kept && RS.toast) {
+      sessionStorage.removeItem('rs-before-restore');
+      RS.toast('Your saved copy is loaded.', { undo: function () { restore(JSON.parse(kept)); sessionStorage.removeItem('rs-before-restore'); location.reload(); } });
+    }
+  } catch (e) {}
   window.RS_project = { bundle: bundle, restore: restore, asText: asText, asHtml: asHtml };
 })();

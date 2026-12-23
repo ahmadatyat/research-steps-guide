@@ -7,7 +7,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var load = function (k, dflt) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? dflt : v; } catch (e) { return dflt; } };
-  var save = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage off */ } };
+  var save = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { document.dispatchEvent(new CustomEvent('rs-save-failed')); } };
   var num = function (v) { var n = parseFloat(v); return isFinite(n) ? n : NaN; };
   var fmt = function (n) { return isFinite(n) ? Math.round(n).toLocaleString('en-US') : '–'; };
   // Inside a preview frame the browser blocks downloads and printing. The page marks itself so the CSS can swap
@@ -53,12 +53,15 @@
   function bindForm(form, key, onChange, example, emptyOnReset) {
     var root = form.closest('[data-tool]') || form;
     var saved = load(key, null);
-    if (saved) fill(form, saved); else if (example) fill(form, example);
     var read = function () {
       var o = {};
       $$('[name]', form).forEach(function (el) { o[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
       return o;
     };
+    if (example) fill(form, example);
+    var opening = JSON.stringify(read());
+    root._isOwn = function () { return JSON.stringify(read()) !== opening; };
+    if (saved) fill(form, saved);
     var run = function () { var o = read(); save(key, o); onChange(o); };
     form.addEventListener('input', run);
     form.addEventListener('change', run);
@@ -68,6 +71,25 @@
     var ex = $('[data-tool-example]', form);
     if (ex) ex.addEventListener('click', function () { form.reset(); if (example) { clear(form); fill(form, example); } run(); reveal(root); });
     run();
+  }
+
+  // Puts a tool's result into the box of the task it is for, under whatever is written there. Undo takes it out again.
+  // The example numbers a tool opens with are never saved as the student's own work.
+  function keepButton(root, target, getText) {
+    var btn = $('[data-tool-keep]', root), RS = window.RS, F = window.RS_FIT;
+    if (!btn || !RS || !RS.toast) return;
+    btn.addEventListener('click', function () {
+      var to = target(), text = getText();
+      if (!root._isOwn()) { status(root, 'These are the example values. Type your own first.'); return; }
+      if (!text) { status(root, 'Fill in the boxes first.'); return; }
+      var before = RS.store.get('sub', {}), all = RS.store.get('sub', {}) || {}, step = all[to[0]] = all[to[0]] || {}, m = step[to[1]] = step[to[1]] || {};
+      if ((m.t || '').indexOf(text) >= 0) { status(root, 'It is already in your task.'); return; }
+      m.t = (m.t ? m.t.trim() + '\n\n' : '') + text;
+      if (RS.store.set('sub', all) === false) return;
+      d.dispatchEvent(new CustomEvent('rs-sync'));
+      var up = root.getAttribute('data-root');
+      RS.toast('Saved in step ' + F.steps[to[0]].n + '.', { link: { t: 'Open the task', h: up + to[0] + '/' + root.getAttribute('data-index') + '#sub-' + to[1] }, undo: function () { RS.putBack('sub', before); } });
+    });
   }
 
   function download(name, text, type) {
@@ -176,6 +198,10 @@
         '<div class="tool-figs"><div><span class="k">Per group</span><strong>' + fmt(perArm) + '</strong></div><div><span class="k">Total, 2 groups</span><strong>' + fmt(perArm * 2) + '</strong></div>' +
         (drop ? '<div><span class="k">Before dropout</span><strong>' + fmt(n * 2) + '</strong></div>' : '') + '</div>' +
         '<p>' + esc(say || '') + (drop ? ' Allowing for ' + Math.round(drop * 100) + '% dropout raises this to ' + fmt(perArm * 2) + ' in total.' : '') + '</p>';
+    });
+    keepButton(root, function () { return ['journey/sampling', 'calculate']; }, function () {
+      var figs = $$('.tool-figs > div', out).map(function (x) { return $('.k', x).textContent + ': ' + $('strong', x).textContent; });
+      return figs.length ? figs.join('\n') + '\n' + $$('p', out).map(function (x) { return x.textContent; }).join(' ').trim() : '';
     });
     function need() { out.innerHTML = '<p class="soft">Fill in the numbers to see the sample size.</p>'; }
     // Design effect for cluster sampling or cluster randomisation: 1 + (m - 1) x ICC. Empty fields mean no clustering.
@@ -376,6 +402,10 @@
     }, EXAMPLE, true);
     var c = $('[data-copy]', root);
     if (c) c.addEventListener('click', function () { copy(text, c, root); });
+    keepButton(root, function () {
+      var m = window.RS.store.get('design', null);
+      return m && window.RS_FIT.home[m.slug] === 'systematic-review' ? ['systematic-review/question', 'picos'] : ['journey/research-question', 'frame'];
+    }, function () { return text; });
   }
 
   // ------------------------------------------------------------------ risk-of-bias traffic-light chart
@@ -663,26 +693,17 @@
     var plan = JSON.parse($('[data-plan]', root).textContent);
     var key = 'rs.tool.timeline';
     var st = load(key, null);
-    var today = new Date(); today = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()));
-    // Work already done (plan ticks, checklists, scores, "Where am I?") takes time off: done steps get none, partly done steps less.
+    // The dates themselves are worked out in assets/plan.js, which the calendar uses too. Work already done takes time off.
     var fr = function (k) { return window.RS && k ? window.RS.fraction(k) : 0; };
-    var sig = function (pw) { return plan[pw].steps.map(function (x) { return Math.round(fr(x.k) * 100); }).join(','); };
-    var fresh = function (pw, start, end, credit) {
-      pw = plan[pw] ? pw : 'journey';
-      credit = credit !== false;
-      var s0 = parseDate(start) || today, e0 = parseDate(end) || addDays(s0, 364);
-      var total = Math.max(1, Math.round((e0 - s0) / (7 * 86400000)));
-      var ws = plan[pw].steps.map(function (x) { var f = credit ? fr(x.k) : 0; return f >= 1 ? 0 : x.w * (1 - f); });
-      var sum = ws.reduce(function (n, w) { return n + w; }, 0) || 1, acc = 0, prev = 0;
-      var weeks = ws.map(function (w) { if (!w) return 0; acc += w; var cut = Math.round(total * acc / sum); var r = Math.max(1, cut - prev); prev = cut; return r; });
-      return { pw: pw, start: iso(s0), end: iso(e0), weeks: weeks, credit: credit, sig: sig(pw) };
-    };
-    var EXAMPLE = function () { return fresh('journey', '2027-01-10', '2027-12-19', true); };
+    var off = function (k) { return !!(window.RS && window.RS.notNeeded(k)); };
+    var sig = window.RS_PLAN.sig, fresh = window.RS_PLAN.make;
+    var EXAMPLE = function () { var x = fresh('journey', '2027-01-10', '2027-12-19', true); x.ex = true; return x; };
     if (!st || !plan[st.pw] || !st.weeks || st.weeks.length !== plan[st.pw].steps.length) st = EXAMPLE();
     if (st.credit === undefined) { st.credit = true; st.sig = sig(st.pw); }
+    if (st.ex === undefined && st.start === '2027-01-10' && st.end === '2027-12-19') st.ex = true;
     var note = $('[data-note]', root);
     var drawWeeks = function () {
-      box.innerHTML = plan[st.pw].steps.map(function (x, i) { return '<label class="f tl-w"><span><span class="n">' + String(i + 1).padStart(2, '0') + '</span> ' + esc(x.t) + '</span><input type="number" inputmode="numeric" min="0" step="1" data-w="' + i + '" value="' + st.weeks[i] + '"></label>'; }).join('');
+      box.innerHTML = plan[st.pw].steps.map(function (x, i) { return '<label class="f tl-w"><span><span class="n">' + x.n + '</span> ' + esc(x.t) + '</span><input type="number" inputmode="numeric" min="0" step="1" data-w="' + i + '" value="' + st.weeks[i] + '"></label>'; }).join('');
     };
     var render = function () {
       save(key, st);
@@ -691,10 +712,12 @@
       var cur = s0, rows = [];
       var nDone = 0, nPart = 0;
       plan[st.pw].steps.forEach(function (x, i) {
-        var w = Math.max(0, Math.round(num(st.weeks[i]) || 0)), end = addDays(cur, w * 7 - 1), f = st.credit ? fr(x.k) : 0;
-        var isDone = f >= 1 && !w;
+        var w = Math.max(0, Math.round(num(st.weeks[i]) || 0)), end, f = st.credit ? fr(x.k) : 0;
+        if (w && st.gap) cur = addDays(cur, (Math.round(num(st.gap[i])) || 0) * 7);
+        end = addDays(cur, w * 7 - 1);
+        var isDone = f >= 1 && !w, notMine = !w && !isDone && off(x.k);
         if (st.credit && f >= 1) nDone++; else if (st.credit && f > 0) nPart++;
-        rows.push({ n: String(i + 1).padStart(2, '0'), t: x.t, w: w, done: isDone, from: w ? showDate(cur) : (isDone ? 'Done' : '–'), to: w ? showDate(end) : (isDone ? 'Done' : '–') });
+        rows.push({ n: x.n, t: x.t, w: w, done: isDone || notMine, from: w ? showDate(cur) : (isDone ? 'Done' : notMine ? 'Not needed' : '–'), to: w ? showDate(end) : (isDone ? 'Done' : notMine ? 'Not needed' : '–') });
         cur = addDays(cur, w * 7);
       });
       var finish = addDays(cur, -1), total = st.weeks.reduce(function (n, w) { return n + (Math.max(0, Math.round(num(w) || 0))); }, 0);
@@ -708,19 +731,20 @@
         '<div class="table-scroll"><table class="tool-table tl-table"><thead><tr><th scope="col">Step</th><th scope="col">Weeks</th><th scope="col">From</th><th scope="col">To</th></tr></thead><tbody>' +
         rows.map(function (r) { return '<tr' + (r.done ? ' class="is-done"' : '') + '><th scope="row"><span class="n">' + r.n + '</span> ' + esc(r.t) + '</th><td>' + r.w + '</td><td>' + r.from + '</td><td>' + r.to + '</td></tr>'; }).join('') + '</tbody></table></div>';
       if (note) note.hidden = !(st.credit && st.sig !== sig(st.pw));
-      text = plan[st.pw].name + ' plan, ' + showDate(s0) + ' to ' + showDate(finish) + ' (' + total + ' weeks)\n' + rows.map(function (r) { return r.n + ' ' + r.t + ': ' + (r.done ? 'done' : r.from + ' to ' + r.to + ' (' + r.w + ' weeks)'); }).join('\n');
+      text = plan[st.pw].name + ' plan, ' + showDate(s0) + ' to ' + showDate(finish) + ' (' + total + ' weeks)\n' + rows.map(function (r) { return r.n + ' ' + r.t + ': ' + (r.done ? r.from.toLowerCase() : r.from + ' to ' + r.to + ' (' + r.w + ' weeks)'); }).join('\n');
     };
     var syncForm = function () { $('[name="pw"]', form).value = st.pw; $('[name="start"]', form).value = st.start; $('[name="end"]', form).value = st.end; $('[name="credit"]', form).checked = st.credit !== false; drawWeeks(); };
     var credit = function () { return $('[name="credit"]', form).checked; };
     form.addEventListener('change', function (e) {
       var n = e.target.name;
+      st.ex = false;
       if (n === 'pw' || n === 'start' || n === 'end' || n === 'credit') {
         var f = fresh($('[name="pw"]', form).value, $('[name="start"]', form).value, $('[name="end"]', form).value, credit());
         if (n === 'start' && st.pw === f.pw && parseDate(f.start)) { st.start = f.start; } else { st = f; drawWeeks(); }
       }
       render();
     });
-    form.addEventListener('input', function (e) { var i = e.target.getAttribute('data-w'); if (i != null) { st.weeks[+i] = e.target.value; render(); } });
+    form.addEventListener('input', function (e) { var i = e.target.getAttribute('data-w'); if (i != null) { st.weeks[+i] = e.target.value; st.ex = false; render(); } });
     form.addEventListener('submit', function (e) { e.preventDefault(); render(); reveal(root); });
     $('[data-tool-reset]', form).addEventListener('click', function () { st = fresh(st.pw, st.start, st.end, credit()); syncForm(); render(); });
     var rf = $('[data-tl-refresh]', root);

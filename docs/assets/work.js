@@ -50,12 +50,14 @@
     var key = box.getAttribute('data-subs'), info = JSON.parse($('[data-subs-data]', box).textContent);
     var rows = $$('.sub[data-sub]', box), topicIn = $('[data-topic]', box);
     var all = get('sub', {}) || {}, mine = all[key] || {};
-    rows.forEach(function (li) {
-      var m = mine[li.getAttribute('data-sub')] || {};
-      $('[data-sub-done]', li).checked = !!m.d;
-      $('[data-sub-text]', li).value = m.t || '';
-      $('[data-sub-owner]', li).value = m.o || '';
-    });
+    var fill = function (skip) {
+      rows.forEach(function (li) {
+        var m = mine[li.getAttribute('data-sub')] || {};
+        $('[data-sub-done]', li).checked = !!m.d;
+        [['[data-sub-text]', m.t], ['[data-sub-owner]', m.o]].forEach(function (x) { var f = $(x[0], li); if (f !== skip && f.value !== (x[1] || '')) f.value = x[1] || ''; });
+      });
+    };
+    fill();
     // People in the team (if there is one) and names already used are offered as owners.
     var dl = $('datalist', box);
     if (dl) {
@@ -79,22 +81,25 @@
         a.title = filled ? '' : 'Type your topic above to fill in the search';
       });
     }
+    function readRow(li) {
+      var d = $('[data-sub-done]', li).checked, t = $('[data-sub-text]', li).value, o = $('[data-sub-owner]', li).value.trim(), m = {};
+      if (d) m.d = 1;
+      if (t.trim()) m.t = t;
+      if (o) m.o = o;
+      return m;
+    }
     function read() {
       var out = {};
-      rows.forEach(function (li) {
-        var d = $('[data-sub-done]', li).checked, t = $('[data-sub-text]', li).value, o = $('[data-sub-owner]', li).value.trim(), m = {};
-        if (d) m.d = 1;
-        if (t.trim()) m.t = t;
-        if (o) m.o = o;
-        if (d || m.t || o) out[li.getAttribute('data-sub')] = m;
-      });
+      rows.forEach(function (li) { var m = readRow(li); if (Object.keys(m).length) out[li.getAttribute('data-sub')] = m; });
       return out;
     }
-    function save() {
+    // Only the task that changed is written, on top of what is saved now, so the same step open in two tabs keeps both.
+    function save(changed) {
       all = get('sub', {}) || {};
-      var out = read();
-      if (Object.keys(out).length) all[key] = out; else delete all[key];
-      set('sub', all);
+      mine = all[key] || {};
+      changed.forEach(function (li) { var id = li.getAttribute('data-sub'), m = readRow(li); if (Object.keys(m).length) mine[id] = m; else delete mine[id]; });
+      if (Object.keys(mine).length) all[key] = mine; else delete all[key];
+      return set('sub', all) !== false;
     }
     function paint() {
       var done = 0, total = rows.length;
@@ -111,9 +116,23 @@
     var onChange = function (e) {
       if (e && e.target === topicIn) { set('topic', topicIn.value.trim()); searches(); return; }
       if (e && e.target && e.target.hasAttribute && e.target.hasAttribute('data-ai-ok')) return;
-      save(); paint();
-      try { document.dispatchEvent(new CustomEvent('rs-subs-changed')); } catch (x) {}
+      var row = e && e.target && e.target.closest ? e.target.closest('.sub[data-sub]') : null;
+      if (e && !row) return;
+      if (e && e.type === 'input' && e.target.type === 'checkbox') return; // a tick also fires change
+      var before = get('sub', {}), kept = save(row ? [row] : rows);
+      paint();
+      document.dispatchEvent(new CustomEvent('rs-subs-changed', { detail: { saved: kept } }));
+      if (e && kept && RS.toast && e.target.hasAttribute('data-sub-done') && e.target.checked) {
+        var n = rows.filter(function (li) { return $('[data-sub-done]', li).checked; }).length;
+        RS.toast(n === rows.length ? 'Every task on this step is done.' : 'Done. ' + n + ' of ' + rows.length + ' on this step.', { undo: function () { RS.putBack('sub', before); } });
+      }
     };
+    // Another tab, the Back button or Undo changed what is saved: show it, but never overwrite the box being typed in.
+    document.addEventListener('rs-sync', function () {
+      all = get('sub', {}) || {}; mine = all[key] || {};
+      fill(document.activeElement); paint();
+      document.dispatchEvent(new CustomEvent('rs-subs-changed', { detail: { saved: true } }));
+    });
     box.addEventListener('input', onChange);
     box.addEventListener('change', onChange);
     $('[data-subs-ai]', box).addEventListener('click', function (e) {
@@ -127,8 +146,10 @@
     var clr = $('[data-subs-clear]', box);
     clr.addEventListener('click', function () {
       if (!RS.armed(clr)) return;
+      var before = get('sub', {});
       rows.forEach(function (li) { $('[data-sub-done]', li).checked = false; $('[data-sub-text]', li).value = ''; $('[data-sub-owner]', li).value = ''; });
       onChange();
+      if (RS.toast) RS.toast('This step was cleared.', { undo: function () { RS.putBack('sub', before); } });
     });
     // Notes written in the old "Your work and score" box are shown so nothing is lost.
     var old = (get('work', {}) || {})[key], legacy = $('[data-subs-legacy]', box);
@@ -200,10 +221,13 @@
       if (!btn) return;
       if (!RS.armed(btn)) { btn.textContent = 'Press again to tick every subtask'; return; }
       var k = btn.closest('.where-item').getAttribute('data-key'), all = get('sub', {}) || {}, mine = all[k] || {};
+      var before = JSON.parse(JSON.stringify(all));
       RS.subIds(k).forEach(function (id) { mine[id] = mine[id] || {}; mine[id].d = 1; });
       all[k] = mine; set('sub', all);
       RS.paint(); markRows(); show();
+      if (RS.toast) RS.toast('Step marked done.', { undo: function () { RS.putBack('sub', before); } });
     });
+    document.addEventListener('rs-sync', function () { markRows(); show(); });
     document.addEventListener('rs-design', function () {
       if (homeFor() && !get('where-pw', '')) sel.value = homeFor();
       markRows(); show();

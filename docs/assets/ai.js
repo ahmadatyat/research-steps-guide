@@ -108,6 +108,27 @@
       if (f) { f.querySelector('[name="tool"]').value = toolName() === 'your AI' ? '' : toolName(); f.querySelector('[name="date"]').value = today(); f.querySelector('[name="prompt"]').value = c.p.p; if (!f.querySelector('[name="what"]').value) f.querySelector('[name="what"]').value = c.p.t; }
     });
 
+    // The same prompt, inside the open task (assets/tasks.js): the privacy box, the warning and the copy work as below.
+    window.RS_AI.forTask = function (id) { return data.prompts.filter(function (p) { return p.sub === id; })[0] || data.prompts[0]; };
+    window.RS_AI.openTask = function (panel, id) {
+      var p = window.RS_AI.forTask(id), logBtn = $('[data-task-ai-log]', panel), st2 = $('[data-task-ai-status]', panel);
+      var text = function () { var w = workFor(p); return T.assemble(p.p, w.text, w.label); };
+      $('[data-task-ai-title]', panel).textContent = p.t;
+      $('[data-task-ai-text]', panel).textContent = text();
+      st2.textContent = ''; logBtn.hidden = true;
+      var warn2 = $('[data-ai-warn]', panel); if (warn2) warn2.hidden = true;
+      var btn = $('[data-task-ai-copy]', panel);
+      btn.textContent = 'Copy for ' + toolName(); btn.classList.remove('is-armed');
+      btn.onclick = function () { if (guardedCopy(text(), btn, panel, st2)) logBtn.hidden = false; };
+      logBtn.onclick = function () {
+        var before = get('ailog', {});
+        save(entries().concat([{ tool: toolName() === 'your AI' ? 'AI tool' : toolName(), version: '', date: today(), kind: data.kind, what: p.t, prompt: p.p, checked: false }]));
+        paintLog(); logBtn.hidden = true;
+        st2.textContent = 'Added to the AI use log. Add the version there, and tick it once you have checked the output.';
+        if (RS.toast) RS.toast('Added to the AI use log.', { undo: function () { RS.putBack('ailog', before); logBtn.hidden = false; st2.textContent = ''; } });
+      };
+    };
+
     // log
     var form = $('[data-ai-log-form]', box), listEl = $('[data-ai-log-list]', box);
     function entries() { return ((get('ailog', {}) || {})[key] || []); }
@@ -135,8 +156,10 @@
       var b = e.target.closest && e.target.closest('[data-ai-log-del]');
       if (!b) return;
       if (!RS.armed(b)) return;
-      var list = entries(); list.splice(+b.getAttribute('data-ai-log-del'), 1); save(list); paintLog();
+      var before = JSON.parse(JSON.stringify(get('ailog', {}))), list = entries(); list.splice(+b.getAttribute('data-ai-log-del'), 1); save(list); paintLog();
+      if (RS.toast) RS.toast('Entry removed.', { undo: function () { RS.putBack('ailog', before); } });
     });
+    document.addEventListener('rs-sync', paintLog);
     paintTool(); paint(); paintLog();
   });
 
