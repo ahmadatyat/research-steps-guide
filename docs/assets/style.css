@@ -1350,11 +1350,15 @@ a.more, .crumbs a, .footer nav a, .where-t a { display: inline-flex; align-items
   .start-nav { flex-wrap: wrap; } .start-nav > span { order: 3; flex-basis: 100%; }
 }
 
-/* moving between pages: the bars stay still and the page fades through, where the browser can do it */
-@view-transition { navigation: auto; }
+/* moving between pages: the bars stay still and the page fades through, where the browser can do it.
+   The rule that turns it on is in the page head (layout() in the build): it has to be known before this file has loaded. */
 .topbar { view-transition-name: topbar; } .pbar { view-transition-name: pbar; }
 ::view-transition-old(root) { animation: .09s ease-in both page-out; } ::view-transition-new(root) { animation: .18s ease-out both page-in; }
 @keyframes page-out { to { opacity: 0; } } @keyframes page-in { from { opacity: 0; } }
 .rs-revealing .topbar, .rs-revealing .pbar { view-transition-name: none; }
-@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } .task-dialog-main.is-next > * { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .task-dialog-main.is-next > * { animation: none; } }
 @media print { .subs-next, .back-step, .toast { display: none !important; } }
+
+/* the main button in the dark theme is light, as in v2, so it stands out */
+:root[data-theme="dark"] .btn-dark { background: var(--accent); color: var(--on-accent); }
+:root[data-theme="dark"] .btn-dark:hover { background: color-mix(in srgb, var(--accent) 88%, var(--bg)); }

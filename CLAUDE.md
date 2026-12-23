@@ -22,6 +22,7 @@ npm run build                      # node scripts/build.mjs: wipes and rewrites 
 npm run check                      # every internal link and #anchor in docs/ resolves
 npm install && npm test            # jsdom behavior tests over the built docs/ (jsdom is the only dependency)
 npm run rules                      # step rules: one output, 6 to 10 subtasks, no forward references, no outdated names
+npm run journeys                   # walks the main student journeys in real Chromium and counts taps, lost work, small targets (needs Playwright on the machine; about 1 minute)
 node scripts/gen-guides.mjs .      # regenerate content/guides-out.mjs (after build; needs jsdom)
 sh backend/supabase/test/run.sh    # database rule tests; needs a local Postgres with psql
 ```
@@ -36,7 +37,7 @@ sh backend/supabase/test/run.sh    # database rule tests; needs a local Postgres
 ### Content → build → docs
 
 - `content/*.mjs` holds all text as exported data. `scripts/build.mjs` imports every module, renders each page with template-string functions (`stepPage`, `designPage`, `toolPage`, `homePage`, ...) through one `layout()`, and writes `docs/<path>/index.html`.
-- `assets/` is the source for CSS and browser JS; the build copies it to `docs/assets/`. Never edit `docs/` by hand. Two files exist only in `docs/assets/` because the build generates them: `fit-data.js` (from `content/fit.mjs`) and `terms-data.js` (from `content/glossary.mjs`).
+- `assets/` is the source for CSS and browser JS; the build copies it to `docs/assets/`. Never edit `docs/` by hand. Three files exist only in `docs/assets/` because the build generates them: `fit-data.js` (from `content/fit.mjs`, with step titles, numbers and time shares), `terms-data.js` (from `content/glossary.mjs`) and `find-data.js` (what the search palette can jump to).
 - There is one version of the site (the old Beginner and Pro split is gone). Extra depth goes in closed "More detail" folds, fed by `content/detail.mjs`.
 - Content strings go through `inline()`: HTML is escaped, then `**bold**`, `*italic*` and `[text](url)` are supported. Internal links use tokens rather than paths: `@journey:slug`, `@sr:slug`, `@design:slug`, `@page:name`, `@home`. External links must be `https://`.
 
@@ -54,7 +55,8 @@ sh backend/supabase/test/run.sh    # database rule tests; needs a local Postgres
 ### Browser side (`assets/`)
 
 - Plain ES5-style IIFEs with no dependencies. All user state is in `localStorage` under the `rs.` prefix (`rs.sub` for subtask ticks, text and owners, `rs.design`, `rs.theme`, `rs.teams`, tool inputs and so on; `rs.work` is the old work box, now read-only); nothing is sent anywhere except the literature search, which queries PubMed, Europe PMC and OpenAlex from the browser.
-- `main.js` (every page: theme menu, search palette, More sheet, nav highlight, progress, search, design fit), `tools.js` (the calculators and the literature search; the sample size tool wraps `vendor/sample_size_calculators.js`), `work.js` (the subtask list and Where am I?), `team.js` (teams, roles, task board, invite codes and team files), `drive.js` (backup file and Google Drive saving), `terms.js` (hover definitions), `learn.js` (self-tests and practice).
+- `main.js` (every page: theme menu, search palette, More sheet, nav highlight, progress, search, design fit), `tools.js` (the calculators and the literature search; the sample size tool wraps `vendor/sample_size_calculators.js`), `work.js` (the subtask list and Where am I?), `team.js` (teams, roles, task board, invite codes and team files), `drive.js` (backup file and Google Drive saving), `terms.js` (hover definitions), `learn.js` (self-tests and practice), `tasks.js` (the task board and sheet: Mark done moves to the next task), `plan.js` (the dates of a project, shared by the timeline planner, the calendar and the start page), `start.js`, `calendar.js` and `paper.js` (one page each; `content/paper.mjs` says which tasks belong in which section).
+- Saving and undo: write through `RS.store.set` (it reports a full browser), change only the item that changed (the same step can be open in two tabs), and offer `RS.toast(message, { undo })` for anything that ticks, clears or replaces work. `RS.putBack(key, value)` restores a value and fires `rs-sync`, which every page listens to, also for other tabs and the Back button.
 - Google Drive saving is off until `googleClientId` in `assets/config.js` is set (public identifier, not a secret; setup steps in `PLANS.md`).
 - `backend/supabase/schema.sql` and `assets/team-supabase.js` are a prepared but switched-off online store for teams: row level security plus one database function per change, mirroring the role rules in `assets/team.js`. Keep the two rule sets in step.
 

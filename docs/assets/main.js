@@ -594,7 +594,7 @@
 
   // ---------- keep up with other tabs, the Back button and Undo ----------
   document.addEventListener('rs-sync', function () { mine = store.get('design', null); designChanged(); });
-  window.addEventListener('storage', function (e) { if (!e.key || /^rs\.(sub|design|last|ailog|topic|tests)$/.test(e.key)) document.dispatchEvent(new CustomEvent('rs-sync')); });
+  window.addEventListener('storage', function (e) { if (!e.key || /^rs\.(sub|design|last|ailog|topic|tests|events|tool\.timeline)$/.test(e.key)) document.dispatchEvent(new CustomEvent('rs-sync')); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) document.dispatchEvent(new CustomEvent('rs-sync')); });
 
   // ---------- design finder ----------

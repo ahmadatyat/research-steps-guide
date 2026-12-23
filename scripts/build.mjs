@@ -172,12 +172,15 @@ function layout({ title, description, depth, body, active = '', scripts = [] }) 
 <title>${esc(fullTitle)}</title>
 <meta name="description" content="${esc(description || site.description)}">${EXPLICIT && depth === 0 && !title ? '\n<meta name="claude:search" content="Preview of researchsteps., a multi-page website that guides medical students and researchers through doing medical research step by step. Each step has its own page with insights, tips, common mistakes and notes by study design,. Each step is one list of subtasks with a box for the work. Grey and white design with rounded cards, light and dark.">' : ''}
 <meta name="theme-color" content="#e5e5e2">
-<script>try{var t=JSON.parse(localStorage.getItem('rs.theme')||'null');if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+<script>try{var t=JSON.parse(localStorage.getItem('rs.theme')||'null');if(t!=='dark'&&t!=='light')t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)}catch(e){}
+// A page fade the browser decides to skip is not an error.
+['pagereveal','pageswap'].forEach(function(n){addEventListener(n,function(e){var v=e.viewTransition,no=function(){};if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p)p.catch(no)})})})</script>
 <link rel="preload" href="${L('assets/fonts/urbanist-latin.woff2')}" as="font" type="font/woff2" crossorigin>
 <meta property="og:title" content="${esc(fullTitle)}">
 <meta property="og:description" content="${esc(description || site.description)}">
 <meta property="og:type" content="website">
 <link rel="icon" href="${L('assets/favicon.svg')}" type="image/svg+xml">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <link rel="stylesheet" href="${L('assets/style.css')}">
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"${site.basePath}*"},"eagerness":"moderate"}]}</script>
 </head>
